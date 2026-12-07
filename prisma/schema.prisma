@@ -1,0 +1,9 @@
+// PostgreSQL (Vercel Postgres). L'URL est définie dans prisma.config.ts / DATABASE_URL.
+// Schéma volontairement vide : les modèles arrivent avec les specs (specs/NNN-*/plan.md).
+datasource db {
+  provider = "postgresql"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
