@@ -85,5 +85,6 @@ export type CoreResult =
     }
   | { status: "version_conflict"; currentProjectVersion: number }
   | { status: "idempotency_conflict" }
+  | { status: "consent_required" }
   | { status: "not_found" }
   | { status: "expired" };
