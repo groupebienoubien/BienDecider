@@ -36,12 +36,12 @@ Le contrat TypeScript est défini dans [`src/lib/conversation/contracts.ts`](../
 ## Outils de test
 
 - `node:test` reste le runner standard, sans framework supplémentaire.
-- `tsx` est justifié comme dépendance de développement si l'exécution directe des tests TypeScript n'est pas couverte par la version Node retenue : il permet de porter le banc CJS de la maquette sans Babel ni runner lourd.
+- Node 24 exécute directement les tests TypeScript du Core avec `node --test`, sans dépendance de transpilation.
 - Playwright n'appartient pas à ce socle et reste une tâche de 001-B.
 
 Aucune dépendance de test n'est installée avant validation de ce plan.
 
-Exécuter `node --test src/lib/conversation/lifecycle.test.mts` avec Node 24. Le test injecte un moteur déterministe et des soumissions enregistrées : il vérifie les décisions du Core, pas encore les transactions Prisma ni les routes.
+Exécuter `node --test src/lib/conversation/*.test.mts` et `node --test maquette/tests/engine.test.cjs` avec Node 24. L'adaptateur serveur [maquette-engine.mts](../../src/lib/conversation/maquette-engine.mts) reprend les modules métier purs de la maquette sans charger le DOM, le stockage navigateur ou les comptes. Les transactions Prisma et les routes restent testées dans leurs tâches respectives.
 
 ### Adaptateurs de canal
 

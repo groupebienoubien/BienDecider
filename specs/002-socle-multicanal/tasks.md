@@ -12,8 +12,8 @@
 
 ## B. Core conversationnel
 
-- [ ] Porter le banc métier de la maquette derrière une interface sans DOM.
-- [ ] Conserver la provenance d'un fait vers le message exact.
+- [x] Porter le banc métier de la maquette derrière une interface sans DOM.
+- [x] Conserver la provenance d'un fait vers le message exact.
 - [ ] Conserver les états `inferred`, `to_confirm`, `unknown` et `conflicted` sans les fusionner.
 - [ ] Appliquer une hypothèse comme suggestion, puis confirmation, correction ou rejet explicite.
 - [ ] Créer une version à chaque modification substantielle du projet.
