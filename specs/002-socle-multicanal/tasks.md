@@ -7,7 +7,7 @@
 - [x] Écrire les types de commande/réponse Core, les statuts projet, les canaux et les consentements.
 - [x] Documenter la clé d'idempotence et le conflit de version.
 - [x] Ajouter les modèles Prisma du MVP anonyme dans une migration unique relue à la main.
-- [ ] Ajouter les modèles de blocs, champs extensibles et versions sans stocker toute la fiche dans une chaîne unique.
+- [x] Ajouter les modèles de blocs, champs extensibles et versions sans stocker toute la fiche dans une chaîne unique.
 - [ ] Ajouter des tests de contrat sur création, reprise, doublon, conflit et expiration.
 
 ## B. Core conversationnel

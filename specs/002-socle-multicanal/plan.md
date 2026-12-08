@@ -102,6 +102,7 @@ La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/
 - version du schéma de bloc.
 
 Un projet peut combiner plusieurs blocs spécialisés. L'absence d'un bloc ne constitue pas un manque métier.
+`ProjectBlock.type` est nul pour un bloc universel ; les rubriques universelles peuvent aussi être stockées directement sans bloc.
 
 ### `ProjectField`
 
@@ -109,20 +110,19 @@ Un projet peut combiner plusieurs blocs spécialisés. L'absence d'un bloc ne co
 - clé stable de rubrique ou de champ personnalisé ;
 - valeur structurée ;
 - statut (`confirmed`, `inferred`, `to_confirm`, `unknown`, `conflicted`) ;
-- source (`user`, `document`, `ai`, `developer`) ;
-- message ou document source et référence de preuve ;
-- identifiant de la version de remplacement ;
-- horodatages.
+- source MVP (`user`, `ai`) et message source du même projet ; les sources document et développeur viendront avec leurs fonctionnalités ;
+- version d'introduction, version de retrait facultative et date de création. Une correction retire l'ancien fait et en crée un nouveau dans la même version, sans écraser la valeur précédente.
 
 Les statuts positifs reprennent la maquette ; `unknown` représente une lacune acceptée et `conflicted` bloque l'écrasement silencieux.
 
 ### `ProjectVersion`
 
 - projet, numéro séquentiel et cause ;
-- référence aux modifications de champs/blocs appliquées ;
+- relations vers les faits introduits et retirés ; modifications structurées des blocs conservées séparément dans la version ;
 - version précédente ;
-- résumé technique non personnel ;
 - auteur interne de l'opération et horodatage.
+
+Les clés étrangères composites isolent les blocs, versions et messages sources par projet. Un retrait doit appartenir à une version strictement postérieure à l'introduction du fait ; une version précédente doit être strictement plus ancienne.
 
 ### `ChannelIdentity`
 

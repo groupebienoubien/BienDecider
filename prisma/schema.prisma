@@ -55,6 +55,28 @@ enum InboundEventStatus {
   failed
 }
 
+enum SpecializedBlockType {
+  application
+  automation
+  ai
+  site
+  integration
+  business_tool
+}
+
+enum ProjectFieldStatus {
+  confirmed
+  inferred
+  to_confirm
+  unknown
+  conflicted
+}
+
+enum ProjectFieldSource {
+  user
+  ai
+}
+
 model AnonymousSession {
   id                 String    @id @default(uuid())
   secretHash         String    @unique
@@ -83,6 +105,9 @@ model Project {
 
   anonymousSession AnonymousSession @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
   conversation     Conversation?
+  blocks           ProjectBlock[]
+  fields           ProjectField[]
+  versions         ProjectVersion[]
 
   @@index([anonymousSessionId])
 }
@@ -99,12 +124,14 @@ model Conversation {
   project  Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
   messages ConversationMessage[]
 
+  @@unique([id, projectId])
   @@index([expiresAt])
 }
 
 model ConversationMessage {
   id                 String      @id @default(uuid())
   conversationId     String
+  projectId          String
   role               MessageRole
   content            String
   channel            Channel
@@ -119,10 +146,12 @@ model ConversationMessage {
   processedAt        DateTime?
   sentAt             DateTime?
 
-  conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  conversation    Conversation     @relation(fields: [conversationId, projectId], references: [id, projectId], onDelete: Cascade)
   channelIdentity ChannelIdentity? @relation(fields: [channelIdentityId], references: [id], onDelete: SetNull)
   inboundEvents   InboundEvent[]
+  sourcedFields   ProjectField[]
 
+  @@unique([projectId, id])
   @@unique([conversationId, channel, idempotencyKey])
   @@index([conversationId, createdAt])
   @@index([channelIdentityId])
@@ -173,4 +202,63 @@ model InboundEvent {
 
   @@unique([provider, externalEventId])
   @@index([messageId])
+}
+
+model ProjectBlock {
+  projectId     String
+  id            String                @default(uuid())
+  type          SpecializedBlockType?
+  title         String
+  active        Boolean               @default(true)
+  position      Int
+  schemaVersion Int                   @default(1)
+
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fields  ProjectField[]
+
+  @@id([projectId, id])
+}
+
+model ProjectField {
+  id               String             @id @default(uuid())
+  projectId        String
+  blockId          String?
+  key              String
+  value            Json
+  status           ProjectFieldStatus
+  source           ProjectFieldSource
+  sourceMessageId  String
+  createdInVersion Int
+  retiredInVersion Int?
+  createdAt        DateTime           @default(now())
+
+  project        Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  block          ProjectBlock?       @relation(fields: [projectId, blockId], references: [projectId, id], onDelete: NoAction)
+  sourceMessage  ConversationMessage @relation(fields: [projectId, sourceMessageId], references: [projectId, id], onDelete: NoAction)
+  createdVersion ProjectVersion      @relation("FieldCreated", fields: [projectId, createdInVersion], references: [projectId, number], onDelete: NoAction)
+  retiredVersion ProjectVersion?     @relation("FieldRetired", fields: [projectId, retiredInVersion], references: [projectId, number], onDelete: NoAction)
+
+  @@index([projectId, blockId, key, retiredInVersion])
+  @@index([projectId, sourceMessageId])
+  @@index([projectId, createdInVersion])
+  @@index([projectId, retiredInVersion])
+}
+
+model ProjectVersion {
+  projectId      String
+  number         Int
+  previousNumber Int?
+  cause          String
+  actorId        String
+  blockChanges   Json?
+  createdAt      DateTime @default(now())
+
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  previous      ProjectVersion?  @relation("VersionHistory", fields: [projectId, previousNumber], references: [projectId, number], onDelete: NoAction)
+  successors    ProjectVersion[] @relation("VersionHistory")
+  createdFields ProjectField[]   @relation("FieldCreated")
+  retiredFields ProjectField[]   @relation("FieldRetired")
+
+  @@id([projectId, number])
+  @@index([projectId, previousNumber])
 }

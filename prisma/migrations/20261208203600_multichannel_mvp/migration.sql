@@ -27,6 +27,15 @@ CREATE TYPE "ConsentDecision" AS ENUM ('granted', 'refused', 'revoked');
 -- CreateEnum
 CREATE TYPE "InboundEventStatus" AS ENUM ('pending', 'processed', 'failed');
 
+-- CreateEnum
+CREATE TYPE "SpecializedBlockType" AS ENUM ('application', 'automation', 'ai', 'site', 'integration', 'business_tool');
+
+-- CreateEnum
+CREATE TYPE "ProjectFieldStatus" AS ENUM ('confirmed', 'inferred', 'to_confirm', 'unknown', 'conflicted');
+
+-- CreateEnum
+CREATE TYPE "ProjectFieldSource" AS ENUM ('user', 'ai');
+
 -- CreateTable
 CREATE TABLE "AnonymousSession" (
     "id" TEXT NOT NULL,
@@ -72,6 +81,7 @@ CREATE TABLE "Conversation" (
 CREATE TABLE "ConversationMessage" (
     "id" TEXT NOT NULL,
     "conversationId" TEXT NOT NULL,
+    "projectId" TEXT NOT NULL,
     "role" "MessageRole" NOT NULL,
     "content" TEXT NOT NULL,
     "channel" "Channel" NOT NULL,
@@ -130,6 +140,51 @@ CREATE TABLE "InboundEvent" (
     CONSTRAINT "InboundEvent_pkey" PRIMARY KEY ("id")
 );
 
+-- CreateTable
+CREATE TABLE "ProjectBlock" (
+    "projectId" TEXT NOT NULL,
+    "id" TEXT NOT NULL,
+    "type" "SpecializedBlockType",
+    "title" TEXT NOT NULL,
+    "active" BOOLEAN NOT NULL DEFAULT true,
+    "position" INTEGER NOT NULL,
+    "schemaVersion" INTEGER NOT NULL DEFAULT 1,
+
+    CONSTRAINT "ProjectBlock_pkey" PRIMARY KEY ("projectId","id")
+);
+
+-- CreateTable
+CREATE TABLE "ProjectField" (
+    "id" TEXT NOT NULL,
+    "projectId" TEXT NOT NULL,
+    "blockId" TEXT,
+    "key" TEXT NOT NULL,
+    "value" JSONB NOT NULL,
+    "status" "ProjectFieldStatus" NOT NULL,
+    "source" "ProjectFieldSource" NOT NULL,
+    "sourceMessageId" TEXT NOT NULL,
+    "createdInVersion" INTEGER NOT NULL,
+    "retiredInVersion" INTEGER,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "ProjectField_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "ProjectField_version_order_check" CHECK ("retiredInVersion" > "createdInVersion")
+);
+
+-- CreateTable
+CREATE TABLE "ProjectVersion" (
+    "projectId" TEXT NOT NULL,
+    "number" INTEGER NOT NULL,
+    "previousNumber" INTEGER,
+    "cause" TEXT NOT NULL,
+    "actorId" TEXT NOT NULL,
+    "blockChanges" JSONB,
+    "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+
+    CONSTRAINT "ProjectVersion_pkey" PRIMARY KEY ("projectId","number"),
+    CONSTRAINT "ProjectVersion_previous_number_check" CHECK ("previousNumber" < "number")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "AnonymousSession_secretHash_key" ON "AnonymousSession"("secretHash");
 
@@ -146,10 +201,16 @@ CREATE UNIQUE INDEX "Conversation_projectId_key" ON "Conversation"("projectId");
 CREATE INDEX "Conversation_expiresAt_idx" ON "Conversation"("expiresAt");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "Conversation_id_projectId_key" ON "Conversation"("id", "projectId");
+
+-- CreateIndex
 CREATE INDEX "ConversationMessage_conversationId_createdAt_idx" ON "ConversationMessage"("conversationId", "createdAt");
 
 -- CreateIndex
 CREATE INDEX "ConversationMessage_channelIdentityId_idx" ON "ConversationMessage"("channelIdentityId");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "ConversationMessage_projectId_id_key" ON "ConversationMessage"("projectId", "id");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ConversationMessage_conversationId_channel_idempotencyKey_key" ON "ConversationMessage"("conversationId", "channel", "idempotencyKey");
@@ -169,6 +230,21 @@ CREATE INDEX "InboundEvent_messageId_idx" ON "InboundEvent"("messageId");
 -- CreateIndex
 CREATE UNIQUE INDEX "InboundEvent_provider_externalEventId_key" ON "InboundEvent"("provider", "externalEventId");
 
+-- CreateIndex
+CREATE INDEX "ProjectField_projectId_blockId_key_retiredInVersion_idx" ON "ProjectField"("projectId", "blockId", "key", "retiredInVersion");
+
+-- CreateIndex
+CREATE INDEX "ProjectField_projectId_sourceMessageId_idx" ON "ProjectField"("projectId", "sourceMessageId");
+
+-- CreateIndex
+CREATE INDEX "ProjectField_projectId_createdInVersion_idx" ON "ProjectField"("projectId", "createdInVersion");
+
+-- CreateIndex
+CREATE INDEX "ProjectField_projectId_retiredInVersion_idx" ON "ProjectField"("projectId", "retiredInVersion");
+
+-- CreateIndex
+CREATE INDEX "ProjectVersion_projectId_previousNumber_idx" ON "ProjectVersion"("projectId", "previousNumber");
+
 -- AddForeignKey
 ALTER TABLE "Project" ADD CONSTRAINT "Project_anonymousSessionId_fkey" FOREIGN KEY ("anonymousSessionId") REFERENCES "AnonymousSession"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
@@ -176,7 +252,7 @@ ALTER TABLE "Project" ADD CONSTRAINT "Project_anonymousSessionId_fkey" FOREIGN K
 ALTER TABLE "Conversation" ADD CONSTRAINT "Conversation_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "ConversationMessage" ADD CONSTRAINT "ConversationMessage_conversationId_fkey" FOREIGN KEY ("conversationId") REFERENCES "Conversation"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+ALTER TABLE "ConversationMessage" ADD CONSTRAINT "ConversationMessage_conversationId_projectId_fkey" FOREIGN KEY ("conversationId", "projectId") REFERENCES "Conversation"("id", "projectId") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "ConversationMessage" ADD CONSTRAINT "ConversationMessage_channelIdentityId_fkey" FOREIGN KEY ("channelIdentityId") REFERENCES "ChannelIdentity"("id") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -189,5 +265,29 @@ ALTER TABLE "Consent" ADD CONSTRAINT "Consent_channelIdentityId_fkey" FOREIGN KE
 
 -- AddForeignKey
 ALTER TABLE "InboundEvent" ADD CONSTRAINT "InboundEvent_messageId_fkey" FOREIGN KEY ("messageId") REFERENCES "ConversationMessage"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectBlock" ADD CONSTRAINT "ProjectBlock_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectField" ADD CONSTRAINT "ProjectField_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectField" ADD CONSTRAINT "ProjectField_projectId_blockId_fkey" FOREIGN KEY ("projectId", "blockId") REFERENCES "ProjectBlock"("projectId", "id") ON DELETE NO ACTION ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectField" ADD CONSTRAINT "ProjectField_projectId_sourceMessageId_fkey" FOREIGN KEY ("projectId", "sourceMessageId") REFERENCES "ConversationMessage"("projectId", "id") ON DELETE NO ACTION ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectField" ADD CONSTRAINT "ProjectField_projectId_createdInVersion_fkey" FOREIGN KEY ("projectId", "createdInVersion") REFERENCES "ProjectVersion"("projectId", "number") ON DELETE NO ACTION ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectField" ADD CONSTRAINT "ProjectField_projectId_retiredInVersion_fkey" FOREIGN KEY ("projectId", "retiredInVersion") REFERENCES "ProjectVersion"("projectId", "number") ON DELETE NO ACTION ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectVersion" ADD CONSTRAINT "ProjectVersion_projectId_fkey" FOREIGN KEY ("projectId") REFERENCES "Project"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "ProjectVersion" ADD CONSTRAINT "ProjectVersion_projectId_previousNumber_fkey" FOREIGN KEY ("projectId", "previousNumber") REFERENCES "ProjectVersion"("projectId", "number") ON DELETE NO ACTION ON UPDATE CASCADE;
 
 COMMIT;
