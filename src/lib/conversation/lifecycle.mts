@@ -75,17 +75,17 @@ export function resumeConversation(
   return { status: "resumed", state };
 }
 
-export async function prepareSubmission(
+export async function prepareSubmission<NewResult extends Processed>(
   session: VerifiedSession,
   state: ConversationState | null,
   command: CoreCommand,
   now: Date,
   findRecorded: (key: SubmissionKey) => Promise<RecordedSubmission | undefined>,
-  runTurn: (state: ConversationState, command: CoreCommand) => Promise<Processed>,
+  runTurn: (state: ConversationState, command: CoreCommand) => Promise<NewResult>,
 ): Promise<
   | { kind: "rejected"; result: Exclude<CoreResult, Processed> }
   | { kind: "replayed"; result: Processed }
-  | { kind: "new"; key: SubmissionKey; fingerprint: string; result: Processed }
+  | { kind: "new"; key: SubmissionKey; fingerprint: string; result: NewResult }
 > {
   if (command.anonymousSessionId !== session.id) {
     return { kind: "rejected", result: { status: "not_found" } };

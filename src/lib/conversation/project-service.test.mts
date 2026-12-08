@@ -1,0 +1,89 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@prisma/client";
+import { InvalidQuickReplyError } from "./maquette-engine.mts";
+import { projectService } from "./project-service.mts";
+
+const databaseUrl = process.env.CONVERSATION_TEST_DATABASE_URL;
+
+test("commits and resumes a versioned project, with rollback and guest isolation", {
+  skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database.",
+}, async () => {
+  assert.ok(databaseUrl);
+  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(databaseUrl).hostname));
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  const service = projectService(db);
+  try {
+    const expiresAt = new Date(Date.now() + 60_000);
+    const { projectId, conversationId, issuedSecret } = await service.create(undefined, expiresAt);
+    assert.ok(issuedSecret);
+    const other = await service.create(undefined, expiresAt);
+    assert.ok(other.issuedSecret);
+    assert.deepEqual(await service.read(other.issuedSecret, conversationId), { status: "not_found" });
+    const secondProject = await service.create(issuedSecret, expiresAt);
+    assert.equal(secondProject.issuedSecret, undefined);
+
+    const intro = {
+      content: { kind: "text", text: "Bonjour" },
+      expectedProjectVersion: 0,
+      idempotencyKey: "intro",
+    } as const;
+    const first = await service.submit(issuedSecret, conversationId, intro);
+    assert.equal(first.status, "processed");
+    assert.equal(first.projectVersion, 0);
+
+    const ask = {
+      content: { kind: "text", text: "Je veux une application mobile pour commander en ligne." },
+      expectedProjectVersion: 0,
+      idempotencyKey: "ask",
+    } as const;
+    assert.deepEqual(await service.submit(other.issuedSecret, conversationId, ask), { status: "not_found" });
+    const accepted = await service.submit(issuedSecret, conversationId, ask);
+    assert.equal(accepted.status, "processed");
+    assert.equal(accepted.projectVersion, 1);
+
+    const correction = await service.submit(issuedSecret, conversationId, {
+      content: { kind: "text", text: "En fait non, plutôt un simple site web" },
+      expectedProjectVersion: 1,
+      idempotencyKey: "correction",
+    });
+    assert.equal(correction.status, "processed");
+    assert.equal(correction.projectVersion, 2);
+    const replacement = correction.changes.find((change) =>
+      change.kind === "replace_fact" && change.fact.field.key === "perimetre",
+    );
+    assert.ok(replacement && replacement.kind === "replace_fact");
+    const retired = await db.projectField.findUniqueOrThrow({ where: { id: replacement.previousFactId } });
+    assert.equal(retired.createdInVersion, 1);
+    assert.equal(retired.retiredInVersion, 2);
+
+    assert.deepEqual(await service.submit(issuedSecret, conversationId, ask), accepted);
+    assert.deepEqual(await service.submit(issuedSecret, conversationId, { ...ask, expectedProjectVersion: 2 }), {
+      status: "idempotency_conflict",
+    });
+    assert.deepEqual(await service.submit(issuedSecret, conversationId, { ...ask, idempotencyKey: "stale" }), {
+      status: "version_conflict", currentProjectVersion: 2,
+    });
+    await assert.rejects(service.submit(issuedSecret, conversationId, {
+      content: { kind: "quick_reply", actionId: "not-issued" },
+      expectedProjectVersion: 2,
+      idempotencyKey: "invalid-action",
+    }), InvalidQuickReplyError);
+    const resumed = await service.read(issuedSecret, conversationId);
+    assert.equal(resumed.status, "resumed");
+    assert.deepEqual(resumed.messages.map(({ role }) => role), ["user", "assistant", "user", "assistant", "user", "assistant"]);
+    assert.ok(resumed.facts.some((fact) => fact.id === replacement.fact.id &&
+      fact.source.messageId === resumed.messages.at(-2)?.id));
+    const untouched = await service.read(issuedSecret, secondProject.conversationId);
+    assert.equal(untouched.status, "resumed");
+    assert.deepEqual(untouched.messages, []);
+
+    const history = await db.projectVersion.findMany({ where: { projectId }, orderBy: { number: "asc" } });
+    assert.deepEqual(history.map(({ number, previousNumber }) => [number, previousNumber]), [[0, null], [1, 0], [2, 1]]);
+    await db.conversation.update({ where: { id: conversationId }, data: { expiresAt: new Date(0) } });
+    assert.deepEqual(await service.submit(issuedSecret, conversationId, ask), { status: "expired" });
+  } finally {
+    await db.$disconnect();
+  }
+});

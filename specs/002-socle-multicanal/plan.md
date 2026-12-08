@@ -43,7 +43,7 @@ L'interface serveur [`src/lib/conversation/maquette-engine.mts`](../../src/lib/c
 
 Aucune dépendance de test n'est installée avant validation de ce plan.
 
-Exécuter `node --test src/lib/conversation/*.test.mts` et `node --test maquette/tests/engine.test.cjs` avec Node 24. L'adaptateur serveur [maquette-engine.mts](../../src/lib/conversation/maquette-engine.mts) reprend les modules métier purs de la maquette sans charger le DOM, le stockage navigateur ou les comptes. Les transactions Prisma et les routes restent testées dans leurs tâches respectives.
+Exécuter `node --test src/lib/conversation/*.test.mts` et `node --test maquette/tests/engine.test.cjs` avec Node 24. L'adaptateur serveur [maquette-engine.mts](../../src/lib/conversation/maquette-engine.mts) reprend les modules métier purs de la maquette sans charger le DOM, le stockage navigateur ou les comptes. Le test d'intégration Prisma nécessite `CONVERSATION_TEST_DATABASE_URL` pointant vers une base locale jetable où la migration initiale a été appliquée ; sans cette variable, seul ce test est ignoré.
 
 ### Adaptateurs de canal
 
@@ -68,7 +68,7 @@ La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/
 - session anonyme obtenue via le projet, sans second propriétaire à synchroniser ;
 - statut (`active`, `abandoned`, `closed`) ;
 - horodatage de création, dernière activité et expiration ;
-- version optimiste.
+- compteur de tours et état de contrôle du dialogue ; les messages et les valeurs des faits restent dans leurs tables.
 
 ### `ConversationMessage`
 
@@ -78,6 +78,7 @@ La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/
 - identifiant externe du fournisseur nullable ;
 - clé d'idempotence unique par conversation et par canal ;
 - corrélation vers les faits source ;
+- numéro de tour, unique avec la conversation et le rôle ;
 - version de réponse appliquée ;
 - horodatages reçu, traité et envoyé.
 
@@ -92,6 +93,7 @@ La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/
 
 - `anonymousSessionId` jusqu'à l'arrivée de la spec comptes ;
 - titre, stade de maturité ;
+- validation du récapitulatif ;
 - catégorie de projet ; l'indicateur de préparation est calculé à la lecture, jamais saisi par le client ;
 - le statut de publication n'est pas stocké avant les specs publication/mise en relation ;
 - version optimiste ;
@@ -176,7 +178,7 @@ Les endpoints de rattachement seront ajoutés avec 004, après le choix de la so
 4. Exécuter le Core sur une copie de l'état puis, en une seule transaction, enregistrer la clé, le message, les changements et la réponse ; mettre à jour la maturité, la version et le dernier canal. La contrainte d'unicité empêche deux validations de la même clé et le contrôle de version conditionne l'écriture pour éviter un écrasement concurrent.
 5. Rendre la réponse adaptée au canal. En cas de retransmission, ne pas créer de second message métier ni rejouer d'action sortante.
 
-`prepareSubmission` distingue une réponse rejouée d'un nouveau tour à enregistrer. Le futur adaptateur fournit la session authentifiée, le contenu déjà normalisé et une recherche limitée à la clé composite ; il reste responsable de la transaction, du contrôle concurrent et des actions sortantes.
+`prepareSubmission` distingue une réponse rejouée d'un nouveau tour à enregistrer. Le [service Prisma](../../src/lib/conversation/project-service.mts) verrouille la conversation et son projet pendant la soumission, puis écrit les deux messages, les faits, l'état du dialogue et, si nécessaire, la version du projet dans la même transaction. Un tour qui ne change ni les faits, ni la maturité, ni la validation du récapitulatif avance seulement le compteur de tours, pas la version du projet.
 
 ## Expérience Web
 

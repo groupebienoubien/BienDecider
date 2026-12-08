@@ -57,6 +57,7 @@ CREATE TABLE "Project" (
     "maturity" "ProjectMaturity" NOT NULL DEFAULT 'exploration',
     "category" TEXT,
     "version" INTEGER NOT NULL DEFAULT 0,
+    "summaryValidated" BOOLEAN NOT NULL DEFAULT false,
     "lastChannel" "Channel",
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -70,6 +71,7 @@ CREATE TABLE "Conversation" (
     "projectId" TEXT NOT NULL,
     "status" "ConversationStatus" NOT NULL DEFAULT 'active',
     "version" INTEGER NOT NULL DEFAULT 0,
+    "dialogue" JSONB,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "lastActivityAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "expiresAt" TIMESTAMP(3),
@@ -91,6 +93,7 @@ CREATE TABLE "ConversationMessage" (
     "requestFingerprint" TEXT,
     "coreResult" JSONB,
     "appliedVersion" INTEGER,
+    "turnNumber" INTEGER NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "receivedAt" TIMESTAMP(3),
     "processedAt" TIMESTAMP(3),
@@ -204,7 +207,7 @@ CREATE INDEX "Conversation_expiresAt_idx" ON "Conversation"("expiresAt");
 CREATE UNIQUE INDEX "Conversation_id_projectId_key" ON "Conversation"("id", "projectId");
 
 -- CreateIndex
-CREATE INDEX "ConversationMessage_conversationId_createdAt_idx" ON "ConversationMessage"("conversationId", "createdAt");
+CREATE UNIQUE INDEX "ConversationMessage_conversationId_turnNumber_role_key" ON "ConversationMessage"("conversationId", "turnNumber", "role");
 
 -- CreateIndex
 CREATE INDEX "ConversationMessage_channelIdentityId_idx" ON "ConversationMessage"("channelIdentityId");

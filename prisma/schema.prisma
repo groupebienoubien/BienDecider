@@ -99,6 +99,7 @@ model Project {
   maturity           ProjectMaturity @default(exploration)
   category           String?
   version            Int             @default(0)
+  summaryValidated   Boolean         @default(false)
   lastChannel        Channel?
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
@@ -117,6 +118,7 @@ model Conversation {
   projectId      String             @unique
   status         ConversationStatus @default(active)
   version        Int                @default(0)
+  dialogue       Json?
   createdAt      DateTime           @default(now())
   lastActivityAt DateTime           @default(now())
   expiresAt      DateTime?
@@ -141,6 +143,7 @@ model ConversationMessage {
   requestFingerprint String?
   coreResult         Json?
   appliedVersion     Int?
+  turnNumber         Int
   createdAt          DateTime    @default(now())
   receivedAt         DateTime?
   processedAt        DateTime?
@@ -153,7 +156,7 @@ model ConversationMessage {
 
   @@unique([projectId, id])
   @@unique([conversationId, channel, idempotencyKey])
-  @@index([conversationId, createdAt])
+  @@unique([conversationId, turnNumber, role])
   @@index([channelIdentityId])
 }
 

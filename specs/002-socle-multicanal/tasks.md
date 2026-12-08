@@ -16,7 +16,7 @@
 - [x] Conserver la provenance d'un fait vers le message exact.
 - [x] Conserver les états `inferred`, `to_confirm`, `unknown` et `conflicted` sans les fusionner.
 - [x] Appliquer une hypothèse comme suggestion, puis confirmation, correction ou rejet explicite.
-- [ ] Créer une version à chaque modification substantielle du projet.
+- [x] Créer une version à chaque modification substantielle du projet.
 - [x] Rendre la réponse structurée indépendante du rendu Web.
 - [ ] Ajouter un adaptateur de sortie court pour le texte et les réponses rapides.
 - [ ] Vérifier les scénarios A à E sur Web et sur le connecteur simulé.

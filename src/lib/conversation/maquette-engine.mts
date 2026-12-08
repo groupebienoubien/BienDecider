@@ -1,6 +1,6 @@
-import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import type { ProjectChange, ProjectFact, ProjectMaturity } from "./contracts.ts";
+import maquetteRuntime from "./maquette-runtime.cjs";
 
 export type UniversalFieldKey =
   | "activite"
@@ -27,7 +27,7 @@ export interface DialogueFact {
   id: string;
   readonly value: string;
   status: DialogueFactStatus;
-  readonly source: string | null;
+  source: string | null;
   readonly at: string;
 }
 
@@ -104,7 +104,7 @@ export interface DialogueTurn {
   }[];
 }
 
-interface MaquetteRuntime {
+export interface MaquetteRuntime {
   create(): ConversationState;
   maturity(state: ConversationState): Maturity;
   fieldOwner(key: string): string | undefined;
@@ -117,8 +117,7 @@ interface MaquetteRuntime {
   resume(state: ConversationState): { readonly state: ConversationState; readonly text: string | null };
 }
 
-const require = createRequire(import.meta.url);
-const runtime = require("./maquette-runtime.cjs") as MaquetteRuntime;
+const runtime: MaquetteRuntime = maquetteRuntime;
 const FIELD_KEYS: readonly UniversalFieldKey[] = [
   "activite",
   "probleme",
@@ -186,12 +185,13 @@ function canonicalFacts(state: ConversationState): ProjectFact[] {
       item.value === `${owner} : à préciser`,
     );
     if (!evidence) throw new Error("An accepted unknown must retain its source in the hypotheses field.");
+    const source = sourceFor(state, evidence.source);
     facts.push({
-      id: `unknown:${key}`,
+      id: `unknown:${key}:${source.messageId}`,
       field: { scope: "universal", key },
       value: null,
       status: "unknown",
-      source: sourceFor(state, evidence.source),
+      source,
     });
   }
 
@@ -397,6 +397,8 @@ export function getMaturity(state: ConversationState): Maturity {
   return maturityWithUnconfirmedSuggestions(state);
 }
 
+export class InvalidQuickReplyError extends Error {}
+
 export async function sendConversationTurn(
   state: ConversationState,
   input: { readonly kind: "text"; readonly text: string } | {
@@ -413,7 +415,7 @@ export async function sendConversationTurn(
       ? input.text
       : state.quick.find((action) => action.send === input.actionId)?.send;
   if (text === undefined) {
-    throw new Error("The requested quick reply is not available in the current conversation.");
+    throw new InvalidQuickReplyError("The requested quick reply is not available in the current conversation.");
   }
 
   const submissionState = suggestion
@@ -424,6 +426,15 @@ export async function sendConversationTurn(
     : snapshot(state);
   const { state: next, result } = await runtime.send(submissionState, text);
   const nextState = snapshot(next);
+  for (const key of FIELD_KEYS) {
+    if (!nextState.unknown[key] || state.unknown[key]) continue;
+    const label = `${runtime.fieldOwner(key)} : à préciser`;
+    const evidence = nextState.facts.hypotheses.find((fact) => fact.value === label);
+    const message = nextState.conversation.at(-2);
+    if (evidence && message?.who === "user" && evidence.source !== message.id) {
+      evidence.source = message.id;
+    }
+  }
   const activeConfirmation = suggestion?.fact.id ?? awaitingConfirmationId(state);
   const explicitChoice = suggestion
     ? suggestion.decision
