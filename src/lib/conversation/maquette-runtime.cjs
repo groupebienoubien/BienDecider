@@ -24,6 +24,14 @@ function withoutAdapterHistory(project) {
 module.exports = {
   create: () => globalThis.BA.model.conversationState(),
   maturity: (state) => globalThis.BA.model.maturity(state),
+  fieldOwner: (key) => globalThis.BA.model.field(key)?.owner,
+  fieldRequiresConfirmation: (key) => !!globalThis.BA.model.field(key)?.essential,
+  confirmationChoice: (text) => {
+    const result = globalThis.BA.understand.analyze(text, { awaiting: "confirm" });
+    if (result.yes) return "confirm";
+    if (result.no || result.kind === "noise") return "reject";
+    return null;
+  },
   send: async (state, text) => {
     const project = { ...state, history: [] };
     const result = await globalThis.BA.conversation.send(project, text);

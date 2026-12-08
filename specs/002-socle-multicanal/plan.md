@@ -33,6 +33,8 @@ Cette frontière ne dépend ni de React, ni du DOM, ni du format WhatsApp.
 
 Le contrat TypeScript est défini dans [`src/lib/conversation/contracts.ts`](../../src/lib/conversation/contracts.ts). L'adaptateur résout l'identifiant interne de session côté serveur après vérification du secret ; l'identité WhatsApp identifie le canal, mais ne donne aucun droit. Les états de publication et les consentements hors MVP restent réservés aux tranches qui les introduisent.
 
+L'interface serveur [`src/lib/conversation/maquette-engine.mts`](../../src/lib/conversation/maquette-engine.mts) reprend les modules conversationnels purs de la maquette, sans état navigateur. Elle émet des faits sourcés, les quatre statuts distincts (`inferred`, `to_confirm`, `unknown`, `conflicted`) et des opérations immuables d'ajout, remplacement ou retrait. Une déduction reste provisoire jusqu'à une action explicite ; elle empêche la validation du récapitulatif si elle porte sur un élément essentiel. Les tours ordinaires restent disponibles pendant cette décision.
+
 ## Outils de test
 
 - `node:test` reste le runner standard, sans framework supplémentaire.
