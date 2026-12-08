@@ -1,9 +1,176 @@
 // PostgreSQL (Vercel Postgres). L'URL est définie dans prisma.config.ts / DATABASE_URL.
-// Schéma volontairement vide : les modèles arrivent avec les specs (specs/NNN-*/plan.md).
 datasource db {
   provider = "postgresql"
 }
 
 generator client {
   provider = "prisma-client-js"
+}
+
+enum Channel {
+  web
+  whatsapp
+}
+
+enum ConversationStatus {
+  active
+  abandoned
+  closed
+}
+
+enum MessageRole {
+  user
+  assistant
+  system
+}
+
+enum ProjectMaturity {
+  exploration
+  need_clarified
+  ready_to_share
+}
+
+enum ChannelProvider {
+  whatsapp
+}
+
+enum ChannelIdentityStatus {
+  unlinked
+  revoked
+}
+
+enum ConsentType {
+  whatsapp_session
+}
+
+enum ConsentDecision {
+  granted
+  refused
+  revoked
+}
+
+enum InboundEventStatus {
+  pending
+  processed
+  failed
+}
+
+model AnonymousSession {
+  id                 String    @id @default(uuid())
+  secretHash         String    @unique
+  createdAt          DateTime  @default(now())
+  lastUsedAt         DateTime  @default(now())
+  expiresAt          DateTime
+  invalidatedAt      DateTime?
+  invalidationReason String?
+
+  projects Project[]
+  consents Consent[]
+
+  @@index([expiresAt])
+}
+
+model Project {
+  id                 String          @id @default(uuid())
+  anonymousSessionId String
+  title              String?
+  maturity           ProjectMaturity @default(exploration)
+  category           String?
+  version            Int             @default(0)
+  lastChannel        Channel?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  anonymousSession AnonymousSession @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
+  conversation     Conversation?
+
+  @@index([anonymousSessionId])
+}
+
+model Conversation {
+  id             String             @id @default(uuid())
+  projectId      String             @unique
+  status         ConversationStatus @default(active)
+  version        Int                @default(0)
+  createdAt      DateTime           @default(now())
+  lastActivityAt DateTime           @default(now())
+  expiresAt      DateTime?
+
+  project  Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages ConversationMessage[]
+
+  @@index([expiresAt])
+}
+
+model ConversationMessage {
+  id                 String      @id @default(uuid())
+  conversationId     String
+  role               MessageRole
+  content            String
+  channel            Channel
+  channelIdentityId  String?
+  externalMessageId  String?
+  idempotencyKey     String?
+  requestFingerprint String?
+  coreResult         Json?
+  appliedVersion     Int?
+  createdAt          DateTime    @default(now())
+  receivedAt         DateTime?
+  processedAt        DateTime?
+  sentAt             DateTime?
+
+  conversation    Conversation     @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  channelIdentity ChannelIdentity? @relation(fields: [channelIdentityId], references: [id], onDelete: SetNull)
+  inboundEvents   InboundEvent[]
+
+  @@unique([conversationId, channel, idempotencyKey])
+  @@index([conversationId, createdAt])
+  @@index([channelIdentityId])
+}
+
+model ChannelIdentity {
+  id             String                @id @default(uuid())
+  provider       ChannelProvider
+  externalIdHash String
+  status         ChannelIdentityStatus @default(unlinked)
+  firstSeenAt    DateTime              @default(now())
+  lastSeenAt     DateTime              @default(now())
+
+  messages ConversationMessage[]
+  consents Consent[]
+
+  @@unique([provider, externalIdHash])
+}
+
+model Consent {
+  id                 String          @id @default(uuid())
+  anonymousSessionId String?
+  channelIdentityId  String?
+  type               ConsentType
+  textVersion        String
+  decision           ConsentDecision
+  recordedAt         DateTime        @default(now())
+
+  anonymousSession AnonymousSession? @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
+  channelIdentity  ChannelIdentity?  @relation(fields: [channelIdentityId], references: [id], onDelete: Cascade)
+
+  @@index([anonymousSessionId, type, recordedAt])
+  @@index([channelIdentityId, type, recordedAt])
+}
+
+model InboundEvent {
+  id                 String             @id @default(uuid())
+  provider           ChannelProvider
+  externalEventId    String
+  status             InboundEventStatus @default(pending)
+  requestFingerprint String
+  messageId          String?
+  attempts           Int                @default(1)
+  receivedAt         DateTime           @default(now())
+  processedAt        DateTime?
+
+  message ConversationMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalEventId])
+  @@index([messageId])
 }

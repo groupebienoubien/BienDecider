@@ -55,11 +55,13 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 
 > Noms et exactitude des champs à confirmer lors de l'implémentation, à partir de migrations relues à la main.
 
+La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/migration.sql) est générée hors ligne depuis un schéma vide. Elle ne reprend aucune migration de l'ancienne application. Avant `prisma migrate deploy`, vérifier que l'URL cible un schéma PostgreSQL vide dédié à BienAIder, sans tables ni historique `_prisma_migrations` de l'ancienne application. Si la base actuelle sert encore à l'ancienne application, conserver ses données et provisionner une cible distincte ; ne pas réinitialiser ni baseliner son schéma pour cette migration.
+
 ### `Conversation`
 
 - id ;
 - `projectId` ;
-- `anonymousSessionId` jusqu'à l'arrivée de la spec comptes ;
+- session anonyme obtenue via le projet, sans second propriétaire à synchroniser ;
 - statut (`active`, `abandoned`, `closed`) ;
 - horodatage de création, dernière activité et expiration ;
 - version optimiste.
@@ -86,10 +88,10 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 
 - `anonymousSessionId` jusqu'à l'arrivée de la spec comptes ;
 - titre, stade de maturité ;
-- catégorie de projet et indicateur de préparation calculé, jamais saisi par le client ;
-- statut de cycle de vie réservé pour les specs publication/mise en relation ;
+- catégorie de projet ; l'indicateur de préparation est calculé à la lecture, jamais saisi par le client ;
+- le statut de publication n'est pas stocké avant les specs publication/mise en relation ;
 - version optimiste ;
-- conversation courante.
+- conversation courante unique, portée par `Conversation.projectId`.
 
 ### `ProjectBlock`
 
@@ -125,7 +127,7 @@ Les statuts positifs reprennent la maquette ; `unknown` représente une lacune a
 ### `ChannelIdentity`
 
 - fournisseur (`whatsapp`) ;
-- identifiant externe du canal, stocké selon les exigences de sécurité ;
+- empreinte à clé de l'identifiant externe du canal, calculée côté serveur sans numéro en clair ;
 - état anonyme (`unlinked`, `revoked`) dans cette tranche ;
 - première et dernière vue.
 
@@ -133,7 +135,7 @@ Le rattachement à un utilisateur, le token à usage unique et les états `link_
 
 ### `Consent`
 
-- sujet (`AnonymousSession` ou identité de canal) ;
+- un seul sujet (`AnonymousSession` ou identité de canal), imposé par la migration ;
 - type MVP (`whatsapp_session`) ;
 - version du texte ;
 - accord, refus, révocation, horodatages.
