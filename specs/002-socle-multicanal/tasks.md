@@ -35,7 +35,7 @@
 - [x] Faire utiliser le Core commun au parcours de création de projet.
 - [ ] Conserver un affichage identique à la maquette.
 - [ ] Ajouter le statut du canal dans le projet comme information secondaire.
-- [ ] Exposer le dernier canal comme information secondaire, sans en faire un droit d'accès.
+- [x] Exposer le dernier canal comme information secondaire, sans en faire un droit d'accès.
 - [ ] Bloquer tout contrôle de connexion à un compte jusqu'à la spec 004.
 
 ## E. WhatsApp simulé
