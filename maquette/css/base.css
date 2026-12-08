@@ -35,7 +35,7 @@ main{flex:1;width:min(1240px,100% - 32px);margin:0 auto;outline:none}
 .sitefoot .sim{display:inline-flex;align-items:center;gap:8px}
 .sitefoot .sim::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--clay)}
 .sitefoot button{color:var(--ink-2);font-weight:550;min-height:40px;text-decoration:underline;text-underline-offset:3px}
-#notice{position:fixed;left:50%;bottom:var(--s5);transform:translateX(-50%);z-index:60;max-width:min(560px,92vw);background:var(--ink);color:#fff;padding:12px 16px;border-radius:var(--r-md);box-shadow:var(--shadow-3);font-size:14.5px;display:flex;gap:var(--s3);align-items:flex-start}
+#notice{position:fixed;left:0;right:0;margin:0 auto;width:fit-content;bottom:var(--s5);z-index:60;max-width:min(560px,calc(100vw - 24px));background:var(--ink);color:#fff;padding:12px 16px;border-radius:var(--r-md);box-shadow:var(--shadow-3);font-size:14.5px;display:flex;gap:var(--s3);align-items:flex-start}
 #notice button{color:var(--sage-200);font-weight:600;white-space:nowrap;min-height:auto}
 
 /* Pages de contenu */
@@ -70,3 +70,5 @@ main{flex:1;width:min(1240px,100% - 32px);margin:0 auto;outline:none}
 @media (max-width:380px){
   #devNav{display:none}
 }
+
+main:focus-visible{outline:none}

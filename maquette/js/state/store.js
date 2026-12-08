@@ -11,7 +11,7 @@ BA.store = (() => {
 
   function fresh() {
     const seed = BA.demo.seed(hash);
-    return {version:4, users:seed.users, session:null, projects:seed.projects, currentId:null, demoInterests:{}, resets:{}};
+    return {version:4, users:seed.users, session:null, projects:seed.projects, currentId:null, guestId:null, demoInterests:{}, resets:{}};
   }
   const valid = s => s && s.version === 4 && Array.isArray(s.users) && Array.isArray(s.projects) && s.demoInterests;
 
@@ -21,7 +21,7 @@ BA.store = (() => {
     if (old?.project?.conversation?.length) {
       const p = {...M.project(), ...old.project, ownerId:null};
       p.interests = (p.interests || []).filter(i => i.devId !== 'local');
-      s.projects.push(p); s.currentId = p.id;
+      s.projects.push(p); s.currentId = p.id; s.guestId = p.id;
     }
     return s;
   }
@@ -51,7 +51,7 @@ BA.store = (() => {
   function save() {
     if (!writable) return false;
     // Les projets ouverts mais jamais commencés ne sont pas conservés.
-    state.projects = state.projects.filter(p => p.conversation.length || p.publication || p.id === state.currentId);
+    state.projects = state.projects.filter(p => p.conversation.length || p.publication || p.id === state.currentId || p.id === state.guestId);
     try { localStorage.setItem(KEY, JSON.stringify(state)); return true; }
     catch { notices.push('La sauvegarde a échoué. Gardez cette page ouverte pour conserver votre travail.'); return false; }
   }
@@ -64,15 +64,20 @@ BA.store = (() => {
   // Un projet n'est accessible qu'à son propriétaire, ou à l'invité tant qu'il n'est rattaché à aucun compte.
   const canAccess = p => !!p && (p.ownerId ? p.ownerId === user()?.id : !user() || user().role === 'entrepreneur');
 
-  // Projet courant ; à défaut, un brouillon en mémoire qui n'est enregistré qu'au premier message.
+  // Projet courant ; à défaut, le projet de l'invité, puis un brouillon en mémoire enregistré au premier message.
   function project() {
     const p = find(state.currentId);
     if (canAccess(p)) return p;
+    const guest = find(state.guestId);
+    if (!user() && guest && !guest.ownerId) { state.currentId = guest.id; return guest; }
     if (!draft || draft.ownerId !== (user()?.id || null)) draft = {...M.project(), ownerId:user()?.id || null};
     return draft;
   }
+  const guestProject = () => { const g = find(state.guestId); return g && !g.ownerId && g.conversation.length ? g : null; };
   function commit(p) {
     if (!find(p.id)) { state.projects.push(p); state.currentId = p.id; if (p === draft) draft = null; }
+    // Sans compte, un seul projet est conservé : celui-ci sera rattaché au compte créé plus tard.
+    if (!p.ownerId) state.guestId = p.id;
     p.updatedAt = new Date().toISOString();
   }
   function open(id) { const p = find(id); if (!canAccess(p)) return null; state.currentId = id; return p; }
@@ -80,6 +85,7 @@ BA.store = (() => {
   function remove(id) {
     state.projects = state.projects.filter(p => p.id !== id);
     if (state.currentId === id) state.currentId = null;
+    if (state.guestId === id) state.guestId = null;
   }
   const projectsOf = uid => state.projects.filter(p => p.ownerId === uid && (p.conversation.length || p.publication))
     .sort((a, b) => String(b.updatedAt || b.createdAt).localeCompare(String(a.updatedAt || a.createdAt)));
@@ -87,6 +93,6 @@ BA.store = (() => {
   function resetAll() { try { localStorage.removeItem(KEY); } catch { /* stockage indisponible */ } state = fresh(); draft = null; save(); }
   const takeNotices = () => notices.splice(0);
 
-  return {load, save, newSession, hash, user, find, canAccess, project, commit, open, startNew, remove, projectsOf, published, resetAll, takeNotices,
+  return {load, save, newSession, hash, user, find, canAccess, project, guestProject, commit, open, startNew, remove, projectsOf, published, resetAll, takeNotices,
     get state() { return state; }, get writable() { return writable; }};
 })();

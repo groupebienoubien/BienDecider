@@ -101,12 +101,13 @@
 .fblock h3 .st.ok{background:var(--forest);border-color:var(--forest);color:#fff}
 .fblock h3 .st.unknown{border-style:dashed;border-color:var(--amber);color:var(--amber)}
 .fblock ul{list-style:none;margin:0;padding:0}
-.fblock li{position:relative;padding:4px 0 4px 14px;font-size:15px;color:var(--ink);overflow-wrap:anywhere;display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.fblock li{position:relative;padding:4px 0 4px 14px;font-size:15px;color:var(--ink);overflow-wrap:anywhere;display:flex;flex-wrap:nowrap;align-items:baseline;gap:6px}
 .fblock li>span:first-child{flex:1 1 auto;min-width:0}
 .fblock li::before{content:"";position:absolute;left:0;top:14px;width:5px;height:5px;border-radius:50%;background:var(--sage)}
 .fblock li.new{animation:flash 1.6s var(--ease)}
 .fblock .empty,.panel .empty{font-size:14.5px;color:var(--ink-3);font-style:italic;margin:0}
-.fblock .src{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;color:var(--ink-3);opacity:.7}
+.fblock .tag{flex:none}
+.fblock .src{flex:none;align-self:flex-start;display:inline-grid;place-items:center;width:26px;height:26px;border-radius:8px;color:var(--ink-3);opacity:.7}
 .fblock .src svg{width:15px;height:15px}
 .fblock .src:hover,.fblock .src:focus-visible{opacity:1;color:var(--forest);background:var(--forest-50)}
 .fblock.editing{background:var(--surface);margin:0 -12px;padding:var(--s4) 12px;border-radius:var(--r-md);border-top-color:transparent}

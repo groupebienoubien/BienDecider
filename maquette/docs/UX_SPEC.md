@@ -2,19 +2,43 @@
 
 ## Parcours cibles
 
-1. **Accueil** : promesse en une phrase, saisie immédiate, trois amorces éditables, mode d'emploi en trois étapes, aperçu d'une fiche obtenue. Si un projet existe, il est proposé à la reprise.
+1. **Accueil** : promesse en une phrase, saisie immédiate, trois amorces éditables, mode d'emploi en trois étapes, aperçu d'une fiche obtenue, mention « Sans inscription pour commencer ». Si un projet est en cours, il est proposé à la reprise ; un développeur connecté voit ses raccourcis.
 2. **Espace de travail** : la conversation au centre, la fiche vivante à droite (ordinateur) ou en volet (mobile, bouton « Voir ma fiche »).
 3. **Récapitulatif** proposé par le compagnon quand le contenu est complet ; l'entrepreneur le valide ou le corrige.
-4. **Partage** : aperçu exact de ce que lit le développeur, ce qui est partagé ou reste privé, choix du public, consentement explicite.
-5. **Mise en relation** : liste des développeurs intéressés, profil détaillé, « Échanger », « Retenir pour mon projet », « Décliner », messagerie.
-6. **Espace développeurs** (rôle simulé) : fiches publiées, brief, manifestation d'intérêt avec message, retrait, échange après accord.
+4. **Partage** : aperçu exact de ce que lit le développeur, ce qui est partagé ou reste privé. **Si l'entrepreneur n'a pas de compte, c'est ici et seulement ici qu'il en crée un** (nom, e-mail, mot de passe) ou se connecte, sans quitter la page ; son projet est rattaché au compte. Puis choix du public et consentement.
+5. **Mise en relation** : liste des développeurs intéressés, profil public détaillé, « Accepter l'échange », « Retenir pour mon projet », « Décliner », messagerie.
+6. **Mes projets** (entrepreneur connecté) : tous ses projets, stade, brouillon ou publié, réponses en attente (pastille), nouveau projet.
+7. **Espace développeurs** : fiches consultables sans compte ; compte développeur requis pour se manifester ; « Mes échanges » regroupe candidatures et conversations ouvertes.
+8. **Compte** : connexion (avec comptes de démonstration en un clic), inscription avec choix du rôle, mot de passe oublié (lien simulé affiché à l'écran), « Mon compte » (informations, profil public développeur, notifications, mot de passe, déconnexion, suppression).
+
+## Accès
+
+| Écran | Invité | Entrepreneur | Développeur |
+|---|---|---|---|
+| Accueil, conversation, fiche, partage (aperçu) | Oui | Oui (ses projets) | Non (redirigé) |
+| Publier | Compte demandé sur place | Oui | Non |
+| Mes projets, développeurs intéressés, échange porteur | Connexion demandée | Oui | Page « non disponible avec ce compte » |
+| Projets publiés, fiche | Oui | Oui (lecture) | Oui |
+| Se manifester, Mes échanges, échange développeur | Compte demandé | Non | Oui |
+| Mon compte | Connexion demandée | Oui | Oui |
+
+Après une connexion demandée par une page protégée, l'utilisateur revient sur cette page.
+
+## Règles de lisibilité
+
+- Une réponse du compagnon = au plus une question, mise en avant. Ce qui a été noté s'affiche au-dessus, dans un encadré « ajouté à votre fiche » (rubrique · valeur), et n'est pas répété dans le texte.
+- Seules les modifications (remplacement, retrait, arbitrage) sont dites en toutes lettres.
+- Pistes : trois cartes (type, titre, intérêt, limite) avec un bouton « Choisir » actif uniquement sur la dernière proposition.
+- Récapitulatif : carte rubrique par rubrique, suivie de la question de validation.
+- Fiche : rubriques acquises d'abord ; les rubriques manquantes regroupées dans « Encore à aborder », chacune cliquable pour la compléter. Le lien vers le message d'origine est une icône discrète.
+- Titre automatique du projet : « sujet · secteur » (ex. « Préparer les devis plus vite · Artisanat du bâtiment »), renommable.
 
 ## Règles conversationnelles
 
 | Règle | Comportement |
 |---|---|
 | Une question à la fois | Au plus un « ? » par réponse (vérifié par les tests). |
-| Reformuler sans répéter | Seuls les éléments nouveaux sont reformulés ; au-delà de trois rubriques, une phrase de synthèse. |
+| Reformuler sans répéter | Seuls les éléments nouveaux sont notés, dans l'encadré « ajouté à votre fiche » ; le texte se limite à une courte transition et à la question. |
 | Ne pas redemander | Une rubrique déjà remplie (même par déduction) n'est plus questionnée. |
 | Ne pas insister | Une question restée sans réponse deux fois passe en fin de file. |
 | « Je ne sais pas » | 1ʳᵉ fois : un exemple concret et la question reformulée. 2ᵉ fois : point noté « à préciser » dans « À vérifier ensemble ». Pour le point de départ : proposition de pistes. |
@@ -42,11 +66,12 @@ Une correction faite par l'entrepreneur dans la fiche ne retire pas la validatio
 
 | État | Traitement |
 |---|---|
-| Vide | Accueil avec saisie ; fiche « Pas encore abordé » ; aucun intérêt : carte explicative. |
+| Vide | Accueil avec saisie ; fiche « Votre fiche se remplira… » ; « Mes projets » et « Mes échanges » vides : carte avec action ; aucun intérêt : carte explicative. |
 | Chargement | Indicateur « BienAIder écrit » ; envoi bloqué pendant la réponse. |
-| Erreur | Bandeau d'information (saisie vide, consentement manquant, sauvegarde impossible, ancien format réinitialisé). |
+| Erreur | Formulaires : message sous le champ concerné, champ signalé et focalisé, saisie conservée (hors mot de passe). Ailleurs : bandeau d'information (saisie vide, consentement manquant, sauvegarde impossible). |
+| Accès refusé | Page protégée sans session : connexion avec motif, puis retour à la page demandée. Mauvais rôle : page « non disponible avec ce compte » avec changement de compte. |
 | Partage impossible | Liste de contrôle des éléments manquants ; coordonnée détectée → publication désactivée. |
-| Simulation | Étiquettes « Simulation », « Profil fictif », « Exemple fictif », pied de page permanent. |
+| Simulation | Étiquettes « Conversation simulée », « Compte de démonstration », « Exemple fictif », « réponse simulée », pied de page permanent, page « Ce qui est réel, ce qui est simulé » avec réinitialisation de la démonstration. |
 
 ## Accessibilité
 

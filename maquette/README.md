@@ -1,27 +1,29 @@
-﻿# BienAIder · maquette interactive
+# BienAIder · maquette interactive
 
 BienAIder aide un entrepreneur à transformer une idée ou un problème en **projet clair, prêt à confier à un développeur**, puis à rencontrer ce développeur s'il le décide.
 
 ## Essayer
 
-Ouvrez [index.html](./index.html) dans un navigateur récent. Aucune installation, aucun compte, aucun serveur.
+Ouvrez [index.html](./index.html) dans un navigateur récent. Aucune installation, aucun serveur.
 
-1. Décrivez une idée ou un problème. Les amorces de l'accueil remplissent la saisie sans l'envoyer.
-2. Répondez au compagnon : la fiche se construit à droite (ou via **Voir ma fiche** sur mobile). Chaque élément peut être corrigé et renvoie au message d'origine.
-3. Quand le contenu est complet, validez le récapitulatif : le projet passe à **Prêt à partager**.
-4. **Proposer à des développeurs** : relisez exactement ce qui sera partagé, choisissez le public, donnez votre consentement.
-5. Comparez les développeurs intéressés, ouvrez un échange, retenez-en un ou déclinez.
-6. Dans **Espace développeurs**, jouez le rôle d'un développeur : profil, intérêt, échange après accord.
+**Côté entrepreneur, sans compte au départ**
+1. Décrivez une idée ou un problème. La fiche se construit à droite (ou via **Voir ma fiche** sur mobile) ; chaque élément noté s'affiche aussi dans la conversation.
+2. Validez le récapitulatif : le projet passe à **Prêt à partager**.
+3. **Proposer à des développeurs** : c'est seulement ici qu'un compte est demandé. Le projet y est rattaché, puis vous publiez.
+4. Comparez les développeurs intéressés, acceptez un échange, retenez-en un ou déclinez. Retrouvez tout dans **Mes projets** et **Mon compte**.
+
+**Côté développeur**
+- Consultez les projets sans compte ; créez un compte développeur pour vous manifester, puis suivez vos échanges dans **Mes échanges**.
+
+**Comptes de démonstration** (page de connexion, un clic, mot de passe `demo1234`) : Camille (entrepreneuse, un projet publié), Inès et Théo (développeurs). La page « Ce qui est réel, ce qui est simulé » permet de réinitialiser la démonstration.
 
 ## Réel, simulé, absent
 
 | | |
 |---|---|
-| **Fonctionnel** | Conversation, fiche vivante, corrections, traçabilité, maturité, récapitulatif, annulation, reprise, publication avec consentement, décisions, messagerie. Sauvegarde dans ce navigateur. |
-| **Simulé** | Le compagnon est un moteur à règles, **pas une IA**. Les trois développeurs intéressés et leurs réponses sont fictifs. Le rôle développeur partage le même navigateur, sans authentification. |
-| **Absent** | Comptes, serveur, vraie mise en relation, pièces jointes, WhatsApp, tarifs et contrats. |
-
-La détection de coordonnées repère les formats courants (e-mail, téléphone français, lien) ; ce n'est pas une anonymisation.
+| **Fonctionnel** | Conversation, fiche vivante, corrections, traçabilité, maturité, récapitulatif, annulation, reprise, plusieurs projets, inscription, connexion, déconnexion, mot de passe oublié, réglages du compte, profil public développeur, publication avec consentement, décisions, messagerie, droits d'accès par rôle. |
+| **Simulé** | Le compagnon est un moteur à règles, **pas une IA**. Comptes et projets sont stockés dans ce navigateur, **sans serveur ni sécurité réelle** (empreinte de mot de passe non cryptographique). Le lien de réinitialisation s'affiche à l'écran au lieu d'un e-mail. Les comptes de démonstration répondent une fois automatiquement. |
+| **Absent** | Serveur, vraie mise en relation, e-mails, pièces jointes, paiement, contrats, WhatsApp. |
 
 ## Structure
 
@@ -29,16 +31,16 @@ La détection de coordonnées repère les formats courants (e-mail, téléphone 
 index.html            point d'entrée (scripts classiques, espace de noms BA)
 css/                  tokens · base · composants · écrans
 js/core/util.js       utilitaires (échappement, repli des accents, typographie)
-js/data/              lexique métier (secteurs, difficultés, pistes, questions) · données de démonstration
+js/data/              lexique métier · données et comptes de démonstration
 js/engine/            modèle et maturité · compréhension · politique de dialogue · adaptateur (point d'extension LLM)
-js/state/             persistance locale · mise en relation
-js/ui/                composants · écrans entrepreneur · écrans développeur · orchestration
+js/state/             store (stockage local faisant office de serveur) · auth (comptes, sessions) · matching (mise en relation)
+js/ui/                composants · écrans entrepreneur · écrans développeur · écrans de compte · orchestration (routes, droits, formulaires)
 assets/fonts/         Fraunces et Inter (licence OFL jointe)
-tests/                banc moteur (node:test) · recette navigateur (Playwright) · captures
+tests/                tests unitaires moteur et comptes (node:test) · recette navigateur (Playwright) · captures
 docs/                 vision, spécification UX, plan, décisions, recette, état du projet
 ```
 
-Le moteur (`js/engine`) n'accède pas au DOM et ne reçoit ni profils ni publications. Pour brancher un LLM, implémenter un adaptateur respectant le contrat décrit dans [adapter.js](./js/engine/adapter.js), exécuté côté serveur.
+Le moteur (`js/engine`) n'accède ni au DOM ni aux comptes. Les droits d'accès sont centralisés dans `BA.store.canAccess` et dans la table `ACCESS` de [app.js](./js/ui/app.js) ; en production, ils devront être appliqués côté serveur.
 
 ## Tests
 
@@ -46,8 +48,8 @@ Depuis `maquette/` :
 
 ```
 npm install          # une fois : playwright-core, sans téléchargement de navigateur
-npm test             # banc moteur puis recette navigateur
-npm run test:engine  # moteur seul, Node uniquement
+npm test             # tests unitaires puis recette navigateur
+npm run test:engine  # moteur et comptes, Node uniquement
 npm run test:e2e     # navigateur : Edge ou Chrome installés, ou CHROMIUM_PATH
 ```
 

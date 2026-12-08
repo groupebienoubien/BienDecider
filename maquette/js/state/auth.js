@@ -9,18 +9,17 @@ BA.auth = (() => {
 
   function checkPassword(pw) { return String(pw || '').length >= 8 ? null : 'Le mot de passe doit contenir au moins 8 caractères.'; }
 
-  // Le projet commencé en invité est rattaché au compte entrepreneur qui se connecte.
+  // Le projet commencé en invité est rattaché au compte entrepreneur qui se connecte, même s'il n'est plus affiché.
   function attachGuestProject(user) {
     if (user.role !== 'entrepreneur') return null;
-    const p = S.project();
-    if (p.ownerId || !p.conversation.length) return null;
-    p.ownerId = user.id; S.commit(p);
+    const p = S.guestProject();
+    if (!p) return null;
+    p.ownerId = user.id; S.state.guestId = null; S.state.currentId = p.id; S.commit(p);
     return p;
   }
   function startSession(user) {
     S.state.session = {userId:user.id, at:now()};
     const attached = attachGuestProject(user);
-    if (!attached && user.role === 'dev') S.state.currentId = null;
     S.save();
     return {ok:true, user, attached};
   }

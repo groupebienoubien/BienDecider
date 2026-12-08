@@ -59,10 +59,11 @@
     if (need === 'dev' && user.role !== 'dev') return {name:'interdit', params:[]};
     return r;
   }
+  // Affichage immédiat ; le bouton Précédent du navigateur passe par l'événement hashchange.
   function navigate(target) {
     const h = '#/' + target;
-    if (location.hash === h || (!target && (!location.hash || location.hash === '#/'))) render();
-    else location.hash = h;
+    if (location.hash !== h && !(!target && (!location.hash || location.hash === '#/'))) history.pushState(null, '', h);
+    render();
   }
 
   function render({focus = 'main'} = {}) {
@@ -194,7 +195,11 @@
     'panel-close'() { ui.panelOpen = false; render({focus:false}); },
     'open-project'() { ui.panelOpen = narrow() && current === 'conversation'; ui.tab = 'owner'; navigate('conversation'); },
     open(arg) { const [id, route] = arg.split(':'); openProject(id, route); },
-    'new-project'() { S.startNew(); Object.assign(ui, {draft:'', editing:null, panelOpen:false, tab:'owner'}); navigate(''); setTimeout(() => document.getElementById('entry')?.focus(), 0); },
+    'new-project'() {
+      if (!S.user() && S.guestProject()) { navigate('nouveau'); return; }
+      S.startNew(); Object.assign(ui, {draft:'', editing:null, panelOpen:false, tab:'owner'}); navigate(''); setTimeout(() => document.getElementById('entry')?.focus(), 0);
+    },
+    'replace-project'() { const g = S.guestProject(); if (g) S.remove(g.id); S.save(); ACTIONS['new-project'](); },
     tab(arg) { ui.tab = arg; render({focus:false}); document.querySelector(`[data-action="tab:${arg}"]`)?.focus(); },
     edit(arg) { ui.editing = arg; ui.tab = 'owner'; if (narrow()) ui.panelOpen = true; render({focus:false}); document.getElementById('edit-' + arg)?.focus(); },
     'cancel-edit'() { ui.editing = null; render({focus:false}); },
@@ -278,7 +283,10 @@
     reset(f) {
       const res = A.resetPassword(f.dataset.token, f.elements.next.value);
       if (!res.ok) { ui.errors = {[res.field]:res.error}; render({focus:false}); return; }
-      ui.form = {email:res.email}; navigate('connexion'); notice('Mot de passe modifié. Vous pouvez vous connecter.');
+      navigate('connexion');
+      ui.form = {email:res.email}; render({focus:false});
+      document.querySelector('[name=password]')?.focus();
+      notice('Mot de passe modifié. Vous pouvez vous connecter.');
     },
     account: (f, v) => result(A.update({name:v('name'), email:v('email')}), 'account'),
     devprofile: (f, v) => result(A.update({profile:{headline:v('headline'), skills:v('skills'), location:v('location'), experience:v('experience'), availability:v('availability'), approach:v('approach')}}), 'devprofile'),
@@ -300,6 +308,11 @@
   });
   document.addEventListener('input', e => { if (e.target.id === 'entry') { ui.draft = e.target.value; autosize(e.target); } });
   window.addEventListener('hashchange', () => render());
+  // Un autre onglet a modifié les données : on les relit plutôt que de les écraser à la prochaine sauvegarde.
+  window.addEventListener('storage', e => {
+    if (e.key !== 'bienaider.v4' || ui.typing) return;
+    S.load(); render({focus:false});
+  });
 
   render();
 })();

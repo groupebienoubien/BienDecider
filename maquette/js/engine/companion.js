@@ -178,9 +178,8 @@ BA.companion = (() => {
   function settle(p, choice, src, r) {
     const c = p.awaiting; p.awaiting = null;
     if (choice === 'new') {
-      if (c.key === 'exclusions') { M.remove(p, 'exclusions', c.oldId); const op = M.put(p, c.valueKey, c.value, {status:c.status, source:src}); if (op) r.ops.push(op); }
+      if (c.key === 'exclusions') { M.remove(p, 'exclusions', c.oldId); const op = M.put(p, c.valueKey, c.value, {status:c.status, source:src}); if (op) r.ops.push(op); r.lead.push(`C’est noté : ${q(c.value)} revient dans le projet.`); }
       else { M.remove(p, c.key, c.oldId); const op = M.put(p, c.key, c.value, {status:c.status, source:src}); if (op) r.ops.push({...op, op:'replace', old:c.old}); }
-      r.lead.push('C’est noté, je retiens la nouvelle formulation.');
     } else r.lead.push(`Je garde ${q(c.old)}.`);
   }
 

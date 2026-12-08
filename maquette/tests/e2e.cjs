@@ -340,6 +340,24 @@ async function step(name, fn) {
     await page.reload();
     assert.equal(await page.locator('.msg.resume').count(), 1);
   });
+  await step('Invité : « Nouveau projet » prévient avant de remplacer le projet en cours', async () => {
+    await page.locator('.dock-tools summary').click();
+    await page.locator('.dock-tools [data-action="new-project"]').click();
+    assert.match(await page.locator('h1').innerText(), /Garder/);
+    await page.locator('main [data-go="conversation"]').last().click();
+    assert.ok(await page.locator('#stream').isVisible(), 'le projet est intact');
+  });
+  await step('Deux onglets : les changements de l’un apparaissent dans l’autre', async () => {
+    const other = await page.context().newPage();
+    await other.goto(URL + '#/connexion');
+    await other.locator('[data-action="demo-login:ines@demo.fr"]').click();
+    await page.waitForFunction(() => !!document.querySelector('.account-menu'));
+    await other.locator('.account-menu summary').click();
+    await other.locator('.account-menu [data-action=logout]').click();
+    await page.waitForFunction(() => !!document.querySelector('.nav-login'));
+    assert.ok(await page.locator('#projectNav').isVisible(), 'le projet invité est toujours là');
+    await other.close();
+  });
   await page.context().close();
 
   page = await open(); u = helpers(page);

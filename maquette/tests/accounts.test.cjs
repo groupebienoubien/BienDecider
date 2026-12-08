@@ -94,6 +94,16 @@ test('mot de passe : changement, réinitialisation par lien, suppression de comp
   assert.equal(auth.login('sam@exemple.fr', 'encore-un-autre').ok, false);
 });
 
+test('le projet invité survit à une connexion développeur et reste rattachable', async () => {
+  const BA = load(), p = await readyProject(BA);
+  BA.auth.login('ines@demo.fr', BA.demo.PASSWORD);
+  assert.notEqual(BA.store.project().id, p.id, 'un développeur ne voit pas le projet invité');
+  BA.auth.logout();
+  assert.equal(BA.store.project().id, p.id, 'l’invité retrouve son projet');
+  const res = BA.auth.login('camille@demo.fr', BA.demo.PASSWORD);
+  assert.equal(res.attached, p);
+});
+
 test('supprimer un compte développeur retire ses intérêts et ses échanges', () => {
   const BA = load(), p = BA.store.find('demo-fleuriste');
   BA.auth.login('theo@demo.fr', BA.demo.PASSWORD);

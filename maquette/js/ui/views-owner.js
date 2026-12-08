@@ -217,6 +217,12 @@ BA.views = BA.views || {};
       ${BA.views.thread(p, it, 'owner')}</section>`;
   };
 
+  // Sans compte, un seul projet est conservé : on le dit avant de le remplacer.
+  BA.views.nouveau = ({project: p}) => `<section class="page narrow">${back('conversation', 'Retour')}${eyebrow('Nouveau projet')}<h1>Garder « ${esc(short(M.title(p), 60))} » ?</h1>
+    <p class="lead">Sans compte, un seul projet est conservé sur cet appareil. Créez un compte pour garder celui-ci et en commencer d’autres.</p>
+    <div class="stack">${go('Créer un compte et garder ce projet', 'inscription', 'btn btn-primary')}
+      <div class="row">${act('Remplacer par un nouveau projet', 'replace-project', 'btn btn-ghost danger')}${go('Annuler', 'conversation', 'btn btn-secondary')}</div></div></section>`;
+
   BA.views.effacer = ({project: p}) => `<section class="page">${back('conversation', 'Retour')}<h1>Supprimer ce projet ?</h1>
     <p class="lead">« ${esc(M.title(p))} » : la conversation, la fiche, sa publication et les échanges associés seront effacés. Cette action est définitive.</p>
     <div class="row">${act('Supprimer définitivement', 'erase', 'btn btn-danger')}${go('Conserver mon projet', p.conversation.length ? 'conversation' : '', 'btn btn-secondary')}</div></section>`;

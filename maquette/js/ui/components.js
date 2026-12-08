@@ -23,8 +23,7 @@ BA.ui = (() => {
   const eyebrow = t => `<div class="eyebrow">${esc(t)}</div>`;
   const initials = n => esc(String(n || '?').trim().split(/\s+/).filter(w => /^\p{L}/u.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?');
   const avatar = (name, cls = '') => `<span class="face ${cls}" aria-hidden="true">${initials(name)}</span>`;
-  const badge = n => n ? `<span class="badge" aria-label="${n} en attente">${n}</span>` : '';
-  const ROLE = {entrepreneur:'Entrepreneur', dev:'Développeur'};
+  const badge = n => n ? `<span class="badge" aria-label="${n} en attente">${n}</span>` : '';  const ROLE = {entrepreneur:'Entrepreneur', dev:'Développeur'};
 
   // Champ de formulaire avec message d'erreur associé.
   function field({name, label, type = 'text', value = '', hint = '', error = '', required = false, attrs = '', textarea = false}) {
@@ -88,7 +87,7 @@ BA.ui = (() => {
       `<li>${ICON.check}<b>${esc(n.label)}</b><span>${esc(n.value)}</span>${n.status === 'déduit' ? '<em>déduit</em>' : n.status === 'à confirmer' ? '<em>à confirmer</em>' : ''}</li>`).join('')}</ul>` : '';
     const body = m.card ? card(m.card, active) : `<div class="bubble">${esc(m.text)}</div>`;
     return `<article class="msg ${mine ? 'user' : 'assistant'} ${m.kind === 'resume' ? 'resume' : ''} ${fresh ? 'new' : ''}" id="m-${esc(m.id)}">
-      ${mine ? '' : `<span class="avatar" aria-hidden="true">${ICON.logo}</span>`}
+      ${mine ? '' : name ? avatar(name) : `<span class="avatar" aria-hidden="true">${ICON.logo}</span>`}
       <div class="msg-body"><div class="sr-only">${mine ? 'Vous' : esc(name || 'BienAIder')} :</div>${name ? `<div class="who">${esc(name)}</div>` : ''}${notes}${body}</div></article>`;
   }
   function card(c, active) {
