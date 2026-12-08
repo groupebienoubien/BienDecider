@@ -41,6 +41,8 @@ Le contrat TypeScript est défini dans [`src/lib/conversation/contracts.ts`](../
 
 Aucune dépendance de test n'est installée avant validation de ce plan.
 
+Exécuter `node --test src/lib/conversation/lifecycle.test.mts` avec Node 24. Le test injecte un moteur déterministe et des soumissions enregistrées : il vérifie les décisions du Core, pas encore les transactions Prisma ni les routes.
+
 ### Adaptateurs de canal
 
 - **Web :** traduit une soumission du formulaire en commande Core, puis affiche la réponse avec les cartes de la maquette.
@@ -171,6 +173,8 @@ Les endpoints de rattachement seront ajoutés avec 004, après le choix de la so
 3. Pour une nouvelle soumission, comparer `expectedProjectVersion` à la version courante. Si elles diffèrent, retourner `version_conflict` et `currentProjectVersion` sans modifier l'état métier. L'adaptateur recharge l'état autorisé avant de proposer une nouvelle soumission avec une nouvelle clé.
 4. Exécuter le Core sur une copie de l'état puis, en une seule transaction, enregistrer la clé, le message, les changements et la réponse ; mettre à jour la maturité, la version et le dernier canal. La contrainte d'unicité empêche deux validations de la même clé et le contrôle de version conditionne l'écriture pour éviter un écrasement concurrent.
 5. Rendre la réponse adaptée au canal. En cas de retransmission, ne pas créer de second message métier ni rejouer d'action sortante.
+
+`prepareSubmission` distingue une réponse rejouée d'un nouveau tour à enregistrer. Le futur adaptateur fournit la session authentifiée, le contenu déjà normalisé et une recherche limitée à la clé composite ; il reste responsable de la transaction, du contrôle concurrent et des actions sortantes.
 
 ## Expérience Web
 
