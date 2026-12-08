@@ -19,7 +19,7 @@
 - [x] Créer une version à chaque modification substantielle du projet.
 - [x] Rendre la réponse structurée indépendante du rendu Web.
 - [x] Ajouter un adaptateur de sortie court pour le texte et les réponses rapides.
-- [ ] Vérifier les scénarios A à E sur Web et sur le connecteur simulé.
+- [x] Vérifier les scénarios A à E sur Web et sur le connecteur simulé.
 
 ## C. Persistance et sécurité
 
