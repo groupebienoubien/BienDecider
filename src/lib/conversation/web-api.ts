@@ -6,8 +6,8 @@ import { projectService } from "./project-service.mts";
 
 const cookieName = "bienaider_guest";
 const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
-const uuid = z.uuid();
-const submitBody = z.object({
+export const uuid = z.uuid();
+export const submitBody = z.object({
   idempotencyKey: z.string().trim().min(1).max(128),
   expectedProjectVersion: z.int().min(0).max(2_147_483_647),
   content: z.discriminatedUnion("kind", [
@@ -16,16 +16,20 @@ const submitBody = z.object({
   ]),
 }).strict();
 
-function json(body: unknown, status = 200) {
+export const submitStatus = {
+  processed: 200, not_found: 404, expired: 410, version_conflict: 409, idempotency_conflict: 409,
+} as const;
+
+export function json(body: unknown, status = 200) {
   return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-function getSecret(request: NextRequest) {
+export function getSecret(request: NextRequest) {
   const value = request.cookies.get(cookieName)?.value;
   return value && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : undefined;
 }
 
-function allowsWrite(request: NextRequest) {
+export function allowsWrite(request: NextRequest) {
   const origin = request.headers.get("origin");
   // Next normalizes loopback hostnames in nextUrl, unlike the browser's Origin.
   const host = request.headers.get("host")?.toLowerCase();
@@ -33,7 +37,7 @@ function allowsWrite(request: NextRequest) {
     (origin === null || (host !== undefined && origin === `${request.nextUrl.protocol}//${host}`));
 }
 
-function reportFailure(operation: string, error: unknown) {
+export function reportFailure(operation: string, error: unknown) {
   console.error("Conversation API failed", {
     operation,
     errorType: error instanceof Error ? error.name : typeof error,
@@ -84,10 +88,7 @@ export async function submitMessage(request: NextRequest, id: string) {
   if (!input.success) return json({ status: "invalid_input" }, 400);
   try {
     const result = await projectService(getPrisma()).submit(secret, id, input.data);
-    const status = {
-      processed: 200, not_found: 404, expired: 410, version_conflict: 409, idempotency_conflict: 409,
-    }[result.status];
-    return json(result, status);
+    return json(result, submitStatus[result.status]);
   } catch (error) {
     if (error instanceof InvalidQuickReplyError) return json({ status: "invalid_action" }, 400);
     return reportFailure("submit", error);

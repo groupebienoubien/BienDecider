@@ -51,6 +51,8 @@ Exécuter `npm test` (soit `node --test src/lib/conversation/*.test.mts maquette
 - **WhatsApp simulé :** traduit texte et réponse rapide en la même commande Core, puis rend une réponse courte compatible avec une conversation mobile.
 
 L'[adaptateur de sortie court](../../src/lib/conversation/short-output.mts) est pur et sans transport. Il garde la dernière question et le contexte qui tient dans la limite (1024 caractères), plafonne les réponses rapides à trois libellés de 20 caractères sans changer leurs identifiants, et signale `continueOnWeb` dès qu'un élément est omis.
+
+Le [simulateur WhatsApp](../../src/lib/conversation/whatsapp-simulator.ts) répond 404 sauf si `WHATSAPP_SIMULATOR_ENABLED=1`, hors `VERCEL_ENV=production`, avec une clé `CHANNEL_IDENTITY_HASH_KEY` d'au moins 32 caractères. Il exige le même cookie invité et la même origine que le Web : le numéro fictif saisi ne donne aucun droit. Le numéro n'est ni stocké ni journalisé ; seule son empreinte HMAC alimente `ChannelIdentity`, référencée par le message utilisateur. Une identité révoquée est refusée. Chaque réponse porte `simulated: true` et un avis de simulation ; l'espace Web affiche « WhatsApp (simulé) ».
 - **Meta WhatsApp :** futur adaptateur séparé dans le chantier de connexion réelle ; absent de cette tranche.
 
 ### Persistance et droits
@@ -172,7 +174,7 @@ Le rattachement à un utilisateur, le token à usage unique et les états `link_
 
 Les endpoints de rattachement seront ajoutés avec 004, après le choix de la solution d'authentification.
 
-Les trois routes de conversation sont disponibles pour le Web. L'interface de la maquette, les routes de fiche projet et le connecteur simulé ne sont pas encore raccordés.
+Les trois routes de conversation sont disponibles pour le Web, et le simulateur WhatsApp en local. Les routes de fiche projet ne sont pas encore raccordées.
 
 ## Comportement transactionnel
 

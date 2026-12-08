@@ -264,7 +264,7 @@ export function ConversationWorkspace({
             <p>Étape : {conversation?.maturity === "ready_to_share" ? "Projet prêt à relire" : conversation?.maturity === "need_clarified" ? "Besoin clarifié" : "Exploration"}</p>
             <p className="mt-1">Version {conversation?.projectVersion ?? "—"}</p>
             {conversation?.lastChannel && (
-              <p className="mt-1">Dernier échange : {conversation.lastChannel === "web" ? "Web" : "WhatsApp"}</p>
+              <p className="mt-1">Dernier échange : {conversation.lastChannel === "web" ? "Web" : "WhatsApp (simulé)"}</p>
             )}
             <p className="mt-3 text-xs">Rien n’est publié ni partagé depuis cet espace.</p>
           </div>

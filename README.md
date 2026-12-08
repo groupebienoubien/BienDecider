@@ -15,6 +15,7 @@ BienAIder aide un porteur de projet à décrire son idée en conversation et en 
 │   │   ├── page.tsx              Accueil  →  home-experience.tsx (composant client)
 │   │   ├── projets/[id]/         Espace de travail : page.tsx + workspace.tsx
 │   │   ├── api/conversations/    API invité : créer, lire, envoyer un message
+│   │   ├── api/simulators/       WhatsApp simulé, local uniquement
 │   │   ├── globals.css           Jetons visuels de la maquette (@theme Tailwind)
 │   │   └── layout.tsx, fonts/    Polices Fraunces et Inter
 │   └── lib/
@@ -25,7 +26,8 @@ BienAIder aide un porteur de projet à décrire son idée en conversation et en 
 │       │   ├── storage.mts           (Dé)sérialisation de l'état de dialogue
 │       │   ├── project-service.mts   Persistance Prisma transactionnelle et versions
 │       │   ├── web-api.ts            Adaptateur HTTP : cookie invité, origine, validation
-│       │   ├── short-output.mts      Sortie courte pour canal mobile (WhatsApp simulé)
+│       │   ├── short-output.mts      Sortie courte pour canal mobile
+│       │   ├── whatsapp-simulator.ts Simulateur WhatsApp local (désactivé par défaut)
 │       │   └── *.test.mts            Tests node:test
 │       ├── prisma.ts             Client Prisma paresseux
 │       └── database-url.ts       Résolution de l'URL de base
@@ -58,6 +60,18 @@ npm run build
 
 Le test d'intégration Prisma est ignoré par défaut. Pour l'exécuter, pointer `CONVERSATION_TEST_DATABASE_URL` vers une base PostgreSQL locale jetable où la migration a été appliquée. Ne jamais utiliser la base de production.
 
+## Tester le WhatsApp simulé (local)
+
+Dans `.env` : `WHATSAPP_SIMULATOR_ENABLED=1` et `CHANNEL_IDENTITY_HASH_KEY` (32 caractères ou plus). Créer un projet depuis l'accueil, puis envoyer avec le même cookie invité :
+
+```
+POST /api/simulators/whatsapp/messages
+{ "conversationId": "…", "from": "+33600000000", "idempotencyKey": "wamid-1",
+  "expectedProjectVersion": 0, "content": { "kind": "text", "text": "…" } }
+```
+
+La réponse est courte et marquée `simulated: true`. Le simulateur est toujours désactivé en production Vercel ; aucun message WhatsApp réel n'est envoyé.
+
 ## Déployer et migrer
 
 1. Fusionner dans `main` : Vercel déploie automatiquement. Les autres branches n'ont pas de déploiement (`vercel.json`).
@@ -70,7 +84,7 @@ Le test d'intégration Prisma est ignoré par défaut. Pour l'exécuter, pointer
 |---|---|---|
 | 000 | Socle | Terminée |
 | 001 | Parcours entrepreneur | Brouillon |
-| 002 | Socle multicanal | En cours : Core, persistance, API Web et parcours Web livrés ; WhatsApp simulé, consentements et expiration restants |
+| 002 | Socle multicanal | En cours : Core, persistance, API et parcours Web, WhatsApp simulé livrés ; consentements, expiration 7 jours et recette restants |
 | 003 | Compagnon LLM | Brouillon |
 
 Le détail case par case est dans [specs/002-socle-multicanal/tasks.md](specs/002-socle-multicanal/tasks.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.

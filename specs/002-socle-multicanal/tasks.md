@@ -40,13 +40,13 @@
 
 ## E. WhatsApp simulé
 
-- [ ] Créer un endpoint local protégé de simulation.
-- [ ] Supporter texte court et sélection d'une réponse rapide.
-- [ ] Simuler un message dupliqué et vérifier l'idempotence.
-- [ ] Tester l'isolation de plusieurs projets appartenant à une même session.
+- [x] Créer un endpoint local protégé de simulation.
+- [x] Supporter texte court et sélection d'une réponse rapide.
+- [x] Simuler un message dupliqué et vérifier l'idempotence.
+- [x] Tester l'isolation de plusieurs projets appartenant à une même session.
 - [ ] Tester l'ajout, le retrait et le renommage de blocs spécialisés.
-- [ ] Simuler une reprise Web après WhatsApp, puis WhatsApp après correction Web.
-- [ ] Afficher systématiquement que le canal est simulé.
+- [x] Simuler une reprise Web après WhatsApp, puis WhatsApp après correction Web.
+- [x] Afficher systématiquement que le canal est simulé.
 
 ## F. Recette
 
