@@ -6,6 +6,8 @@ Mettre la conversation, le projet et les consentements derrière une frontière 
 
 Web reste la référence UX. WhatsApp est un adaptateur de transport. Meta Business Cloud API n'est pas branchée dans ce plan.
 
+Les comptes réels et le rattachement effectif d'un canal à un compte ne sont pas construits par ce plan. Leur contrat est réservé sans référence Prisma à un modèle `User` encore absent.
+
 ## Frontières de l'application
 
 ### Core conversationnel
@@ -29,6 +31,20 @@ Elle rend :
 
 Cette frontière ne dépend ni de React, ni du DOM, ni du format WhatsApp.
 
+Le contrat TypeScript est défini dans [`src/lib/conversation/contracts.ts`](../../src/lib/conversation/contracts.ts). L'adaptateur résout l'identifiant interne de session côté serveur après vérification du secret ; l'identité WhatsApp identifie le canal, mais ne donne aucun droit. Les états de publication et les consentements hors MVP restent réservés aux tranches qui les introduisent.
+
+L'interface serveur [`src/lib/conversation/maquette-engine.mts`](../../src/lib/conversation/maquette-engine.mts) reprend les modules conversationnels purs de la maquette, sans état navigateur. Elle émet des faits sourcés, les quatre statuts distincts (`inferred`, `to_confirm`, `unknown`, `conflicted`) et des opérations immuables d'ajout, remplacement ou retrait. Une déduction reste provisoire jusqu'à une action explicite ; elle empêche la validation du récapitulatif si elle porte sur un élément essentiel. Les tours ordinaires restent disponibles pendant cette décision.
+
+## Outils de test
+
+- `node:test` reste le runner standard, sans framework supplémentaire.
+- Node 24 exécute directement les tests TypeScript du Core avec `node --test`, sans dépendance de transpilation.
+- Playwright n'appartient pas à ce socle et reste une tâche de 001-B.
+
+Aucune dépendance de test n'est installée avant validation de ce plan.
+
+Exécuter `node --test src/lib/conversation/*.test.mts` et `node --test maquette/tests/engine.test.cjs` avec Node 24. L'adaptateur serveur [maquette-engine.mts](../../src/lib/conversation/maquette-engine.mts) reprend les modules métier purs de la maquette sans charger le DOM, le stockage navigateur ou les comptes. Le test d'intégration Prisma nécessite `CONVERSATION_TEST_DATABASE_URL` pointant vers une base locale jetable où la migration initiale a été appliquée ; sans cette variable, seul ce test est ignoré.
+
 ### Adaptateurs de canal
 
 - **Web :** traduit une soumission du formulaire en commande Core, puis affiche la réponse avec les cartes de la maquette.
@@ -37,20 +53,22 @@ Cette frontière ne dépend ni de React, ni du DOM, ni du format WhatsApp.
 
 ### Persistance et droits
 
-Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans le Core et sont vérifiés côté serveur.
+Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans le Core et sont vérifiés côté serveur. Les routes Web utilisent un cookie invité `HttpOnly`, `SameSite=Lax`, `Secure` en production, valable sept jours. Seule l'empreinte du secret est stockée. La session doit posséder le projet avant de lire, écrire ou rejouer un tour ; les réponses HTTP ne sont pas mises en cache.
 
 ## Modèles Prisma envisagés
 
 > Noms et exactitude des champs à confirmer lors de l'implémentation, à partir de migrations relues à la main.
 
+La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/migration.sql) est générée hors ligne depuis un schéma vide. Elle ne reprend aucune migration de l'ancienne application. Avant `prisma migrate deploy`, vérifier que l'URL cible un schéma PostgreSQL vide dédié à BienAIder, sans tables ni historique `_prisma_migrations` de l'ancienne application. Si la base actuelle sert encore à l'ancienne application, conserver ses données et provisionner une cible distincte ; ne pas réinitialiser ni baseliner son schéma pour cette migration.
+
 ### `Conversation`
 
 - id ;
 - `projectId` ;
-- `ownerUserId` nullable pour une conversation anonyme ;
+- session anonyme obtenue via le projet, sans second propriétaire à synchroniser ;
 - statut (`active`, `abandoned`, `closed`) ;
 - horodatage de création, dernière activité et expiration ;
-- version optimiste.
+- compteur de tours et état de contrôle du dialogue ; les messages et les valeurs des faits restent dans leurs tables.
 
 ### `ConversationMessage`
 
@@ -58,45 +76,73 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 - contenu texte normalisé ;
 - canal ;
 - identifiant externe du fournisseur nullable ;
-- clé d'idempotence unique par canal ;
+- clé d'idempotence unique par conversation et par canal ;
 - corrélation vers les faits source ;
+- numéro de tour, unique avec la conversation et le rôle ;
+- version de réponse appliquée ;
 - horodatages reçu, traité et envoyé.
+
+### `AnonymousSession`
+
+- identifiant interne opaque ;
+- empreinte du secret de session, jamais le secret en clair ;
+- horodatage de création, dernière utilisation et expiration ;
+- raison d'invalidation.
 
 ### `Project`
 
-- propriétaire utilisateur nullable ;
+- `anonymousSessionId` jusqu'à l'arrivée de la spec comptes ;
 - titre, stade de maturité ;
-- statut de publication ;
+- validation du récapitulatif ;
+- catégorie de projet ; l'indicateur de préparation est calculé à la lecture, jamais saisi par le client ;
+- le statut de publication n'est pas stocké avant les specs publication/mise en relation ;
 - version optimiste ;
-- conversation courante.
+- conversation courante unique, portée par `Conversation.projectId`.
 
-### `ProjectFact`
+### `ProjectBlock`
 
-- projet, rubrique ;
-- valeur, statut (`confirmed`, `inferred`, `to_confirm`) ;
-- source message ;
-- identifiant de la version de remplacement ;
-- horodatages.
+- projet, identifiant stable, type optionnel et titre modifiable ;
+- bloc universel ou spécialisé (`application`, `automation`, `ai`, `site`, `integration`, `business_tool`) ;
+- état actif/inactif ;
+- ordre d'affichage ;
+- version du schéma de bloc.
+
+Un projet peut combiner plusieurs blocs spécialisés. L'absence d'un bloc ne constitue pas un manque métier.
+`ProjectBlock.type` est nul pour un bloc universel ; les rubriques universelles peuvent aussi être stockées directement sans bloc.
+
+### `ProjectField`
+
+- projet et bloc optionnel ;
+- clé stable de rubrique ou de champ personnalisé ;
+- valeur structurée ;
+- statut (`confirmed`, `inferred`, `to_confirm`, `unknown`, `conflicted`) ;
+- source MVP (`user`, `ai`) et message source du même projet ; les sources document et développeur viendront avec leurs fonctionnalités ;
+- version d'introduction, version de retrait facultative et date de création. Une correction retire l'ancien fait et en crée un nouveau dans la même version, sans écraser la valeur précédente.
+
+Les statuts positifs reprennent la maquette ; `unknown` représente une lacune acceptée et `conflicted` bloque l'écrasement silencieux.
+
+### `ProjectVersion`
+
+- projet, numéro séquentiel et cause ;
+- relations vers les faits introduits et retirés ; modifications structurées des blocs conservées séparément dans la version ;
+- version précédente ;
+- auteur interne de l'opération et horodatage.
+
+Les clés étrangères composites isolent les blocs, versions et messages sources par projet. Un retrait doit appartenir à une version strictement postérieure à l'introduction du fait ; une version précédente doit être strictement plus ancienne.
 
 ### `ChannelIdentity`
 
 - fournisseur (`whatsapp`) ;
-- identifiant externe du canal, stocké selon les exigences de sécurité ;
-- utilisateur rattaché nullable ;
-- état (`unlinked`, `link_pending`, `linked`, `revoked`) ;
-- première vue, dernière vue, rattachement et révocation.
+- empreinte à clé de l'identifiant externe du canal, calculée côté serveur sans numéro en clair ;
+- état anonyme (`unlinked`, `revoked`) dans cette tranche ;
+- première et dernière vue.
 
-### `ChannelLink`
-
-- token à usage unique ;
-- expiration courte ;
-- identité de canal et utilisateur ciblés ;
-- état et dates d'utilisation ou d'annulation.
+Le rattachement à un utilisateur, le token à usage unique et les états `link_pending`/`linked` sont ajoutés par 004.
 
 ### `Consent`
 
-- sujet (utilisateur ou identité de canal) ;
-- type (`channel_link`, `whatsapp_session`, `publish_project`, `open_contact`) ;
+- un seul sujet (`AnonymousSession` ou identité de canal), imposé par la migration ;
+- type MVP (`whatsapp_session`) ;
 - version du texte ;
 - accord, refus, révocation, horodatages.
 
@@ -119,35 +165,31 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 | `GET /api/conversations/:id` | Reprendre une conversation autorisée |
 | `GET /api/projects/:id` | Lire une fiche autorisée |
 | `PATCH /api/projects/:id` | Corriger la fiche avec contrôle de version |
-| `POST /api/channel-links` | Créer un rattachement à usage unique |
-| `POST /api/channel-links/:token/confirm` | Confirmer le rattachement |
-| `DELETE /api/channel-links/:id` | Révoquer le rattachement |
 | `POST /api/simulators/whatsapp/messages` | Exercices locaux/E2E du canal WhatsApp, protégé du trafic public |
-| `POST /api/webhooks/whatsapp` | Placeholder inactif ; ajouté uniquement avec la configuration Meta |
+| `POST /api/webhooks/whatsapp` | Absent de cette tranche ; ajouté avec une nouvelle spec Meta |
+
+Les endpoints de rattachement seront ajoutés avec 004, après le choix de la solution d'authentification.
+
+Les trois routes de conversation sont disponibles pour le Web. L'interface de la maquette, les routes de fiche projet et le connecteur simulé ne sont pas encore raccordés.
 
 ## Comportement transactionnel
 
-1. Enregistrer l'événement entrant et sa clé d'idempotence.
-2. Charger la conversation et la version attendue du projet.
-3. Exécuter le Core sur une copie de l'état.
-4. En une transaction :
-   - enregistrer le message entrant ;
-   - appliquer les faits ;
-   - enregistrer la réponse ;
-   - mettre à jour maturité, version et dernier canal ;
-   - finaliser l'événement entrant.
-5. Rendre la réponse adaptée au canal.
+1. Vérifier la session, son droit d'accès au projet et à la conversation, ainsi que l'expiration, avant toute recherche de doublon.
+2. Chercher la clé d'idempotence dans le périmètre `(conversationId, channel, idempotencyKey)`. La même soumission, identifiée par son contenu normalisé et sa version attendue, retourne le résultat déjà enregistré, même si le projet a avancé depuis. La même clé avec une soumission différente retourne `idempotency_conflict`, sans appliquer de changement.
+3. Pour une nouvelle soumission, comparer `expectedProjectVersion` à la version courante. Si elles diffèrent, retourner `version_conflict` et `currentProjectVersion` sans modifier l'état métier. L'adaptateur recharge l'état autorisé avant de proposer une nouvelle soumission avec une nouvelle clé.
+4. Exécuter le Core sur une copie de l'état puis, en une seule transaction, enregistrer la clé, le message, les changements et la réponse ; mettre à jour la maturité, la version et le dernier canal. La contrainte d'unicité empêche deux validations de la même clé et le contrôle de version conditionne l'écriture pour éviter un écrasement concurrent.
+5. Rendre la réponse adaptée au canal. En cas de retransmission, ne pas créer de second message métier ni rejouer d'action sortante.
 
-En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de version, renvoyer une reprise explicite de l'état courant.
+`prepareSubmission` distingue une réponse rejouée d'un nouveau tour à enregistrer. Le [service Prisma](../../src/lib/conversation/project-service.mts) verrouille la conversation et son projet pendant la soumission, puis écrit les deux messages, les faits, l'état du dialogue et, si nécessaire, la version du projet dans la même transaction. Un tour qui ne change ni les faits, ni la maturité, ni la validation du récapitulatif avance seulement le compteur de tours, pas la version du projet.
 
 ## Expérience Web
 
-- Aucun nouveau grand écran WhatsApp dans la maquette.
-- Ajouter seulement :
-  - « Connecter mon WhatsApp » dans Mon compte ;
-  - l'état du lien de canal ;
-  - « Continuer sur WhatsApp » lorsqu'un lien actif autorise ce parcours ;
-  - le dernier canal comme métadonnée secondaire.
+- L'accueil lance une session invitée et envoie le premier message au Core ; il n'exige aucun compte.
+- L'espace `/projets/[id]` reprend les messages autorisés, affiche les faits structurés, les statuts, les réponses rapides et la version du projet.
+- Le dernier canal apparaît comme métadonnée secondaire.
+- La conversation est explicitement signalée comme démonstration tant qu'aucun moteur externe n'est raccordé.
+- Cette tranche ne livre ni publication, ni compte, ni raccordement WhatsApp réel. Les écrans de partage restent bloqués jusqu'à leurs specs respectives.
+- Les contrôles « Connecter mon WhatsApp » et « Continuer sur WhatsApp » sont bloqués jusqu'à 004.
 - Publication, consentements et relecture longue restent sur le Web.
 
 ## Expérience WhatsApp simulée
@@ -165,7 +207,8 @@ En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de 
 - Distinguer contrôle du canal, session BienAIder et consentements.
 - Rattachement à usage unique, expirable et révocable.
 - Suppression planifiée des conversations non rattachées après 7 jours.
-- Webhooks à signature vérifiée uniquement dans le chantier Meta.
+- Aucun endpoint de webhook public dans cette tranche.
+- Webhooks à signature vérifiée uniquement dans le chantier Meta futur.
 - Migration et politique de conservation à relire avec DPO/Legal.
 
 ## Risques
@@ -173,7 +216,7 @@ En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de 
 | Risque | Réponse |
 |---|---|
 | Copier le moteur local de la maquette dans un endpoint Web | Porter les règles derrière le contrat Core commun, puis tester indépendamment des écrans |
-| Considérer le téléphone comme authentification | Rattachement explicite vers un compte BienAIder |
+| Considérer le téléphone comme authentification | Aucune fusion automatique ; rattachement effectif délégué à 004 |
 | Couplage React/LLM/WhatsApp | Adaptateurs séparés, format de commande/réponse commun |
 | Doublons webhook Meta | `InboundEvent` + transaction + idempotence |
 | Conflits Web/WhatsApp simultanés | Version du projet et reprise explicite |
@@ -189,6 +232,7 @@ En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de 
 - médias, audio, groupes ;
 - facturation WhatsApp ;
 - multi-région ou services indépendants.
+- comptes, authentification et rattachement effectif à un utilisateur.
 
 ## Validation
 

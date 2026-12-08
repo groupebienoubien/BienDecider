@@ -1,44 +1,50 @@
 # 002 — Tâches du socle multicanal
 
-> Statut : plan validable. Aucune case ne vaut autorisation de connecter Meta.
+> Statut : plan et tâches validés. Aucune case ne vaut autorisation de connecter Meta.
 
 ## A. Contrats et données
 
-- [ ] Écrire les types de commande/réponse Core, les statuts projet, les canaux et les consentements.
-- [ ] Documenter la clé d'idempotence et le conflit de version.
-- [ ] Ajouter les modèles Prisma du plan dans une migration unique relue à la main.
-- [ ] Ajouter des tests de contrat sur création, reprise, doublon, conflit et expiration.
+- [x] Écrire les types de commande/réponse Core, les statuts projet, les canaux et les consentements.
+- [x] Documenter la clé d'idempotence et le conflit de version.
+- [x] Ajouter les modèles Prisma du MVP anonyme dans une migration unique relue à la main.
+- [x] Ajouter les modèles de blocs, champs extensibles et versions sans stocker toute la fiche dans une chaîne unique.
+- [x] Ajouter des tests de contrat sur création, reprise, doublon, conflit et expiration.
 
 ## B. Core conversationnel
 
-- [ ] Porter le banc métier de la maquette derrière une interface sans DOM.
-- [ ] Conserver la provenance d'un fait vers le message exact.
-- [ ] Rendre la réponse structurée indépendante du rendu Web.
+- [x] Porter le banc métier de la maquette derrière une interface sans DOM.
+- [x] Conserver la provenance d'un fait vers le message exact.
+- [x] Conserver les états `inferred`, `to_confirm`, `unknown` et `conflicted` sans les fusionner.
+- [x] Appliquer une hypothèse comme suggestion, puis confirmation, correction ou rejet explicite.
+- [x] Créer une version à chaque modification substantielle du projet.
+- [x] Rendre la réponse structurée indépendante du rendu Web.
 - [ ] Ajouter un adaptateur de sortie court pour le texte et les réponses rapides.
 - [ ] Vérifier les scénarios A à E sur Web et sur le connecteur simulé.
 
 ## C. Persistance et sécurité
 
-- [ ] Appliquer les droits côté serveur sur conversation, projet, publication et échange.
-- [ ] Distinguer utilisateur, identité de canal, session et propriétaire du projet.
-- [ ] Créer, confirmer, expirer, annuler et révoquer un rattachement.
-- [ ] Enregistrer les consentements avec version de texte.
+- [x] Appliquer les droits côté serveur sur la session anonyme, la conversation et le projet.
+- [ ] Distinguer l'identité de canal, la session anonyme et le propriétaire futur du projet.
+- [ ] Tester qu'aucune identité de canal ne donne accès sans secret de session.
+- [ ] Enregistrer les consentements MVP avec version de texte.
 - [ ] Programmer l'expiration après 7 jours des conversations WhatsApp non rattachées.
 - [ ] Interdire les identifiants externes et secrets dans les logs/captures.
 
 ## D. Adaptateur Web
 
-- [ ] Faire utiliser le Core commun au parcours entrepreneur.
+- [x] Faire utiliser le Core commun au parcours de création de projet.
 - [ ] Conserver un affichage identique à la maquette.
 - [ ] Ajouter le statut du canal dans le projet comme information secondaire.
-- [ ] Ajouter « Connecter mon WhatsApp » dans Mon compte, avec état explicite.
-- [ ] Ajouter « Continuer sur WhatsApp » seulement après rattachement actif.
+- [x] Exposer le dernier canal comme information secondaire, sans en faire un droit d'accès.
+- [ ] Bloquer tout contrôle de connexion à un compte jusqu'à la spec 004.
 
 ## E. WhatsApp simulé
 
 - [ ] Créer un endpoint local protégé de simulation.
 - [ ] Supporter texte court et sélection d'une réponse rapide.
 - [ ] Simuler un message dupliqué et vérifier l'idempotence.
+- [ ] Tester l'isolation de plusieurs projets appartenant à une même session.
+- [ ] Tester l'ajout, le retrait et le renommage de blocs spécialisés.
 - [ ] Simuler une reprise Web après WhatsApp, puis WhatsApp après correction Web.
 - [ ] Afficher systématiquement que le canal est simulé.
 
@@ -53,7 +59,14 @@
 - [ ] `npm run lint` puis `npm run build`.
 - [ ] Revue DPO/Legal de conservation, rattachement, consentements et visibilité du numéro.
 
-## G. Chantier Meta ultérieur (bloqué)
+## G. Travaux explicitement délégués à 004
+
+- [ ] Ajouter le modèle utilisateur retenu par la spec comptes.
+- [ ] Créer, confirmer, expirer, annuler et révoquer un rattachement à usage unique.
+- [ ] Ajouter « Connecter mon WhatsApp » et « Continuer sur WhatsApp ».
+- [ ] Rattacher le projet invité au compte selon les droits validés.
+
+## H. Chantier Meta ultérieur (bloqué)
 
 - [ ] Nouvelle spec et nouveau plan dédiés avant toute configuration Meta.
 - [ ] Vérification de signature webhook.

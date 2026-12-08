@@ -1,9 +1,267 @@
 // PostgreSQL (Vercel Postgres). L'URL est définie dans prisma.config.ts / DATABASE_URL.
-// Schéma volontairement vide : les modèles arrivent avec les specs (specs/NNN-*/plan.md).
 datasource db {
   provider = "postgresql"
 }
 
 generator client {
   provider = "prisma-client-js"
+}
+
+enum Channel {
+  web
+  whatsapp
+}
+
+enum ConversationStatus {
+  active
+  abandoned
+  closed
+}
+
+enum MessageRole {
+  user
+  assistant
+  system
+}
+
+enum ProjectMaturity {
+  exploration
+  need_clarified
+  ready_to_share
+}
+
+enum ChannelProvider {
+  whatsapp
+}
+
+enum ChannelIdentityStatus {
+  unlinked
+  revoked
+}
+
+enum ConsentType {
+  whatsapp_session
+}
+
+enum ConsentDecision {
+  granted
+  refused
+  revoked
+}
+
+enum InboundEventStatus {
+  pending
+  processed
+  failed
+}
+
+enum SpecializedBlockType {
+  application
+  automation
+  ai
+  site
+  integration
+  business_tool
+}
+
+enum ProjectFieldStatus {
+  confirmed
+  inferred
+  to_confirm
+  unknown
+  conflicted
+}
+
+enum ProjectFieldSource {
+  user
+  ai
+}
+
+model AnonymousSession {
+  id                 String    @id @default(uuid())
+  secretHash         String    @unique
+  createdAt          DateTime  @default(now())
+  lastUsedAt         DateTime  @default(now())
+  expiresAt          DateTime
+  invalidatedAt      DateTime?
+  invalidationReason String?
+
+  projects Project[]
+  consents Consent[]
+
+  @@index([expiresAt])
+}
+
+model Project {
+  id                 String          @id @default(uuid())
+  anonymousSessionId String
+  title              String?
+  maturity           ProjectMaturity @default(exploration)
+  category           String?
+  version            Int             @default(0)
+  summaryValidated   Boolean         @default(false)
+  lastChannel        Channel?
+  createdAt          DateTime        @default(now())
+  updatedAt          DateTime        @updatedAt
+
+  anonymousSession AnonymousSession @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
+  conversation     Conversation?
+  blocks           ProjectBlock[]
+  fields           ProjectField[]
+  versions         ProjectVersion[]
+
+  @@index([anonymousSessionId])
+}
+
+model Conversation {
+  id             String             @id @default(uuid())
+  projectId      String             @unique
+  status         ConversationStatus @default(active)
+  version        Int                @default(0)
+  dialogue       Json?
+  createdAt      DateTime           @default(now())
+  lastActivityAt DateTime           @default(now())
+  expiresAt      DateTime?
+
+  project  Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  messages ConversationMessage[]
+
+  @@unique([id, projectId])
+  @@index([expiresAt])
+}
+
+model ConversationMessage {
+  id                 String      @id @default(uuid())
+  conversationId     String
+  projectId          String
+  role               MessageRole
+  content            String
+  channel            Channel
+  channelIdentityId  String?
+  externalMessageId  String?
+  idempotencyKey     String?
+  requestFingerprint String?
+  coreResult         Json?
+  appliedVersion     Int?
+  turnNumber         Int
+  createdAt          DateTime    @default(now())
+  receivedAt         DateTime?
+  processedAt        DateTime?
+  sentAt             DateTime?
+
+  conversation    Conversation     @relation(fields: [conversationId, projectId], references: [id, projectId], onDelete: Cascade)
+  channelIdentity ChannelIdentity? @relation(fields: [channelIdentityId], references: [id], onDelete: SetNull)
+  inboundEvents   InboundEvent[]
+  sourcedFields   ProjectField[]
+
+  @@unique([projectId, id])
+  @@unique([conversationId, channel, idempotencyKey])
+  @@unique([conversationId, turnNumber, role])
+  @@index([channelIdentityId])
+}
+
+model ChannelIdentity {
+  id             String                @id @default(uuid())
+  provider       ChannelProvider
+  externalIdHash String
+  status         ChannelIdentityStatus @default(unlinked)
+  firstSeenAt    DateTime              @default(now())
+  lastSeenAt     DateTime              @default(now())
+
+  messages ConversationMessage[]
+  consents Consent[]
+
+  @@unique([provider, externalIdHash])
+}
+
+model Consent {
+  id                 String          @id @default(uuid())
+  anonymousSessionId String?
+  channelIdentityId  String?
+  type               ConsentType
+  textVersion        String
+  decision           ConsentDecision
+  recordedAt         DateTime        @default(now())
+
+  anonymousSession AnonymousSession? @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
+  channelIdentity  ChannelIdentity?  @relation(fields: [channelIdentityId], references: [id], onDelete: Cascade)
+
+  @@index([anonymousSessionId, type, recordedAt])
+  @@index([channelIdentityId, type, recordedAt])
+}
+
+model InboundEvent {
+  id                 String             @id @default(uuid())
+  provider           ChannelProvider
+  externalEventId    String
+  status             InboundEventStatus @default(pending)
+  requestFingerprint String
+  messageId          String?
+  attempts           Int                @default(1)
+  receivedAt         DateTime           @default(now())
+  processedAt        DateTime?
+
+  message ConversationMessage? @relation(fields: [messageId], references: [id], onDelete: SetNull)
+
+  @@unique([provider, externalEventId])
+  @@index([messageId])
+}
+
+model ProjectBlock {
+  projectId     String
+  id            String                @default(uuid())
+  type          SpecializedBlockType?
+  title         String
+  active        Boolean               @default(true)
+  position      Int
+  schemaVersion Int                   @default(1)
+
+  project Project        @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fields  ProjectField[]
+
+  @@id([projectId, id])
+}
+
+model ProjectField {
+  id               String             @id @default(uuid())
+  projectId        String
+  blockId          String?
+  key              String
+  value            Json
+  status           ProjectFieldStatus
+  source           ProjectFieldSource
+  sourceMessageId  String
+  createdInVersion Int
+  retiredInVersion Int?
+  createdAt        DateTime           @default(now())
+
+  project        Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  block          ProjectBlock?       @relation(fields: [projectId, blockId], references: [projectId, id], onDelete: NoAction)
+  sourceMessage  ConversationMessage @relation(fields: [projectId, sourceMessageId], references: [projectId, id], onDelete: NoAction)
+  createdVersion ProjectVersion      @relation("FieldCreated", fields: [projectId, createdInVersion], references: [projectId, number], onDelete: NoAction)
+  retiredVersion ProjectVersion?     @relation("FieldRetired", fields: [projectId, retiredInVersion], references: [projectId, number], onDelete: NoAction)
+
+  @@index([projectId, blockId, key, retiredInVersion])
+  @@index([projectId, sourceMessageId])
+  @@index([projectId, createdInVersion])
+  @@index([projectId, retiredInVersion])
+}
+
+model ProjectVersion {
+  projectId      String
+  number         Int
+  previousNumber Int?
+  cause          String
+  actorId        String
+  blockChanges   Json?
+  createdAt      DateTime @default(now())
+
+  project       Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  previous      ProjectVersion?  @relation("VersionHistory", fields: [projectId, previousNumber], references: [projectId, number], onDelete: NoAction)
+  successors    ProjectVersion[] @relation("VersionHistory")
+  createdFields ProjectField[]   @relation("FieldCreated")
+  retiredFields ProjectField[]   @relation("FieldRetired")
+
+  @@id([projectId, number])
+  @@index([projectId, previousNumber])
 }
