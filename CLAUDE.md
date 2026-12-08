@@ -16,7 +16,7 @@ Règles :
 - Livrer par petites tranches : un commit par tâche cochée.
 
 ## Conventions
-- Pas de CI/CD : on vérifie en local avant de pousser (`npm run lint` puis `npm run build`).
+- Pas de CI/CD : on vérifie en local avant de pousser (`npm run lint`, `npm test` puis `npm run build`). Carte du dépôt : `README.md` ; index des specs : `specs/README.md`.
 - Migrations Prisma : jamais lancées automatiquement au déploiement. Les appliquer à la main (`npx prisma migrate deploy`) après relecture.
 - Secrets uniquement en variables d'environnement (`.env.example` liste les noms).
 - Ne pas ajouter de dépendance sans la justifier dans le `plan.md`.

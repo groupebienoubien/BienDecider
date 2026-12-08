@@ -43,7 +43,7 @@ L'interface serveur [`src/lib/conversation/maquette-engine.mts`](../../src/lib/c
 
 Aucune dépendance de test n'est installée avant validation de ce plan.
 
-Exécuter `node --test src/lib/conversation/*.test.mts` et `node --test maquette/tests/engine.test.cjs` avec Node 24. L'adaptateur serveur [maquette-engine.mts](../../src/lib/conversation/maquette-engine.mts) reprend les modules métier purs de la maquette sans charger le DOM, le stockage navigateur ou les comptes. Le test d'intégration Prisma nécessite `CONVERSATION_TEST_DATABASE_URL` pointant vers une base locale jetable où la migration initiale a été appliquée ; sans cette variable, seul ce test est ignoré.
+Exécuter `npm test` (soit `node --test src/lib/conversation/*.test.mts maquette/tests/engine.test.cjs`) avec Node 24. L'adaptateur serveur [maquette-engine.mts](../../src/lib/conversation/maquette-engine.mts) reprend les modules métier purs de la maquette sans charger le DOM, le stockage navigateur ou les comptes. Le test d'intégration Prisma nécessite `CONVERSATION_TEST_DATABASE_URL` pointant vers une base locale jetable où la migration initiale a été appliquée ; sans cette variable, seul ce test est ignoré.
 
 ### Adaptateurs de canal
 
