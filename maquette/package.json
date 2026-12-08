@@ -1,0 +1,13 @@
+﻿{
+  "name": "bienaider-maquette",
+  "private": true,
+  "description": "Maquette interactive BienAIder : outillage de test uniquement, l'application s'ouvre sans installation.",
+  "scripts": {
+    "test": "npm run test:engine && npm run test:e2e",
+    "test:engine": "node --test tests/engine.test.cjs tests/accounts.test.cjs",
+    "test:e2e": "node tests/e2e.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.2"
+  }
+}

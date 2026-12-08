@@ -20,3 +20,6 @@ Règles :
 - Migrations Prisma : jamais lancées automatiquement au déploiement. Les appliquer à la main (`npx prisma migrate deploy`) après relecture.
 - Secrets uniquement en variables d'environnement (`.env.example` liste les noms).
 - Ne pas ajouter de dépendance sans la justifier dans le `plan.md`.
+
+## Maquette de référence
+`maquette/` est la cible (HTML/CSS/JS statique, lecture seule, exclue du lint et de `tsc`). Voir `docs/maquette-vers-production.md` pour la correspondance avec `src/`, `maquette/docs/UX_SPEC.md` pour le comportement attendu et `maquette/tests/engine.test.cjs` comme contrat du moteur de dialogue. `maquette_old/` est une archive locale non versionnée : ne pas s'en inspirer.
