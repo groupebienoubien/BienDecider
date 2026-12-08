@@ -58,7 +58,7 @@ npm test          # Core + banc moteur de la maquette
 npm run build
 ```
 
-Le test d'intégration Prisma est ignoré par défaut. Pour l'exécuter, pointer `CONVERSATION_TEST_DATABASE_URL` vers une base PostgreSQL locale jetable où la migration a été appliquée. Ne jamais utiliser la base de production.
+Les tests d'intégration Prisma et la recette HTTP A à E (Web et WhatsApp simulé) sont ignorés par défaut. Pour les exécuter, faire `npm run build`, puis relancer `npm test` avec `CONVERSATION_TEST_DATABASE_URL` pointant vers une base PostgreSQL locale jetable et migrée. La recette démarre son propre serveur Next sur un port local libre. Ne jamais utiliser la base de production.
 
 ## Tester le WhatsApp simulé (local)
 
