@@ -100,9 +100,37 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
     const expiresAt = new Date(Date.now() + 60_000);
     const owner = await service.create(undefined, expiresAt);
     assert.ok(owner.issuedSecret);
+    const ownerSession = await db.project.findUniqueOrThrow({
+      where: { id: owner.projectId }, select: { anonymousSessionId: true },
+    });
     const sibling = await service.create(owner.issuedSecret, expiresAt);
     const stranger = await service.create(undefined, expiresAt);
     assert.ok(stranger.issuedSecret);
+
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+      content: { kind: "text", text: "Sans consentement, ce message ne doit pas être enregistré." },
+      expectedProjectVersion: 0, idempotencyKey: "wamid-without-consent",
+    }, whatsapp), { status: "consent_required" });
+    const emptyBeforeConsent = await service.read(owner.issuedSecret, owner.conversationId);
+    assert.equal(emptyBeforeConsent.status, "resumed");
+    if (emptyBeforeConsent.status === "resumed") assert.deepEqual(emptyBeforeConsent.messages, []);
+
+    const refusal = await service.recordWhatsAppConsent(
+      owner.issuedSecret, owner.conversationId, whatsapp.externalIdHash, "refused",
+    );
+    assert.equal(refusal.status, "recorded");
+    if (refusal.status === "recorded") {
+      assert.equal(refusal.decision, "refused");
+      assert.equal(refusal.textVersion, "whatsapp-session-v1");
+    }
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+      content: { kind: "text", text: "Refus encore actif" },
+      expectedProjectVersion: 0, idempotencyKey: "wamid-after-refusal",
+    }, whatsapp), { status: "consent_required" });
+    const grant = await service.recordWhatsAppConsent(
+      owner.issuedSecret, owner.conversationId, whatsapp.externalIdHash, "granted",
+    );
+    assert.equal(grant.status, "recorded");
 
     const web = await service.submit(owner.issuedSecret, owner.conversationId, {
       content: { kind: "text", text: "Je veux une application mobile pour commander en ligne." },
@@ -116,6 +144,9 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
     assert.deepEqual(await service.submit(stranger.issuedSecret, owner.conversationId, fromPhone, whatsapp), {
       status: "not_found",
     });
+    assert.deepEqual(await service.recordWhatsAppConsent(
+      stranger.issuedSecret, owner.conversationId, whatsapp.externalIdHash, "granted",
+    ), { status: "not_found" });
     const phone = await service.submit(owner.issuedSecret, owner.conversationId, fromPhone, whatsapp);
     assert.equal(phone.status, "processed");
     assert.ok(phone.projectVersion > web.projectVersion);
@@ -153,11 +184,31 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
     }, whatsapp);
     assert.equal(afterCorrection.status, "processed");
 
+    const revokedConsent = await service.recordWhatsAppConsent(
+      owner.issuedSecret, owner.conversationId, whatsapp.externalIdHash, "revoked",
+    );
+    assert.equal(revokedConsent.status, "recorded");
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+      content: { kind: "text", text: "Encore moi" },
+      expectedProjectVersion: afterCorrection.projectVersion, idempotencyKey: "wamid-after-revocation",
+    }, whatsapp), { status: "consent_required" });
     await db.channelIdentity.update({ where: { id: identity.id }, data: { status: "revoked" } });
     assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
       content: { kind: "text", text: "Encore moi" },
       expectedProjectVersion: afterCorrection.projectVersion, idempotencyKey: "wamid-3",
     }, whatsapp), { status: "not_found" });
+    const consentRows = await db.consent.findMany({
+      where: { anonymousSessionId: ownerSession.anonymousSessionId },
+      orderBy: { recordedAt: "asc" },
+      select: { anonymousSessionId: true, channelIdentityId: true, decision: true, textVersion: true },
+    });
+    assert.deepEqual(consentRows.map(({ decision, textVersion }) => [decision, textVersion]), [
+      ["refused", "whatsapp-session-v1"],
+      ["granted", "whatsapp-session-v1"],
+      ["revoked", "whatsapp-session-v1"],
+    ]);
+    assert.ok(consentRows.every(({ anonymousSessionId, channelIdentityId }) =>
+      anonymousSessionId === ownerSession.anonymousSessionId && channelIdentityId === null));
   } finally {
     await db.$disconnect();
   }

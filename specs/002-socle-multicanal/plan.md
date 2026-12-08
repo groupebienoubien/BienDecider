@@ -54,7 +54,7 @@ Les tests d'intégration sont ignorés sans `CONVERSATION_TEST_DATABASE_URL` poi
 
 L'[adaptateur de sortie court](../../src/lib/conversation/short-output.mts) est pur et sans transport. Il garde la dernière question et le contexte qui tient dans la limite (1024 caractères), plafonne les réponses rapides à trois libellés de 20 caractères sans changer leurs identifiants, et signale `continueOnWeb` dès qu'un élément est omis.
 
-Le [simulateur WhatsApp](../../src/lib/conversation/whatsapp-simulator.ts) répond 404 sauf si `WHATSAPP_SIMULATOR_ENABLED=1`, hors `VERCEL_ENV=production`, avec une clé `CHANNEL_IDENTITY_HASH_KEY` d'au moins 32 caractères. Il exige le même cookie invité et la même origine que le Web : le numéro fictif saisi ne donne aucun droit. Le numéro n'est ni stocké ni journalisé ; seule son empreinte HMAC alimente `ChannelIdentity`, référencée par le message utilisateur. Une identité révoquée est refusée. Chaque réponse porte `simulated: true` et un avis de simulation ; l'espace Web affiche « WhatsApp (simulé) ».
+Le [simulateur WhatsApp](../../src/lib/conversation/whatsapp-simulator.ts) répond 404 sauf si `WHATSAPP_SIMULATOR_ENABLED=1`, hors `VERCEL_ENV=production`, avec une clé `CHANNEL_IDENTITY_HASH_KEY` d'au moins 32 caractères. Il exige le même cookie invité et la même origine que le Web : le numéro fictif saisi ne donne aucun droit. Le numéro n'est ni stocké ni journalisé ; seule son empreinte HMAC alimente `ChannelIdentity`, référencée par le message utilisateur. Avant tout tour, le simulateur exige la dernière décision `granted` de type `whatsapp_session`. `POST /api/simulators/whatsapp/consent` enregistre de façon append-only les choix `granted`, `refused` ou `revoked`, avec version de texte et horodatage, sur la session anonyme (jamais sur l'identité de canal). Sans accord, un tour retourne `428 consent_required` sans être persisté. Le texte `whatsapp-session-v1` est réservé à la simulation locale ; il ne constitue pas un consentement légal approuvé. Une revue DPO/Legal reste bloquante avant tout usage réel. Chaque réponse porte `simulated: true` et un avis de simulation ; l'espace Web affiche « WhatsApp (simulé) ».
 - **Meta WhatsApp :** futur adaptateur séparé dans le chantier de connexion réelle ; absent de cette tranche.
 
 ### Persistance et droits
@@ -172,6 +172,7 @@ Le rattachement à un utilisateur, le token à usage unique et les états `link_
 | `GET /api/projects/:id` | Lire une fiche autorisée |
 | `PATCH /api/projects/:id` | Corriger la fiche avec contrôle de version |
 | `POST /api/simulators/whatsapp/messages` | Exercices locaux/E2E du canal WhatsApp, protégé du trafic public |
+| `POST /api/simulators/whatsapp/consent` | Décision explicite versionnée de consentement pour le simulateur local |
 | `POST /api/webhooks/whatsapp` | Absent de cette tranche ; ajouté avec une nouvelle spec Meta |
 
 Les endpoints de rattachement seront ajoutés avec 004, après le choix de la solution d'authentification.

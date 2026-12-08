@@ -24,6 +24,11 @@ const simulatedReply = processed.extend({
     quickReplies: z.array(action.extend({ label: z.string().max(20) })).max(3),
   }),
 });
+const consentRequired = z.object({
+  status: z.literal("consent_required"),
+  simulated: z.literal(true),
+  consent: z.object({ textVersion: z.string(), text: z.string().min(1) }),
+});
 const resumed = z.object({
   status: z.literal("resumed"),
   projectId: uuid,
@@ -109,8 +114,75 @@ async function openProject(origin: string, channel: Channel) {
 
   let version = projectVersion;
   let turn = 0;
+  let whatsappConsentGranted = false;
+  if (channel === "whatsapp") {
+    const requestBody = {
+      conversationId, from: "+12025550100", idempotencyKey: "before-consent",
+      expectedProjectVersion: projectVersion,
+      content: { kind: "text", text: "Je veux une application de réservation pour mon club de padel." },
+    };
+    const denied = await request(`${origin}/api/simulators/whatsapp/messages`, {
+      method: "POST", headers, body: JSON.stringify(requestBody),
+    });
+    assert.equal(denied.status, 428);
+    const disclosure = consentRequired.parse(await denied.json()).consent;
+    const unchanged = resumed.parse(await (await request(conversation, { headers })).json());
+    assert.equal(unchanged.messages.length, 0, "A message is not stored before consent.");
+    assert.equal(unchanged.projectVersion, projectVersion);
+    const stale = await request(`${origin}/api/simulators/whatsapp/consent`, {
+      method: "POST", headers,
+      body: JSON.stringify({
+        conversationId, from: "+12025550100", textVersion: "obsolete-version", decision: "granted",
+      }),
+    });
+    assert.equal(stale.status, 409);
+    const refused = await request(`${origin}/api/simulators/whatsapp/consent`, {
+      method: "POST", headers,
+      body: JSON.stringify({
+        conversationId, from: "+12025550100", textVersion: disclosure.textVersion, decision: "refused",
+      }),
+    });
+    assert.equal(refused.status, 200);
+    assert.equal((await refused.json()).decision, "refused");
+    const stillDenied = await request(`${origin}/api/simulators/whatsapp/messages`, {
+      method: "POST", headers,
+      body: JSON.stringify({ ...requestBody, idempotencyKey: "refused-consent-check" }),
+    });
+    assert.equal(stillDenied.status, 428, "A refusal must not permit WhatsApp messages.");
+    const granted = await request(`${origin}/api/simulators/whatsapp/consent`, {
+      method: "POST", headers,
+      body: JSON.stringify({
+        conversationId, from: "+12025550100", textVersion: disclosure.textVersion, decision: "granted",
+      }),
+    });
+    assert.equal(granted.status, 200);
+    const savedConsent = await granted.json();
+    assert.equal(savedConsent.textVersion, disclosure.textVersion);
+    assert.equal(savedConsent.consent.text, disclosure.text);
+    whatsappConsentGranted = true;
+  }
   return {
     async send(input: string | Turn, via: Channel = channel) {
+      if (via === "whatsapp" && !whatsappConsentGranted) {
+        const probe = await request(`${origin}/api/simulators/whatsapp/messages`, {
+          method: "POST", headers,
+          body: JSON.stringify({
+            conversationId, from: "+12025550100", idempotencyKey: "consent-probe",
+            expectedProjectVersion: version,
+            content: { kind: "text", text: "Consentement préalable." },
+          }),
+        });
+        assert.equal(probe.status, 428);
+        const disclosure = consentRequired.parse(await probe.json()).consent;
+        const grant = await request(`${origin}/api/simulators/whatsapp/consent`, {
+          method: "POST", headers,
+          body: JSON.stringify({
+            conversationId, from: "+12025550100", textVersion: disclosure.textVersion, decision: "granted",
+          }),
+        });
+        assert.equal(grant.status, 200);
+        whatsappConsentGranted = true;
+      }
       const content: Turn = typeof input === "string" ? { kind: "text", text: input } : input;
       const expected = version;
       const key = `turn-${++turn}`;

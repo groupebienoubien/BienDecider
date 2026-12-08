@@ -70,7 +70,15 @@ POST /api/simulators/whatsapp/messages
   "expectedProjectVersion": 0, "content": { "kind": "text", "text": "…" } }
 ```
 
-La réponse est courte et marquée `simulated: true`. Le simulateur est toujours désactivé en production Vercel ; aucun message WhatsApp réel n'est envoyé.
+Le premier envoi est refusé avec `428 consent_required` et présente le texte/version à valider. Après affichage explicite de ce texte, enregistrer le choix avec le même cookie invité :
+
+```http
+POST /api/simulators/whatsapp/consent
+{ "conversationId": "…", "from": "+33600000000",
+  "textVersion": "whatsapp-session-v1", "decision": "granted" }
+```
+
+`decision` accepte `granted`, `refused` ou `revoked`. Les décisions sont conservées comme événements versionnés sur la session invitée ; un refus ou une révocation bloque les envois WhatsApp suivants de cette session. Le texte actuel est une copie de simulation locale, pas une validation légale : revue DPO/Legal requise avant tout usage réel. Les réponses sont marquées `simulated: true`. Le simulateur est toujours désactivé en production Vercel ; aucun message WhatsApp réel n'est envoyé.
 
 ## Déployer et migrer
 
@@ -84,7 +92,7 @@ La réponse est courte et marquée `simulated: true`. Le simulateur est toujours
 |---|---|---|
 | 000 | Socle | Terminée |
 | 001 | Parcours entrepreneur | Brouillon |
-| 002 | Socle multicanal | En cours : Core, persistance, API et parcours Web, WhatsApp simulé livrés ; consentements, expiration 7 jours et recette restants |
+| 002 | Socle multicanal | En cours : consentement MVP simulé versionné livré ; restent l'expiration à 7 jours, des recettes complémentaires, l'alignement visuel et la revue DPO/Legal |
 | 003 | Compagnon LLM | Brouillon |
 
 Le détail case par case est dans [specs/002-socle-multicanal/tasks.md](specs/002-socle-multicanal/tasks.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.

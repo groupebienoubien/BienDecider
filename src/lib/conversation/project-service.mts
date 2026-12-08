@@ -8,6 +8,7 @@ import { encodeDialogue, recordedResult, restoreDialogue } from "./storage.mts";
 type WebSubmission = Pick<CoreCommand, "content" | "idempotencyKey" | "expectedProjectVersion">;
 // The external identifier never reaches this layer in clear: only its keyed hash.
 export type SubmissionChannel = { channel: "web" } | { channel: "whatsapp"; externalIdHash: string };
+type ConsentDecision = "granted" | "refused" | "revoked";
 const absent = { status: "not_found" } as const;
 const expired = { status: "expired" } as const;
 
@@ -135,13 +136,30 @@ export function projectService(db: PrismaClient) {
         const { row, session, now } = access;
         let origin: CommandOrigin = { channel: "web" };
         if (via.channel === "whatsapp") {
-          const identity = await tx.channelIdentity.upsert({
+          await tx.$queryRaw`
+            SELECT "id" FROM "AnonymousSession" WHERE "id" = ${session.id} FOR UPDATE
+          `;
+          const knownIdentity = await tx.channelIdentity.findUnique({
             where: { provider_externalIdHash: { provider: "whatsapp", externalIdHash: via.externalIdHash } },
-            create: { provider: "whatsapp", externalIdHash: via.externalIdHash },
-            update: { lastSeenAt: now },
-            select: { id: true, status: true },
+            select: { id: true },
           });
+          if (!knownIdentity) return { status: "consent_required" };
+          await tx.$queryRaw`
+            SELECT "id" FROM "ChannelIdentity" WHERE "id" = ${knownIdentity.id} FOR UPDATE
+          `;
+          const [identity, consent] = await Promise.all([
+            tx.channelIdentity.findUniqueOrThrow({
+              where: { id: knownIdentity.id }, select: { id: true, status: true },
+            }),
+            tx.consent.findFirst({
+              where: { anonymousSessionId: session.id, type: "whatsapp_session" },
+              orderBy: { recordedAt: "desc" },
+              select: { decision: true },
+            }),
+          ]);
           if (identity.status === "revoked") return absent;
+          if (consent?.decision !== "granted") return { status: "consent_required" };
+          await tx.channelIdentity.update({ where: { id: identity.id }, data: { lastSeenAt: now } });
           origin = { channel: "whatsapp", channelIdentityId: identity.id };
         }
         const command: CoreCommand = {
@@ -238,6 +256,51 @@ export function projectService(db: PrismaClient) {
           data: { version: turnNumber, lastActivityAt: now, dialogue: encodeDialogue(state) },
         });
         return result;
+      });
+    },
+
+    recordWhatsAppConsent(
+      secret: string, conversationId: string, externalIdHash: string, decision: ConsentDecision,
+    ) {
+      return db.$transaction(async (tx) => {
+        const access = await accessConversation(tx, secret, conversationId, true);
+        if (access.status !== "authorized") return access;
+        const { session, now } = access;
+        await tx.$queryRaw`
+          SELECT "id" FROM "AnonymousSession" WHERE "id" = ${session.id} FOR UPDATE
+        `;
+        const identity = await tx.channelIdentity.upsert({
+          where: { provider_externalIdHash: { provider: "whatsapp", externalIdHash } },
+          create: { provider: "whatsapp", externalIdHash },
+          update: { lastSeenAt: now },
+          select: { id: true, status: true },
+        });
+        if (identity.status === "revoked") return absent;
+        const previous = await tx.consent.findFirst({
+          where: { anonymousSessionId: session.id, type: "whatsapp_session" },
+          orderBy: { recordedAt: "desc" },
+          select: { recordedAt: true },
+        });
+        const recordedAt = previous && previous.recordedAt >= now
+          ? new Date(previous.recordedAt.getTime() + 1)
+          : now;
+        const consent = await tx.consent.create({
+          data: {
+            anonymousSessionId: session.id,
+            channelIdentityId: null,
+            type: "whatsapp_session",
+            textVersion: "whatsapp-session-v1",
+            decision,
+            recordedAt,
+          },
+          select: { decision: true, textVersion: true, recordedAt: true, channelIdentityId: true },
+        });
+        return {
+          status: "recorded" as const,
+          decision: consent.decision,
+          textVersion: consent.textVersion,
+          recordedAt: consent.recordedAt.toISOString(),
+        };
       });
     },
   };

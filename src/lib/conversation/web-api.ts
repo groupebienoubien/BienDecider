@@ -18,6 +18,7 @@ export const submitBody = z.object({
 
 export const submitStatus = {
   processed: 200, not_found: 404, expired: 410, version_conflict: 409, idempotency_conflict: 409,
+  consent_required: 428,
 } as const;
 
 export function json(body: unknown, status = 200) {
