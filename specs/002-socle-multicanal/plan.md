@@ -49,6 +49,8 @@ Exécuter `npm test` (soit `node --test src/lib/conversation/*.test.mts maquette
 
 - **Web :** traduit une soumission du formulaire en commande Core, puis affiche la réponse avec les cartes de la maquette.
 - **WhatsApp simulé :** traduit texte et réponse rapide en la même commande Core, puis rend une réponse courte compatible avec une conversation mobile.
+
+L'[adaptateur de sortie court](../../src/lib/conversation/short-output.mts) est pur et sans transport. Il garde la dernière question et le contexte qui tient dans la limite (1024 caractères), plafonne les réponses rapides à trois libellés de 20 caractères sans changer leurs identifiants, et signale `continueOnWeb` dès qu'un élément est omis.
 - **Meta WhatsApp :** futur adaptateur séparé dans le chantier de connexion réelle ; absent de cette tranche.
 
 ### Persistance et droits

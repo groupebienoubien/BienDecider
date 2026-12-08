@@ -18,7 +18,7 @@
 - [x] Appliquer une hypothèse comme suggestion, puis confirmation, correction ou rejet explicite.
 - [x] Créer une version à chaque modification substantielle du projet.
 - [x] Rendre la réponse structurée indépendante du rendu Web.
-- [ ] Ajouter un adaptateur de sortie court pour le texte et les réponses rapides.
+- [x] Ajouter un adaptateur de sortie court pour le texte et les réponses rapides.
 - [ ] Vérifier les scénarios A à E sur Web et sur le connecteur simulé.
 
 ## C. Persistance et sécurité

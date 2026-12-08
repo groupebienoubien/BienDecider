@@ -25,6 +25,7 @@ BienAIder aide un porteur de projet à décrire son idée en conversation et en 
 │       │   ├── storage.mts           (Dé)sérialisation de l'état de dialogue
 │       │   ├── project-service.mts   Persistance Prisma transactionnelle et versions
 │       │   ├── web-api.ts            Adaptateur HTTP : cookie invité, origine, validation
+│       │   ├── short-output.mts      Sortie courte pour canal mobile (WhatsApp simulé)
 │       │   └── *.test.mts            Tests node:test
 │       ├── prisma.ts             Client Prisma paresseux
 │       └── database-url.ts       Résolution de l'URL de base
