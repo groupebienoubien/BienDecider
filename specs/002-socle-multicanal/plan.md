@@ -70,7 +70,7 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 - contenu texte normalisé ;
 - canal ;
 - identifiant externe du fournisseur nullable ;
-- clé d'idempotence unique par canal ;
+- clé d'idempotence unique par conversation et par canal ;
 - corrélation vers les faits source ;
 - version de réponse appliquée ;
 - horodatages reçu, traité et envoyé.
@@ -164,18 +164,11 @@ Les endpoints de rattachement seront ajoutés avec 004, après le choix de la so
 
 ## Comportement transactionnel
 
-1. Enregistrer l'événement entrant et sa clé d'idempotence.
-2. Charger la conversation et la version attendue du projet.
-3. Exécuter le Core sur une copie de l'état.
-4. En une transaction :
-   - enregistrer le message entrant ;
-   - appliquer les faits ;
-   - enregistrer la réponse ;
-   - mettre à jour maturité, version et dernier canal ;
-   - finaliser l'événement entrant.
-5. Rendre la réponse adaptée au canal.
-
-En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de version, renvoyer une reprise explicite de l'état courant.
+1. Vérifier la session, son droit d'accès au projet et à la conversation, ainsi que l'expiration, avant toute recherche de doublon.
+2. Chercher la clé d'idempotence dans le périmètre `(conversationId, channel, idempotencyKey)`. La même soumission, identifiée par son contenu normalisé et sa version attendue, retourne le résultat déjà enregistré, même si le projet a avancé depuis. La même clé avec une soumission différente retourne `idempotency_conflict`, sans appliquer de changement.
+3. Pour une nouvelle soumission, comparer `expectedProjectVersion` à la version courante. Si elles diffèrent, retourner `version_conflict` et `currentProjectVersion` sans modifier l'état métier. L'adaptateur recharge l'état autorisé avant de proposer une nouvelle soumission avec une nouvelle clé.
+4. Exécuter le Core sur une copie de l'état puis, en une seule transaction, enregistrer la clé, le message, les changements et la réponse ; mettre à jour la maturité, la version et le dernier canal. La contrainte d'unicité empêche deux validations de la même clé et le contrôle de version conditionne l'écriture pour éviter un écrasement concurrent.
+5. Rendre la réponse adaptée au canal. En cas de retransmission, ne pas créer de second message métier ni rejouer d'action sortante.
 
 ## Expérience Web
 
