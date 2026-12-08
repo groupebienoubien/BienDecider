@@ -6,6 +6,8 @@ Mettre la conversation, le projet et les consentements derrière une frontière 
 
 Web reste la référence UX. WhatsApp est un adaptateur de transport. Meta Business Cloud API n'est pas branchée dans ce plan.
 
+Les comptes réels et le rattachement effectif d'un canal à un compte ne sont pas construits par ce plan. Leur contrat est réservé sans référence Prisma à un modèle `User` encore absent.
+
 ## Frontières de l'application
 
 ### Core conversationnel
@@ -29,6 +31,16 @@ Elle rend :
 
 Cette frontière ne dépend ni de React, ni du DOM, ni du format WhatsApp.
 
+Le contrat TypeScript est défini dans [`src/lib/conversation/contracts.ts`](../../src/lib/conversation/contracts.ts). L'adaptateur résout l'identifiant interne de session côté serveur après vérification du secret ; l'identité WhatsApp identifie le canal, mais ne donne aucun droit. Les états de publication et les consentements hors MVP restent réservés aux tranches qui les introduisent.
+
+## Outils de test
+
+- `node:test` reste le runner standard, sans framework supplémentaire.
+- `tsx` est justifié comme dépendance de développement si l'exécution directe des tests TypeScript n'est pas couverte par la version Node retenue : il permet de porter le banc CJS de la maquette sans Babel ni runner lourd.
+- Playwright n'appartient pas à ce socle et reste une tâche de 001-B.
+
+Aucune dépendance de test n'est installée avant validation de ce plan.
+
 ### Adaptateurs de canal
 
 - **Web :** traduit une soumission du formulaire en commande Core, puis affiche la réponse avec les cartes de la maquette.
@@ -47,7 +59,7 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 
 - id ;
 - `projectId` ;
-- `ownerUserId` nullable pour une conversation anonyme ;
+- `anonymousSessionId` jusqu'à l'arrivée de la spec comptes ;
 - statut (`active`, `abandoned`, `closed`) ;
 - horodatage de création, dernière activité et expiration ;
 - version optimiste.
@@ -60,43 +72,69 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 - identifiant externe du fournisseur nullable ;
 - clé d'idempotence unique par canal ;
 - corrélation vers les faits source ;
+- version de réponse appliquée ;
 - horodatages reçu, traité et envoyé.
+
+### `AnonymousSession`
+
+- identifiant interne opaque ;
+- empreinte du secret de session, jamais le secret en clair ;
+- horodatage de création, dernière utilisation et expiration ;
+- raison d'invalidation.
 
 ### `Project`
 
-- propriétaire utilisateur nullable ;
+- `anonymousSessionId` jusqu'à l'arrivée de la spec comptes ;
 - titre, stade de maturité ;
-- statut de publication ;
+- catégorie de projet et indicateur de préparation calculé, jamais saisi par le client ;
+- statut de cycle de vie réservé pour les specs publication/mise en relation ;
 - version optimiste ;
 - conversation courante.
 
-### `ProjectFact`
+### `ProjectBlock`
 
-- projet, rubrique ;
-- valeur, statut (`confirmed`, `inferred`, `to_confirm`) ;
-- source message ;
+- projet, identifiant stable, type optionnel et titre modifiable ;
+- bloc universel ou spécialisé (`application`, `automation`, `ai`, `site`, `integration`, `business_tool`) ;
+- état actif/inactif ;
+- ordre d'affichage ;
+- version du schéma de bloc.
+
+Un projet peut combiner plusieurs blocs spécialisés. L'absence d'un bloc ne constitue pas un manque métier.
+
+### `ProjectField`
+
+- projet et bloc optionnel ;
+- clé stable de rubrique ou de champ personnalisé ;
+- valeur structurée ;
+- statut (`confirmed`, `inferred`, `to_confirm`, `unknown`, `conflicted`) ;
+- source (`user`, `document`, `ai`, `developer`) ;
+- message ou document source et référence de preuve ;
 - identifiant de la version de remplacement ;
 - horodatages.
+
+Les statuts positifs reprennent la maquette ; `unknown` représente une lacune acceptée et `conflicted` bloque l'écrasement silencieux.
+
+### `ProjectVersion`
+
+- projet, numéro séquentiel et cause ;
+- référence aux modifications de champs/blocs appliquées ;
+- version précédente ;
+- résumé technique non personnel ;
+- auteur interne de l'opération et horodatage.
 
 ### `ChannelIdentity`
 
 - fournisseur (`whatsapp`) ;
 - identifiant externe du canal, stocké selon les exigences de sécurité ;
-- utilisateur rattaché nullable ;
-- état (`unlinked`, `link_pending`, `linked`, `revoked`) ;
-- première vue, dernière vue, rattachement et révocation.
+- état anonyme (`unlinked`, `revoked`) dans cette tranche ;
+- première et dernière vue.
 
-### `ChannelLink`
-
-- token à usage unique ;
-- expiration courte ;
-- identité de canal et utilisateur ciblés ;
-- état et dates d'utilisation ou d'annulation.
+Le rattachement à un utilisateur, le token à usage unique et les états `link_pending`/`linked` sont ajoutés par 004.
 
 ### `Consent`
 
-- sujet (utilisateur ou identité de canal) ;
-- type (`channel_link`, `whatsapp_session`, `publish_project`, `open_contact`) ;
+- sujet (`AnonymousSession` ou identité de canal) ;
+- type MVP (`whatsapp_session`) ;
 - version du texte ;
 - accord, refus, révocation, horodatages.
 
@@ -119,11 +157,10 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 | `GET /api/conversations/:id` | Reprendre une conversation autorisée |
 | `GET /api/projects/:id` | Lire une fiche autorisée |
 | `PATCH /api/projects/:id` | Corriger la fiche avec contrôle de version |
-| `POST /api/channel-links` | Créer un rattachement à usage unique |
-| `POST /api/channel-links/:token/confirm` | Confirmer le rattachement |
-| `DELETE /api/channel-links/:id` | Révoquer le rattachement |
 | `POST /api/simulators/whatsapp/messages` | Exercices locaux/E2E du canal WhatsApp, protégé du trafic public |
-| `POST /api/webhooks/whatsapp` | Placeholder inactif ; ajouté uniquement avec la configuration Meta |
+| `POST /api/webhooks/whatsapp` | Absent de cette tranche ; ajouté avec une nouvelle spec Meta |
+
+Les endpoints de rattachement seront ajoutés avec 004, après le choix de la solution d'authentification.
 
 ## Comportement transactionnel
 
@@ -144,10 +181,8 @@ En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de 
 
 - Aucun nouveau grand écran WhatsApp dans la maquette.
 - Ajouter seulement :
-  - « Connecter mon WhatsApp » dans Mon compte ;
-  - l'état du lien de canal ;
-  - « Continuer sur WhatsApp » lorsqu'un lien actif autorise ce parcours ;
   - le dernier canal comme métadonnée secondaire.
+- Les contrôles « Connecter mon WhatsApp » et « Continuer sur WhatsApp » sont bloqués jusqu'à 004.
 - Publication, consentements et relecture longue restent sur le Web.
 
 ## Expérience WhatsApp simulée
@@ -165,7 +200,8 @@ En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de 
 - Distinguer contrôle du canal, session BienAIder et consentements.
 - Rattachement à usage unique, expirable et révocable.
 - Suppression planifiée des conversations non rattachées après 7 jours.
-- Webhooks à signature vérifiée uniquement dans le chantier Meta.
+- Aucun endpoint de webhook public dans cette tranche.
+- Webhooks à signature vérifiée uniquement dans le chantier Meta futur.
 - Migration et politique de conservation à relire avec DPO/Legal.
 
 ## Risques
@@ -173,7 +209,7 @@ En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de 
 | Risque | Réponse |
 |---|---|
 | Copier le moteur local de la maquette dans un endpoint Web | Porter les règles derrière le contrat Core commun, puis tester indépendamment des écrans |
-| Considérer le téléphone comme authentification | Rattachement explicite vers un compte BienAIder |
+| Considérer le téléphone comme authentification | Aucune fusion automatique ; rattachement effectif délégué à 004 |
 | Couplage React/LLM/WhatsApp | Adaptateurs séparés, format de commande/réponse commun |
 | Doublons webhook Meta | `InboundEvent` + transaction + idempotence |
 | Conflits Web/WhatsApp simultanés | Version du projet et reprise explicite |
@@ -189,6 +225,7 @@ En cas de doublon, rendre le résultat déjà enregistré. En cas de conflit de 
 - médias, audio, groupes ;
 - facturation WhatsApp ;
 - multi-région ou services indépendants.
+- comptes, authentification et rattachement effectif à un utilisateur.
 
 ## Validation
 

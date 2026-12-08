@@ -1,0 +1,89 @@
+export type Channel = "web" | "whatsapp";
+
+export type ConversationStatus = "active" | "abandoned" | "closed";
+export type ProjectMaturity = "exploration" | "need_clarified" | "ready_to_share";
+export type ProjectFieldStatus =
+  | "confirmed"
+  | "inferred"
+  | "to_confirm"
+  | "unknown"
+  | "conflicted";
+
+export type UniversalFieldKey =
+  | "activite"
+  | "probleme"
+  | "utilisateurs"
+  | "objectif"
+  | "actuel"
+  | "perimetre"
+  | "contraintes"
+  | "reussite"
+  | "exclusions"
+  | "hypotheses";
+
+export type ProjectFieldRef =
+  | { scope: "universal"; key: UniversalFieldKey }
+  | { scope: "specialized"; blockId: string; key: string };
+
+export type ProjectFieldValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly ProjectFieldValue[]
+  | { readonly [key: string]: ProjectFieldValue };
+
+export interface ProjectFact {
+  id: string;
+  field: ProjectFieldRef;
+  value: ProjectFieldValue;
+  status: ProjectFieldStatus;
+  source: { kind: "user" | "ai"; messageId: string };
+}
+
+export type ProjectChange =
+  | { kind: "add_fact"; fact: ProjectFact }
+  | { kind: "replace_fact"; previousFactId: string; fact: ProjectFact }
+  | { kind: "remove_fact"; factId: string };
+
+export interface ConsentEvent {
+  type: "whatsapp_session";
+  subject:
+    | { kind: "anonymous_session"; anonymousSessionId: string }
+    | { kind: "channel_identity"; channelIdentityId: string };
+  textVersion: string;
+  decision: "granted" | "refused" | "revoked";
+  recordedAt: string;
+}
+
+type CommandOrigin =
+  | { channel: "web" }
+  | { channel: "whatsapp"; channelIdentityId: string };
+
+export type CoreCommand = CommandOrigin & {
+  // Resolved server-side after checking the session secret; never client-supplied.
+  anonymousSessionId: string;
+  conversationId: string;
+  projectId: string;
+  content:
+    | { kind: "text"; text: string }
+    | { kind: "quick_reply"; actionId: string };
+  idempotencyKey: string;
+  expectedProjectVersion: number;
+};
+
+export type CoreResult =
+  | {
+      status: "processed";
+      response: { messageId: string; text: string };
+      changes: readonly ProjectChange[];
+      projectVersion: number;
+      maturity: ProjectMaturity;
+      quickActions: readonly { id: string; label: string }[];
+      consentEvents: readonly ConsentEvent[];
+      summaryValidated: boolean;
+    }
+  | { status: "version_conflict"; currentProjectVersion: number }
+  | { status: "idempotency_conflict" }
+  | { status: "not_found" }
+  | { status: "expired" };
