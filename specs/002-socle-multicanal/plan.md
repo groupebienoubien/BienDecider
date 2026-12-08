@@ -184,9 +184,10 @@ Les trois routes de conversation sont disponibles pour le Web. L'interface de la
 
 ## Expérience Web
 
-- Aucun nouveau grand écran WhatsApp dans la maquette.
-- Ajouter seulement :
-  - le dernier canal comme métadonnée secondaire.
+- L'accueil lance une session invitée et envoie le premier message au Core ; il n'exige aucun compte.
+- L'espace `/projets/[id]` reprend les messages autorisés, affiche les faits structurés, les statuts, les réponses rapides et la version du projet.
+- La conversation est explicitement signalée comme démonstration tant qu'aucun moteur externe n'est raccordé.
+- Cette tranche ne livre ni publication, ni compte, ni raccordement WhatsApp réel. Les écrans de partage restent bloqués jusqu'à leurs specs respectives.
 - Les contrôles « Connecter mon WhatsApp » et « Continuer sur WhatsApp » sont bloqués jusqu'à 004.
 - Publication, consentements et relecture longue restent sur le Web.
 
