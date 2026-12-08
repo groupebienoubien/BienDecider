@@ -56,7 +56,7 @@ export interface ConsentEvent {
   recordedAt: string;
 }
 
-type CommandOrigin =
+export type CommandOrigin =
   | { channel: "web" }
   | { channel: "whatsapp"; channelIdentityId: string };
 
