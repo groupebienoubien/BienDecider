@@ -53,7 +53,7 @@ Exécuter `node --test src/lib/conversation/*.test.mts` et `node --test maquette
 
 ### Persistance et droits
 
-Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans le Core et sont vérifiés côté serveur.
+Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans le Core et sont vérifiés côté serveur. Les routes Web utilisent un cookie invité `HttpOnly`, `SameSite=Lax`, `Secure` en production, valable sept jours. Seule l'empreinte du secret est stockée. La session doit posséder le projet avant de lire, écrire ou rejouer un tour ; les réponses HTTP ne sont pas mises en cache.
 
 ## Modèles Prisma envisagés
 
@@ -169,6 +169,8 @@ Le rattachement à un utilisateur, le token à usage unique et les états `link_
 | `POST /api/webhooks/whatsapp` | Absent de cette tranche ; ajouté avec une nouvelle spec Meta |
 
 Les endpoints de rattachement seront ajoutés avec 004, après le choix de la solution d'authentification.
+
+Les trois routes de conversation sont disponibles pour le Web. L'interface de la maquette, les routes de fiche projet et le connecteur simulé ne sont pas encore raccordés.
 
 ## Comportement transactionnel
 

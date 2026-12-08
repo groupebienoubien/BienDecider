@@ -23,7 +23,7 @@
 
 ## C. Persistance et sécurité
 
-- [ ] Appliquer les droits côté serveur sur la session anonyme, la conversation et le projet.
+- [x] Appliquer les droits côté serveur sur la session anonyme, la conversation et le projet.
 - [ ] Distinguer l'identité de canal, la session anonyme et le propriétaire futur du projet.
 - [ ] Tester qu'aucune identité de canal ne donne accès sans secret de session.
 - [ ] Enregistrer les consentements MVP avec version de texte.
