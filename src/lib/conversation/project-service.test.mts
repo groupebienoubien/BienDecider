@@ -87,3 +87,78 @@ test("commits and resumes a versioned project, with rollback and guest isolation
     await db.$disconnect();
   }
 });
+
+test("routes simulated WhatsApp turns through the same Core without granting access by channel identity", {
+  skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database.",
+}, async () => {
+  assert.ok(databaseUrl);
+  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(databaseUrl).hostname));
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  const service = projectService(db);
+  const whatsapp = { channel: "whatsapp", externalIdHash: `hash-${crypto.randomUUID()}` } as const;
+  try {
+    const expiresAt = new Date(Date.now() + 60_000);
+    const owner = await service.create(undefined, expiresAt);
+    assert.ok(owner.issuedSecret);
+    const sibling = await service.create(owner.issuedSecret, expiresAt);
+    const stranger = await service.create(undefined, expiresAt);
+    assert.ok(stranger.issuedSecret);
+
+    const web = await service.submit(owner.issuedSecret, owner.conversationId, {
+      content: { kind: "text", text: "Je veux une application mobile pour commander en ligne." },
+      expectedProjectVersion: 0, idempotencyKey: "web-1",
+    });
+    assert.equal(web.status, "processed");
+    const fromPhone = {
+      content: { kind: "text", text: "Les clients appellent et je perds des commandes" },
+      expectedProjectVersion: web.projectVersion, idempotencyKey: "wamid-1",
+    } as const;
+    assert.deepEqual(await service.submit(stranger.issuedSecret, owner.conversationId, fromPhone, whatsapp), {
+      status: "not_found",
+    });
+    const phone = await service.submit(owner.issuedSecret, owner.conversationId, fromPhone, whatsapp);
+    assert.equal(phone.status, "processed");
+    assert.ok(phone.projectVersion > web.projectVersion);
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, fromPhone, whatsapp), phone);
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+      ...fromPhone, idempotencyKey: "web-stale",
+    }), { status: "version_conflict", currentProjectVersion: phone.projectVersion });
+
+    const resumed = await service.read(owner.issuedSecret, owner.conversationId);
+    assert.equal(resumed.status, "resumed");
+    assert.equal(resumed.lastChannel, "whatsapp");
+    assert.equal(resumed.messages.length, 4);
+    const rows = await db.conversationMessage.findMany({
+      where: { conversationId: owner.conversationId, role: "user" }, orderBy: { turnNumber: "asc" },
+      select: { channel: true, channelIdentityId: true },
+    });
+    assert.deepEqual(rows.map(({ channel }) => channel), ["web", "whatsapp"]);
+    assert.equal(rows[0].channelIdentityId, null);
+    const identity = await db.channelIdentity.findUniqueOrThrow({
+      where: { provider_externalIdHash: { provider: "whatsapp", externalIdHash: whatsapp.externalIdHash } },
+    });
+    assert.equal(rows[1].channelIdentityId, identity.id);
+    const untouched = await service.read(owner.issuedSecret, sibling.conversationId);
+    assert.equal(untouched.status, "resumed");
+    assert.deepEqual(untouched.messages, []);
+
+    const corrected = await service.submit(owner.issuedSecret, owner.conversationId, {
+      content: { kind: "text", text: "En fait non, plutôt un simple site web" },
+      expectedProjectVersion: phone.projectVersion, idempotencyKey: "web-2",
+    });
+    assert.equal(corrected.status, "processed");
+    const afterCorrection = await service.submit(owner.issuedSecret, owner.conversationId, {
+      content: { kind: "text", text: "Mes clients habitués" },
+      expectedProjectVersion: corrected.projectVersion, idempotencyKey: "wamid-2",
+    }, whatsapp);
+    assert.equal(afterCorrection.status, "processed");
+
+    await db.channelIdentity.update({ where: { id: identity.id }, data: { status: "revoked" } });
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+      content: { kind: "text", text: "Encore moi" },
+      expectedProjectVersion: afterCorrection.projectVersion, idempotencyKey: "wamid-3",
+    }, whatsapp), { status: "not_found" });
+  } finally {
+    await db.$disconnect();
+  }
+});

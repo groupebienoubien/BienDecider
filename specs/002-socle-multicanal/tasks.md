@@ -18,14 +18,14 @@
 - [x] Appliquer une hypothèse comme suggestion, puis confirmation, correction ou rejet explicite.
 - [x] Créer une version à chaque modification substantielle du projet.
 - [x] Rendre la réponse structurée indépendante du rendu Web.
-- [ ] Ajouter un adaptateur de sortie court pour le texte et les réponses rapides.
+- [x] Ajouter un adaptateur de sortie court pour le texte et les réponses rapides.
 - [ ] Vérifier les scénarios A à E sur Web et sur le connecteur simulé.
 
 ## C. Persistance et sécurité
 
 - [x] Appliquer les droits côté serveur sur la session anonyme, la conversation et le projet.
-- [ ] Distinguer l'identité de canal, la session anonyme et le propriétaire futur du projet.
-- [ ] Tester qu'aucune identité de canal ne donne accès sans secret de session.
+- [x] Distinguer l'identité de canal, la session anonyme et le propriétaire futur du projet.
+- [x] Tester qu'aucune identité de canal ne donne accès sans secret de session.
 - [ ] Enregistrer les consentements MVP avec version de texte.
 - [ ] Programmer l'expiration après 7 jours des conversations WhatsApp non rattachées.
 - [ ] Interdire les identifiants externes et secrets dans les logs/captures.
@@ -40,13 +40,13 @@
 
 ## E. WhatsApp simulé
 
-- [ ] Créer un endpoint local protégé de simulation.
-- [ ] Supporter texte court et sélection d'une réponse rapide.
-- [ ] Simuler un message dupliqué et vérifier l'idempotence.
-- [ ] Tester l'isolation de plusieurs projets appartenant à une même session.
+- [x] Créer un endpoint local protégé de simulation.
+- [x] Supporter texte court et sélection d'une réponse rapide.
+- [x] Simuler un message dupliqué et vérifier l'idempotence.
+- [x] Tester l'isolation de plusieurs projets appartenant à une même session.
 - [ ] Tester l'ajout, le retrait et le renommage de blocs spécialisés.
-- [ ] Simuler une reprise Web après WhatsApp, puis WhatsApp après correction Web.
-- [ ] Afficher systématiquement que le canal est simulé.
+- [x] Simuler une reprise Web après WhatsApp, puis WhatsApp après correction Web.
+- [x] Afficher systématiquement que le canal est simulé.
 
 ## F. Recette
 

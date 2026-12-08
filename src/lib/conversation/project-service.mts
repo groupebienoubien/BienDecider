@@ -1,11 +1,13 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import type { CoreCommand, CoreResult } from "./contracts.ts";
+import type { CommandOrigin, CoreCommand, CoreResult } from "./contracts.ts";
 import { prepareSubmission, resumeConversation, type VerifiedSession } from "./lifecycle.mts";
 import { sendConversationTurn } from "./maquette-engine.mts";
 import { encodeDialogue, recordedResult, restoreDialogue } from "./storage.mts";
 
 type WebSubmission = Pick<CoreCommand, "content" | "idempotencyKey" | "expectedProjectVersion">;
+// The external identifier never reaches this layer in clear: only its keyed hash.
+export type SubmissionChannel = { channel: "web" } | { channel: "whatsapp"; externalIdHash: string };
 const absent = { status: "not_found" } as const;
 const expired = { status: "expired" } as const;
 
@@ -124,13 +126,26 @@ export function projectService(db: PrismaClient) {
       }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
     },
 
-    submit(secret: string, conversationId: string, input: WebSubmission): Promise<CoreResult> {
+    submit(
+      secret: string, conversationId: string, input: WebSubmission, via: SubmissionChannel = { channel: "web" },
+    ): Promise<CoreResult> {
       return db.$transaction(async (tx) => {
         const access = await accessConversation(tx, secret, conversationId, true);
         if (access.status !== "authorized") return access;
         const { row, session, now } = access;
+        let origin: CommandOrigin = { channel: "web" };
+        if (via.channel === "whatsapp") {
+          const identity = await tx.channelIdentity.upsert({
+            where: { provider_externalIdHash: { provider: "whatsapp", externalIdHash: via.externalIdHash } },
+            create: { provider: "whatsapp", externalIdHash: via.externalIdHash },
+            update: { lastSeenAt: now },
+            select: { id: true, status: true },
+          });
+          if (identity.status === "revoked") return absent;
+          origin = { channel: "whatsapp", channelIdentityId: identity.id };
+        }
         const command: CoreCommand = {
-          ...input, channel: "web", anonymousSessionId: session.id, conversationId, projectId: row.projectId,
+          ...input, ...origin, anonymousSessionId: session.id, conversationId, projectId: row.projectId,
         };
         const prepared = await prepareSubmission(
           session, targetOf(row), command, now,
@@ -173,6 +188,7 @@ export function projectService(db: PrismaClient) {
           {
             id: user.id, conversationId, projectId: row.projectId, role: "user",
             content: user.text, channel: command.channel, turnNumber, idempotencyKey: input.idempotencyKey,
+            channelIdentityId: origin.channel === "whatsapp" ? origin.channelIdentityId : null,
             requestFingerprint: prepared.fingerprint, coreResult: result, appliedVersion: result.projectVersion,
             createdAt: new Date(user.at), receivedAt: now, processedAt: now,
           },
