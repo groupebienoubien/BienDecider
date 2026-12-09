@@ -4,6 +4,7 @@ L'écart entre accès invité et conservation et la qualification de l'alerte De
 
 - [x] Remplacer l'`effect` vulnérable dans la résolution de `@prisma/config` et vérifier l'arbre installé, Prisma, l'audit et les contrôles du lot.
 - [x] Vérifier que Dependabot a fermé l'alerte après publication et analyse de la nouvelle résolution : commit `597c363`, Vercel production réussi et accès HTTP 200 ; alerte #12 `fixed` le 9 décembre 2026 à 17:50:06 UTC.
+- [x] Mettre à jour les textes provisoires : IA Claude, suppression de projet et de compte, éditeur et contact.
 
 - [ ] Faire valider le périmètre, les durées, les prestataires, les mentions et la procédure d'assistance/droits par le porteur, le DPO et Legal.
 - [ ] Confirmer l'adresse fonctionnelle, l'exploitant, le relais et la prise en charge avec un message de test.
