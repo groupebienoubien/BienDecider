@@ -28,5 +28,5 @@
 ## E. Livraison
 
 - [x] `npm run lint`, `npm test` et `npm run build` ; recette sur PostgreSQL local jetable.
-- [ ] Pousser sur `main` et vérifier le déploiement Vercel.
+- [x] Pousser sur `main` et vérifier le déploiement Vercel (`7ff4253`, accueil et `/a-propos`).
 - [x] Mettre à jour `docs/maquette-vers-production.md` (route `/a-propos`) et l'index `specs/README.md`.
