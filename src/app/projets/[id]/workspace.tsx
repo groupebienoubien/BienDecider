@@ -39,11 +39,13 @@ export function ConversationWorkspace({
   access,
   conversationId,
   correction,
+  developers,
   projectId,
 }: {
   access: ProjectAccess;
   conversationId: string;
   correction?: { fieldKey: string; blockId?: string; blockTitle?: boolean };
+  developers?: { pending: number };
   projectId: string;
 }) {
   const announce = useAnnounce();
@@ -338,6 +340,12 @@ export function ConversationWorkspace({
         <Link className="mt-3 inline-flex min-h-11 items-center font-semibold text-forest underline"
           href={`/projets/${projectId}/partager?conversation=${conversationId}`}>
           Proposer à des développeurs
+        </Link>
+      )}
+      {conversation && developers && (
+        <Link className="mt-1 inline-flex min-h-11 items-center gap-2 font-semibold text-forest underline"
+          href={`/projets/${projectId}/developpeurs`}>
+          Développeurs intéressés ({developers.pending} en attente)
         </Link>
       )}
       {conversation && maturityIndex < 2 && (

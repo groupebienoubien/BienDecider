@@ -9,6 +9,7 @@ import { projectService } from "@/lib/conversation/project-service.mts";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor, projectHref, type ProjectSummary } from "@/lib/site/visitor";
 import { publicationService } from "@/lib/publication/publication-service";
+import { matchingService } from "@/lib/matching/matching-service";
 
 export const metadata: Metadata = { title: "Mes projets · BienAIder" };
 
@@ -20,9 +21,10 @@ function NewProject({ children }: { children: string }) {
   return <Link className={primary} href="/">{children}</Link>;
 }
 
-function ProjectCard({ project, publication }: {
+function ProjectCard({ project, publication, pending }: {
   project: ProjectSummary;
   publication?: { visibility: "link" | "public"; changedSincePublication: boolean };
+  pending: number;
 }) {
   const title = project.title ?? "Projet sans titre";
   return (
@@ -38,6 +40,14 @@ function ProjectCard({ project, publication }: {
           <>Dernier échange le <time dateTime={project.lastActivityAt.toISOString()}>{dateFormat.format(project.lastActivityAt)}</time></>
         ) : "Aucun échange pour le moment"}
       </p>
+      {(publication || pending > 0) && (
+        <Link className="mt-2 inline-flex min-h-11 items-center gap-2 font-semibold text-forest underline" href={`/projets/${project.projectId}/developpeurs`}>
+          Développeurs intéressés<span className="sr-only"> pour « {title} »</span>
+          {pending > 0 && (
+            <span className="web-tag ok no-underline">{pending} en attente</span>
+          )}
+        </Link>
+      )}
       <div className="mt-4 flex flex-wrap items-start justify-between gap-3">
         <details className="group">
           <summary className="inline-flex min-h-11 cursor-pointer items-center rounded-full px-3 text-danger">
@@ -66,6 +76,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   const projects = await projectService(getPrisma()).listOwned(account.userId);
   const publications = new Map((await publicationService(getPrisma()).listOwnedPublications(account.userId))
     .map((publication) => [publication.projectId, publication]));
+  const pending = await matchingService(getPrisma()).pendingCounts(account.userId);
   const { supprime } = await searchParams;
   return (
     <>
@@ -78,7 +89,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         </div>
         {supprime && <p className="web-tag ok mt-6" role="status">Projet supprimé.</p>}
         <div className="mt-8 grid gap-4">
-          {projects.length ? projects.map((project) => <ProjectCard key={project.projectId} project={project} publication={publications.get(project.projectId)} />) : (
+          {projects.length ? projects.map((project) => <ProjectCard key={project.projectId} pending={pending.get(project.projectId) ?? 0} project={project} publication={publications.get(project.projectId)} />) : (
             <section className="rounded-lg border border-line-2 bg-surface p-6">
               <h2 className="font-serif text-xl">Aucun projet pour l’instant</h2>
               <p className="mt-2 mb-4 text-ink-2">
