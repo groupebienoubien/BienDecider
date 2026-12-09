@@ -27,6 +27,6 @@ Pas de code sans `spec.md` validée. Si le code diverge, la spec est mise à jou
 | 005 | Partage et publication | Livrée ; migration appliquée | [spec](005-partage-publication/spec.md) · [plan](005-partage-publication/plan.md) · [tâches](005-partage-publication/tasks.md) |
 | 006 | Développeurs et mise en relation | Livrée ; recette confirmée par le porteur | [spec](006-developpeurs-mise-en-relation/spec.md) · [plan](006-developpeurs-mise-en-relation/plan.md) · [tâches](006-developpeurs-mise-en-relation/tasks.md) |
 | 007 | Qualité transverse | À rédiger | voir [BACKLOG.md](BACKLOG.md) |
-| 008 | Ajustements de l'accueil (suite du cahier de rework V2) | Validée ; en cours | [spec](008-ajustements-accueil/spec.md) · [plan](008-ajustements-accueil/plan.md) · [tâches](008-ajustements-accueil/tasks.md) |
+| 008 | Ajustements de l'accueil (suite du cahier de rework V2) | Livrée ; E2E accueil verts (ordinateur et mobile) | [spec](008-ajustements-accueil/spec.md) · [plan](008-ajustements-accueil/plan.md) · [tâches](008-ajustements-accueil/tasks.md) |
 
 Mettre ce tableau à jour quand un statut change.

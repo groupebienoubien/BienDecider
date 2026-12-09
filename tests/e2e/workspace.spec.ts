@@ -166,6 +166,30 @@ test("Accueil : étapes au clavier sans défilement en mouvement réduit", async
   await expect(page).toHaveURL(/\/$/);
 });
 
+test("Accueil : une amorce garde le texte saisi et le brouillon survit au rechargement", async ({ page, context }) => {
+  await page.goto("/");
+  await expect(page).toHaveTitle("BienAIder · De votre idée à un projet clair");
+  const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
+  await idea.fill("Je ressaisis tout dans Excel");
+  await page.getByRole("button", { name: "J’ai une idée à explorer" }).click();
+  await expect(idea).toHaveValue("J’ai une idée à explorer : Je ressaisis tout dans Excel");
+  await page.getByRole("button", { name: "J’ai un problème à régler" }).click();
+  await expect(idea).toHaveValue("J’ai un problème à régler : Je ressaisis tout dans Excel");
+  await expect(idea).toBeFocused();
+
+  await page.reload();
+  await expect(idea).toHaveValue("J’ai un problème à régler : Je ressaisis tout dans Excel");
+  const other = await context.newPage();
+  await other.goto("/");
+  await expect(other.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" })).toHaveValue("");
+  await other.close();
+
+  await page.getByRole("button", { name: /Commencer/ }).click();
+  await expect(page).toHaveURL(/\/projets\/.+conversation=/);
+  await page.goto("/");
+  await expect(idea).toHaveValue("");
+});
+
 test("320 px : pas de débordement, lien d’évitement et volet clavier", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   for (const route of ["/", "/a-propos", "/connexion"]) {
