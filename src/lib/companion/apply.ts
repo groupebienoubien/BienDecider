@@ -187,6 +187,10 @@ export function responseDisplay(
   return { text: output.reply, display: { notes, card: null } };
 }
 
+export function isRecapConfirmation(text: string) {
+  return /^(?:oui(?:\s*,?\s*c['’]est (?:fid[èe]le|bon|exact))?|ok(?:ay)?|d['’]accord|je valide(?: le r[ée]capitulatif)?|c['’]est (?:fid[èe]le|bon|exact))[\s.!]*$/iu.test(text.trim());
+}
+
 export function updateMemory(
   previous: LlmDialogue["memory"], output: CompanionOutput, userText: string,
   facts: readonly ProjectFact[], changed: boolean, conflicts: ReadonlyMap<string, string>,
@@ -201,11 +205,11 @@ export function updateMemory(
   }
   if (output.intent === "ask" && next) asked[next] = (asked[next] ?? 0) + 1;
   const confirmsRecap = previous.recapOffered && !changed && !facts.some(({ status }) => status === "conflicted") &&
-    /^(?:oui(?:,? c['’]est fid[èe]le)?|je valide|c['’]est (?:fid[èe]le|exact))[\s.!]*$/iu.test(userText.trim());
+    isRecapConfirmation(userText);
   return {
     asked, unknownTries, pending: next,
     ideasOffered: previous.ideasOffered || output.intent === "ideas",
-    recapOffered: output.intent === "recap",
+    recapOffered: output.intent === "recap" || previous.recapOffered && !changed,
     summaryValidated: !changed && (previous.summaryValidated || confirmsRecap),
     awaiting: facts.flatMap<LlmDialogue["memory"]["awaiting"][number]>((fact) => {
       if (fact.status === "inferred" || fact.status === "to_confirm") return [{ factId: fact.id, kind: "confirmation" }];

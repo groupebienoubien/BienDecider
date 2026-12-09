@@ -11,5 +11,8 @@
 - [x] Banc : scénario F « Restaurant et coaching » ajouté ; A, C et F passent en trace ciblée.
 - [x] Vérifications `npm run lint`, `npm test`, `npm run build` ; push `main` ; déploiement Vercel vérifié.
 - [x] Mise en service acceptée par le porteur le 9 décembre 2026, qui confirme le rétablissement du crédit Anthropic et ne demande pas de nouvelle exécution du banc.
+- [x] Corriger la confirmation « Oui, c'est bon », conserver le récapitulatif en attente sans changement, proposer une validation explicite et permettre la reprise des anciens projets bloqués ; tests de non-régression.
+
+Vérifications du correctif de validation : lint et build isolé réussis ; 86 tests réussis, 18 intégrations ignorées faute de base PostgreSQL locale jetable. Les confirmations courantes et le bouton valident sans appel au modèle ; un ancien état perdu représente d'abord une carte et exige sa confirmation. Un ajout, une réserve ou une question ne vaut pas validation.
 
 Aucun rapport complet aux seuils n'a été produit pour 003b. L'acceptation porte sur la mise en service, pas sur une mesure des seuils.

@@ -6,7 +6,7 @@ import {
   type ConversationState, type DialogueMessage,
 } from "./maquette-engine.mts";
 import { encodeDialogue, restoreDialogue } from "./storage.mts";
-import { applyOperations, projectMaturity, responseDisplay, updateMemory } from "../companion/apply.ts";
+import { applyOperations, isRecapConfirmation, projectMaturity, responseDisplay, updateMemory } from "../companion/apply.ts";
 import { buildContext } from "../companion/context.ts";
 import {
   anthropicTransport, configuredModel, EngineUnavailableError, requestCompanion,
@@ -118,6 +118,7 @@ function quickOutput(
     ["keep", "replace"].includes(decision) && fact.status === "conflicted");
   const action = dialogue.quickActions.find(({ id }) => id === actionId);
   if (!action && !decidable) throw new InvalidQuickReplyError("The requested quick reply is not available in the current conversation.");
+  if (action?.id === "validate-recap") return { text: "Je valide le récapitulatif" };
   const question = pendingQuestion(messages);
   const resume = (reply: string) => question ? `${reply} ${question}` : reply;
   const quoted = (value: unknown) => `« ${String(value).replace(/\?/gu, "").slice(0, 80)} »`;
@@ -194,7 +195,20 @@ export async function sendEngineTurn(
     const dialogue = parsed.data;
     if (dialogue.turns >= 80) throw new EngineUnavailableError("turn_limit");
     const facts = canonicalStoredFacts(fields);
-    const { text, output: localOutput, preservesContent = false } = quickOutput(dialogue, input, facts, messages);
+    const { text, output: decisionOutput, preservesContent = false } = quickOutput(dialogue, input, facts, messages);
+    const activeBlockIds = new Set(blocks.filter((block) => block.active).map((block) => block.id));
+    const currentFacts = facts.filter((fact) =>
+      fact.field.scope === "universal" || activeBlockIds.has(fact.field.blockId));
+    const ready = projectMaturity(currentFacts, true) === "ready_to_share" &&
+      !styleViolation("", [], undefined, { offered: true, facts: currentFacts, blocks });
+    const confirmsRecap = isRecapConfirmation(text) && ready;
+    const localOutput: CompanionOutput | undefined = decisionOutput ?? (confirmsRecap ? {
+      reply: dialogue.memory.recapOffered || dialogue.memory.summaryValidated
+        ? "Votre récapitulatif est validé. Vous pouvez maintenant proposer votre projet à des développeurs depuis votre fiche."
+        : "Relisez ce récapitulatif, puis cliquez sur « Valider le récapitulatif » si tout est fidèle.",
+      intent: dialogue.memory.recapOffered || dialogue.memory.summaryValidated ? "answer" : "recap",
+      operations: [], quickReplies: [],
+    } : undefined);
     const user: DialogueMessage = { id: randomUUID(), who: "user", text, at: new Date().toISOString() };
     const context = buildContext(facts, blocks, messages, dialogue.memory, text);
     const transport = localOutput ? undefined : options.transport ?? anthropicTransport(env);
@@ -250,7 +264,11 @@ export async function sendEngineTurn(
       const activeFacts = applied.facts.filter((fact) =>
         fact.field.scope === "universal" || activeBlocks.has(fact.field.blockId));
       const memory = updateMemory(dialogue.memory, output, text, activeFacts, changed && !preservesContent, applied.conflicts);
-      const quickActions = turnActions(applied.changes, activeFacts, memory.summaryValidated)
+      const recapActions = memory.recapOffered && !memory.summaryValidated &&
+        projectMaturity(activeFacts, true) === "ready_to_share" &&
+        !styleViolation("", [], undefined, { offered: true, facts: activeFacts, blocks: applied.blocks })
+        ? [{ id: "validate-recap", label: "Valider le récapitulatif" }] : [];
+      const quickActions = recapActions.concat(turnActions(applied.changes, activeFacts, memory.summaryValidated))
         .concat(output.quickReplies.map((label, index) => ({ id: `llm-reply:${dialogue.turns + 1}:${index}`, label })))
         .slice(0, 3);
       const assistant: DialogueMessage = {

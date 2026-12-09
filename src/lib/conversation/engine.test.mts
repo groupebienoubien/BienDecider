@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { applyOperations, projectMaturity, recapRows, updateMemory } from "../companion/apply.ts";
+import { applyOperations, isRecapConfirmation, projectMaturity, recapRows, updateMemory } from "../companion/apply.ts";
 import { buildContext } from "../companion/context.ts";
 import { requestCompanion, type CompanionTransport } from "../companion/client.ts";
 import { guardOperations, styleViolation, textViolation, writtenByUser } from "../companion/guardrails.ts";
@@ -407,6 +407,66 @@ test("calculates maturity, recap validation and invalidation from canonical fact
       ...answer, operations: [{ op: "set_fact", field: { scope: "universal", key: "contraintes" }, value: "Tablette", status: "confirmed" }],
     }).transport });
   assert.equal(next.summaryValidated, false);
+});
+
+test("validates everyday recap confirmations locally and preserves the recorded validation after OK", async () => {
+  const facts = (["activite", "probleme", "utilisateurs", "objectif", "perimetre", "actuel", "contraintes", "reussite"] satisfies UniversalFieldKey[])
+    .map((key) => ({ ...fact, id: key, field: { scope: "universal" as const, key }, value: key }));
+  const recap = await send({ ...answer, intent: "recap", reply: "Le récapitulatif est-il fidèle ?" }, "Récapitulatif", facts);
+  assert.ok(recap.quickActions.some(({ id }) => id === "validate-recap"));
+  const transport: CompanionTransport = { create: () => assert.fail("confirmation must not call Anthropic") };
+  for (const content of [
+    { kind: "text", text: "Oui, c'est bon" },
+    { kind: "text", text: "Oui, c’est bon !" },
+    { kind: "text", text: "ok" },
+    { kind: "quick_reply", actionId: "validate-recap" },
+  ] as const) {
+    const confirmed = await sendEngineTurn(encodeEngineDialogue(recap.state), recap.state.conversation, stored(facts), [], content, { env, transport });
+    assert.equal(confirmed.summaryValidated, true);
+    assert.equal(confirmed.maturity, "ready_to_share");
+    assert.equal(confirmed.response.display.card, null);
+    assert.equal(confirmed.quickActions.some(({ id }) => id === "validate-recap"), false);
+    const afterOK = await sendEngineTurn(encodeEngineDialogue(confirmed.state), confirmed.state.conversation, stored(facts), [],
+      { kind: "text", text: "ok" }, { env, transport });
+    assert.equal(afterOK.summaryValidated, true);
+    assert.equal(afterOK.maturity, "ready_to_share");
+  }
+});
+
+test("keeps a recap pending through acknowledgements and represents a lost legacy recap before validating", async () => {
+  const facts = (["activite", "probleme", "utilisateurs", "objectif", "perimetre", "actuel", "contraintes", "reussite"] satisfies UniversalFieldKey[])
+    .map((key) => ({ ...fact, id: key, field: { scope: "universal" as const, key }, value: key }));
+  const { memory } = llmDialogueSchema.parse(initial());
+  const output = { ...answer, intent: "answer" as const, reply: "Avec plaisir." };
+  const pending = updateMemory({ ...memory, recapOffered: true }, output, "merci", facts, false, new Map());
+  assert.equal(pending.recapOffered, true);
+  assert.equal(pending.summaryValidated, false);
+  assert.equal(updateMemory(pending, output, "OK", facts, false, new Map()).summaryValidated, true);
+  const changed = updateMemory(pending, output, "Une contrainte", facts, true, new Map());
+  assert.equal(changed.recapOffered, false);
+  assert.equal(changed.summaryValidated, false);
+
+  const transport: CompanionTransport = { create: () => assert.fail("recovery must not call Anthropic") };
+  const recovered = await sendEngineTurn(initial(), [], stored(facts), [],
+    { kind: "text", text: "Oui, c'est bon" }, { env, transport });
+  assert.equal(recovered.response.display.card?.type, "recap");
+  assert.equal(recovered.summaryValidated, false);
+  assert.equal(recovered.maturity, "need_clarified");
+  const validated = await sendEngineTurn(encodeEngineDialogue(recovered.state), recovered.state.conversation, stored(facts), [],
+    { kind: "quick_reply", actionId: "validate-recap" }, { env, transport });
+  assert.equal(validated.summaryValidated, true);
+  assert.equal(validated.maturity, "ready_to_share");
+});
+
+test("does not mistake qualifications, questions or thanks for recap validation", () => {
+  for (const text of ["Oui, mais sans paiement", "Oui, c'est bon mais ajoutez un budget", "ok pour ajouter une contrainte",
+    "Oui ?", "C'est bon ?", "Je valide le récapitulatif, mais il manque un point", "merci", "non"]) {
+    assert.equal(isRecapConfirmation(text), false, text);
+  }
+  const { memory } = llmDialogueSchema.parse(initial());
+  const output = { ...answer, intent: "answer" as const, reply: "Avec plaisir." };
+  assert.equal(updateMemory({ ...memory, recapOffered: true }, output, "Oui, c'est bon",
+    [{ ...fact, status: "conflicted" }], false, new Map()).summaryValidated, false);
 });
 
 test("builds three ideas as a Core card with an autonomous channel-independent reply", async () => {
