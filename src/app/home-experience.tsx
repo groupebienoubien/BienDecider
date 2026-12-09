@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAnnounce } from "@/components/site/live-region";
+import { companionUnavailableMessage, companionWritingLabel } from "@/lib/conversation/web-presentation.mts";
 
 const starters = [
   "J’ai un problème à régler",
@@ -12,13 +13,18 @@ const starters = [
   "J’ai déjà un projet précis",
 ];
 
+type FirstProject = { projectId: string; conversationId: string; projectVersion: number };
+const projectLink = ({ projectId, conversationId }: FirstProject) => `/projets/${projectId}?conversation=${conversationId}`;
+
 export function HomeExperience({ resume }: { resume?: ReactNode }) {
   const announce = useAnnounce();
   const router = useRouter();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
-  const [workspace, setWorkspace] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [project, setProject] = useState<FirstProject | null>(null);
+  const [phase, setPhase] = useState<"creating" | "sending" | null>(null);
+  const attempt = useRef<{ text: string; key: string } | null>(null);
+  const loading = phase !== null;
   const ideaInput = useRef<HTMLTextAreaElement>(null);
 
   function fillStarter(starter: string) {
@@ -33,32 +39,55 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
     const firstMessage = text.trim();
     if (!firstMessage || loading) return;
 
-    setLoading(true);
-    announce("Préparation de votre projet…");
     setError("");
-    setWorkspace("");
     try {
-      const created = await fetch("/api/conversations", { method: "POST" });
-      if (!created.ok) throw new Error("Impossible de démarrer votre projet pour le moment.");
-      const project = await created.json() as { projectId: string; conversationId: string; projectVersion: number };
-      const destination = `/projets/${project.projectId}?conversation=${project.conversationId}`;
-      setWorkspace(destination);
+      let current = project;
+      if (!current) {
+        setPhase("creating");
+        announce("Préparation de votre projet…");
+        const created = await fetch("/api/conversations", { method: "POST" });
+        if (!created.ok) {
+          setError(created.status === 503
+            ? companionUnavailableMessage()
+            : "Impossible de démarrer votre projet pour le moment.");
+          return;
+        }
+        current = await created.json() as FirstProject;
+        setProject(current);
+      }
 
-      const sent = await fetch(`/api/conversations/${project.conversationId}/messages`, {
+      setPhase("sending");
+      announce(companionWritingLabel);
+      const submission = attempt.current?.text === firstMessage
+        ? attempt.current
+        : { text: firstMessage, key: crypto.randomUUID() };
+      attempt.current = submission;
+      const sent = await fetch(`/api/conversations/${current.conversationId}/messages`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          idempotencyKey: crypto.randomUUID(),
-          expectedProjectVersion: project.projectVersion,
+          idempotencyKey: submission.key,
+          expectedProjectVersion: current.projectVersion,
           content: { kind: "text", text: firstMessage },
         }),
       });
-      if (!sent.ok) throw new Error("Votre projet est créé, mais le premier message n’a pas pu être envoyé.");
-      router.push(destination);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.");
+      if (!sent.ok) {
+        if (sent.status === 404 || sent.status === 410) {
+          setProject(null);
+          attempt.current = null;
+          setError("Ce projet n’est plus accessible. Votre message est conservé ; vous pouvez démarrer un nouveau projet.");
+          return;
+        }
+        setError(sent.status === 503
+          ? companionUnavailableMessage()
+          : "Votre projet est créé, mais le premier message n’a pas pu être envoyé. Vous pouvez réessayer.");
+        return;
+      }
+      router.push(projectLink(current));
+    } catch {
+      setError("Une erreur est survenue pendant l’envoi. Votre message est conservé ; vérifiez votre connexion puis réessayez.");
     } finally {
-      setLoading(false);
+      setPhase(null);
       announce("");
     }
   }
@@ -89,6 +118,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
               maxLength={4000}
               onChange={(event) => setText(event.target.value)}
               placeholder="Par exemple : je passe mes soirées à préparer mes devis…"
+              readOnly={loading}
               ref={ideaInput}
               required
               value={text}
@@ -100,7 +130,8 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
                 disabled={loading || !text.trim()}
                 type="submit"
               >
-                {loading ? "Préparation…" : "Commencer →"}
+                {phase === "sending" ? companionWritingLabel
+                  : phase === "creating" ? "Préparation…" : project ? "Renvoyer le message" : "Commencer →"}
               </button>
             </div>
           </form>
@@ -111,6 +142,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
               {starters.map((starter) => (
                 <button
                   className="min-h-11 rounded-full border border-line-2 bg-surface px-4 py-2 text-sm text-ink-2 hover:border-forest hover:text-forest"
+                  disabled={loading}
                   key={starter}
                   onClick={() => fillStarter(starter)}
                   type="button"
@@ -123,7 +155,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
 
           {error && (
             <p className="mt-4 rounded-xl border border-danger/30 bg-danger-100 p-4 text-sm text-danger" role="alert">
-              {error} {workspace && <Link className="inline-flex min-h-11 items-center font-semibold underline" href={workspace}>Ouvrir mon projet</Link>}
+              {error} {project && <Link className="inline-flex min-h-11 items-center font-semibold underline" href={projectLink(project)}>Ouvrir mon projet</Link>}
             </p>
           )}
 

@@ -72,11 +72,14 @@ export function guardOperations(
     } else if (op.op === "retire_fact" || op.op === "flag_conflict") {
       const previous = factById.get(op.factId);
       if (!previous) { logIgnored(); continue; }
-      if (op.op === "flag_conflict" && (previous.status !== "confirmed" || (op.field &&
-        !(previous.field.scope === "universal" && op.field.scope === "universal" &&
+      if (op.op === "flag_conflict") {
+        const differentField = op.field && fieldIdentity(operationField(op.field)) !== fieldIdentity(previous.field);
+        const crossesExclusion = previous.field.scope === "universal" && op.field?.scope === "universal" &&
           (previous.field.key === "exclusions" && op.field.key === "perimetre" ||
-            previous.field.key === "perimetre" && op.field.key === "exclusions"))))) {
-        logIgnored(); continue;
+            previous.field.key === "perimetre" && op.field.key === "exclusions");
+        if (previous.status !== "confirmed" || (differentField && !crossesExclusion)) {
+          logIgnored(); continue;
+        }
       }
       if (op.op === "retire_fact" && previous.status === "confirmed" && !explicit) {
         logIgnored(); continue;
@@ -94,6 +97,7 @@ export function guardOperations(
         logIgnored(); continue;
       }
       if (op.op === "set_fact") {
+        const { complementsFactId } = op;
         const evidence = ` ${normalizedEvidence(userText)} `;
         const value = normalizedEvidence(op.value);
         if (op.status === "confirmed" && (!value || !evidence.includes(` ${value} `))) {
@@ -108,8 +112,11 @@ export function guardOperations(
         }
         const confirmed = previous.find((fact) => fact.status === "confirmed");
         const replacesFact = explicit && previous.some(({ id }) => retireIds.has(id));
-        const addsToField = additive && op.field.scope === "universal" && op.field.key !== "activite" &&
+        const complements = op.status === "confirmed" && previous.some((fact) =>
+          fact.id === complementsFactId && fact.status === "confirmed");
+        const addsToField = (additive || complements) && op.field.scope === "universal" && op.field.key !== "activite" &&
           !previous.some(({ id }) => retireIds.has(id));
+        if (complementsFactId !== undefined && (!complements || !addsToField)) logIgnored();
         if (confirmed && !replacesFact && !addsToField) op = { op: "flag_conflict", factId: confirmed.id, value: op.value };
       }
     }

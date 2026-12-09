@@ -19,6 +19,7 @@ export const operationSchema = z.discriminatedUnion("op", [
   z.object({
     op: z.literal("set_fact"), field, value,
     status: z.enum(["confirmed", "inferred", "to_confirm"]),
+    complementsFactId: z.string().optional(),
   }).strict(),
   z.object({ op: z.literal("retire_fact"), factId: z.string() }).strict(),
   z.object({ op: z.literal("flag_conflict"), factId: z.string(), value, field: field.optional() }).strict(),

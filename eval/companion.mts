@@ -111,6 +111,7 @@ export async function evaluate(cases: readonly Scenario[], env: CompanionEnviron
       stored = JSON.stringify({
         dialogue: encodeEngineDialogue(reply.state), blocks: current.blocks, history: current.messages,
         fields: current.facts.map(({ id, field, value, status, source }): SerializedField => {
+          if (source.kind === "sheet") throw new Error("Le banc ne simule que des tours de conversation.");
           const createdAt = datesByMessage.get(source.messageId);
           if (!createdAt) throw new Error("La source d’un fait ne correspond à aucun message de la conversation.");
           return {

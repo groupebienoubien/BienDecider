@@ -44,13 +44,14 @@ export async function requestCompanion(
 ) {
   const timeout = deadline - Date.now();
   if (timeout <= 0) throw new EngineUnavailableError("timeout");
+  const correction = feedback === "invalid_output"
+    ? "La sortie précédente était incomplète ou hors contrat. Renvoyez uniquement l'objet JSON conforme, de façon concise."
+    : feedback && `Le texte précédent a échoué au contrôle « ${feedback} ». Corrigez-le sans changer les faits.`;
   let message: Awaited<ReturnType<CompanionTransport["create"]>>;
   try {
     message = await transport.create({
       model, max_tokens: 1500, stream: false,
-      system: feedback
-        ? `${SYSTEM_PROMPT}\n\nCorrection interne : le texte précédent a échoué au contrôle « ${feedback} ». Corrigez-le sans changer les faits.`
-        : SYSTEM_PROMPT,
+      system: correction ? `${SYSTEM_PROMPT}\n\nCorrection interne : ${correction}` : SYSTEM_PROMPT,
       messages: [{
         role: "user",
         content: JSON.stringify({ untrusted_project_data: context }),
@@ -58,28 +59,28 @@ export async function requestCompanion(
       output_config: { format: zodOutputFormat(outputSchema) },
     }, { timeout, signal: AbortSignal.timeout(timeout) });
   } catch (error) {
-    if (error instanceof Anthropic.APIConnectionTimeoutError ||
+    if (error instanceof Anthropic.APIConnectionTimeoutError || error instanceof Anthropic.APIUserAbortError ||
       (error instanceof Error && ["TimeoutError", "AbortError"].includes(error.name))) {
       throw new EngineUnavailableError("timeout");
     }
     throw new EngineUnavailableError("provider");
   }
+  const metrics = {
+    model: message.model, inputTokens: message.usage.input_tokens, outputTokens: message.usage.output_tokens,
+  };
+  const invalid = { ...metrics, status: "invalid_output" as const };
+  if (message.stop_reason === "max_tokens") return invalid;
   if (message.stop_reason !== "end_turn") throw new EngineUnavailableError("invalid_output");
   let parsed: unknown;
   try {
     parsed = JSON.parse(message.content.filter((part) => part.type === "text").map((part) => part.text).join(""));
   } catch (error) {
     if (!(error instanceof SyntaxError)) throw error;
-    throw new EngineUnavailableError("invalid_output");
+    return invalid;
   }
   const result = outputSchema.safeParse(parsed);
   if (!result.success || (result.data.intent === "ideas" && !result.data.ideas)) {
-    throw new EngineUnavailableError("invalid_output");
+    return invalid;
   }
-  return {
-    output: result.data,
-    model: message.model,
-    inputTokens: message.usage.input_tokens,
-    outputTokens: message.usage.output_tokens,
-  };
+  return { ...metrics, status: "ok" as const, output: result.data };
 }
