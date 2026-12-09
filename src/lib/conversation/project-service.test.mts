@@ -213,6 +213,18 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
     ]);
     assert.ok(consentRows.every(({ anonymousSessionId, channelIdentityId }) =>
       anonymousSessionId === ownerSession.anonymousSessionId && channelIdentityId === null));
+    const messages = await db.conversationMessage.findMany({
+      where: { conversationId: owner.conversationId },
+      orderBy: [{ turnNumber: "asc" }, { role: "asc" }],
+      select: { role: true, turnNumber: true, channel: true, sentAt: true },
+    });
+    assert.equal(messages.length, 8, "Only the four accepted user turns and their direct replies are stored.");
+    for (const [index, channel] of ["web", "whatsapp", "web", "whatsapp"].entries()) {
+      assert.deepEqual(messages.slice(index * 2, index * 2 + 2), [
+        { role: "user", turnNumber: index + 1, channel, sentAt: null },
+        { role: "assistant", turnNumber: index + 1, channel, sentAt: null },
+      ]);
+    }
   } finally {
     await db.$disconnect();
   }

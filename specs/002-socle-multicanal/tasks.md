@@ -50,13 +50,13 @@
 
 ## F. Recette
 
-- [ ] Même état métier sur les deux canaux pour les scénarios A à E.
-- [ ] Aucun accès aux projets après simple envoi depuis un numéro non rattaché.
-- [ ] Aucun message proactif au MVP.
-- [ ] Aucun doublon sur retransmission.
-- [ ] Conflit de version récupérable depuis les deux canaux.
+- [x] Même état métier sur les deux canaux pour les scénarios A à E.
+- [x] Aucun accès aux projets après simple envoi depuis un numéro non rattaché.
+- [x] Aucun message proactif au MVP.
+- [x] Aucun doublon sur retransmission.
+- [x] Conflit de version récupérable depuis les deux canaux.
 - [ ] Expiration de la conversation non rattachée à 7 jours.
-- [ ] `npm run lint` puis `npm run build`.
+- [x] `npm run lint` puis `npm run build`.
 - Suivi hors 002 (US-061) : revue DPO/Legal de conservation, rattachement, consentements et visibilité du numéro, bloquante avant tout usage réel.
 
 ## G. Travaux explicitement délégués à 004

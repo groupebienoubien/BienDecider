@@ -5,6 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { recordedResult } from "./storage.mts";
 
 type Channel = "web" | "whatsapp";
 type Turn = { kind: "text"; text: string } | { kind: "quick_reply"; actionId: string };
@@ -14,7 +15,10 @@ const uuid = z.uuid();
 const created = z.object({ conversationId: uuid, projectId: uuid, projectVersion: z.int() });
 const action = z.object({ id: z.string(), label: z.string() });
 const processed = z.looseObject({ status: z.literal("processed"), projectVersion: z.int() });
-const webReply = processed.extend({ quickActions: z.array(action) });
+const webReply = processed.extend({
+  quickActions: z.array(action),
+  response: recordedResult.shape.response,
+});
 const simulatedReply = processed.extend({
   channel: z.literal("whatsapp"),
   simulated: z.literal(true),
@@ -43,7 +47,12 @@ const resumed = z.object({
     status: z.enum(["confirmed", "inferred", "to_confirm", "unknown", "conflicted"]),
     source: z.object({ kind: z.enum(["user", "ai"]), messageId: uuid }),
   })),
-  messages: z.array(z.object({ id: uuid, role: z.enum(["user", "assistant"]), content: z.string() })),
+  messages: z.array(z.object({
+    id: uuid,
+    role: z.enum(["user", "assistant"]),
+    content: z.string(),
+    display: recordedResult.shape.response.shape.display,
+  })),
   quickActions: z.array(action),
 });
 
@@ -109,6 +118,12 @@ async function openProject(origin: string, channel: Channel) {
       return { raw: result, actions: result.reply.quickReplies };
     }
     const result = webReply.parse(body);
+    const snapshot = await request(conversation, { headers });
+    assert.equal(snapshot.status, 200);
+    const message = resumed.parse(await snapshot.json()).messages
+      .find(({ id }) => id === result.response.messageId);
+    assert.ok(message, "The submitted assistant reply must be available on resume.");
+    assert.deepEqual(message.display, result.response.display);
     return { raw: result, actions: result.quickActions };
   };
 
@@ -162,6 +177,9 @@ async function openProject(origin: string, channel: Channel) {
     whatsappConsentGranted = true;
   }
   return {
+    conversationId,
+    conversation,
+    headers,
     async send(input: string | Turn, via: Channel = channel) {
       if (via === "whatsapp" && !whatsappConsentGranted) {
         const probe = await request(`${origin}/api/simulators/whatsapp/messages`, {
@@ -206,7 +224,7 @@ async function openProject(origin: string, channel: Channel) {
           assert.ok(turn >= 0, "The source must be a message of this conversation.");
           return { ...fact, source: { kind: source.kind, turn } };
         }).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b))),
-        messages: snapshot.messages.map(({ role, content }) => ({ role, content })),
+        messages: snapshot.messages.map(({ role, content, display }) => ({ role, content, display })),
         quickActions: snapshot.quickActions.map(({ label }) => label),
       };
     },
@@ -236,6 +254,8 @@ const scenarios = {
       "Avant la saison de printemps.", "Zéro double réservation et moitié moins d’appels.");
     const recap = await guest.read();
     assert.equal(recap.maturity, "need_clarified");
+    assert.equal(recap.messages.at(-1)?.display?.card?.type, "recap");
+    assert.ok(recap.messages.some(({ display }) => display?.notes.length));
     assert.match(values(recap, "exclusions"), /paiement/i);
     assert.doesNotMatch(values(recap, "perimetre"), /paiement/i);
     await guest.send("Oui, c’est fidèle");
@@ -262,6 +282,7 @@ const scenarios = {
       "Toute l’équipe", "Répondre à chaque client dans la journée", "Je ne sais pas");
     const offered = await guest.read();
     assert.match(offered.messages.at(-1)?.content ?? "", /boîte de réception partagée/i);
+    assert.equal(offered.messages.at(-1)?.display?.card?.type, "ideas");
     await guest.send("Aucune ne me convient");
     const declined = await guest.read();
     assert.equal(values(declined, "perimetre"), "");
@@ -307,6 +328,69 @@ test("Web and simulated WhatsApp preserve the same project through recipes A to 
         const web = await run(await openProject(origin, "web"), "web");
         const whatsapp = await run(await openProject(origin, "whatsapp"), "whatsapp");
         assert.deepEqual(whatsapp, web);
+      });
+    }
+    await t.test("a fictitious number alone or another consenting session cannot access a project", async () => {
+      const owner = await openProject(origin, "whatsapp");
+      const stranger = await openProject(origin, "whatsapp");
+      const text = "Je veux une application de réservation pour mon club de padel.";
+      await owner.send(text);
+      const saved = await owner.read();
+      for (const cookie of [undefined, stranger.headers.cookie]) {
+        const headers = {
+          origin, "content-type": "application/json",
+          ...(cookie ? { cookie } : {}),
+        };
+        const read = await request(owner.conversation, { headers });
+        assert.equal(read.status, 404);
+        const consent = await request(`${origin}/api/simulators/whatsapp/consent`, {
+          method: "POST", headers,
+          body: JSON.stringify({
+            conversationId: owner.conversationId, from: "+12025550100",
+            textVersion: "whatsapp-session-v1", decision: "granted",
+          }),
+        });
+        assert.equal(consent.status, 404);
+        const replay = await request(`${origin}/api/simulators/whatsapp/messages`, {
+          method: "POST", headers,
+          body: JSON.stringify({
+            conversationId: owner.conversationId, from: "+12025550100",
+            content: { kind: "text", text }, expectedProjectVersion: 0, idempotencyKey: "turn-1",
+          }),
+        });
+        assert.equal(replay.status, 404, "Ownership must be checked before replaying a recorded turn.");
+      }
+      assert.deepEqual(await owner.read(), saved);
+    });
+    for (const channel of ["web", "whatsapp"] as const) {
+      await t.test(`${channel} recovers from a version conflict without persisting the rejected turn`, async () => {
+        const guest = await openProject(origin, channel);
+        const otherChannel = channel === "web" ? "whatsapp" : "web";
+        await guest.send("Je veux une application mobile pour commander en ligne.", otherChannel);
+        const saved = await guest.read(otherChannel);
+        assert.ok(saved.projectVersion > 0);
+        const content = { kind: "text", text: "En fait non, plutôt un simple site web" };
+        const stale = { content, expectedProjectVersion: 0, idempotencyKey: "stale-version" };
+        const conflict = await request(channel === "web"
+          ? `${guest.conversation}/messages` : `${origin}/api/simulators/whatsapp/messages`, {
+          method: "POST", headers: guest.headers,
+          body: JSON.stringify(channel === "web" ? stale : {
+            ...stale, conversationId: guest.conversationId, from: "+12025550100",
+          }),
+        });
+        assert.equal(conflict.status, 409);
+        const body = await conflict.json();
+        assert.equal(body.status, "version_conflict");
+        assert.equal(body.currentProjectVersion, saved.projectVersion);
+        const reloaded = await guest.read(otherChannel);
+        assert.deepEqual(reloaded, saved);
+        const recovered = await guest.send(content.text);
+        const corrected = await guest.read();
+        assert.ok(corrected.projectVersion > reloaded.projectVersion);
+        assert.equal(corrected.messages.length, reloaded.messages.length + 2);
+        assert.match(values(corrected, "perimetre"), /simple site web/i);
+        assert.deepEqual((await recovered.replay()).raw, recovered.raw);
+        assert.deepEqual(await guest.read(), corrected);
       });
     }
   } finally {
