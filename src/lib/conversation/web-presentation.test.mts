@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ProjectFact } from "./contracts.ts";
 import maquetteRuntime from "./maquette-runtime.cjs";
-import { activeIdeasMessageId, channelMetadata, displayValue, groupFacts, universalLabels } from "./web-presentation.mts";
+import { activeIdeasMessageId, channelMetadata, displayValue, groupFacts, recapText, universalLabels } from "./web-presentation.mts";
 
 test("sheet rubric labels match the maquette owner labels used by notes and recap cards", () => {
   for (const [key, label] of Object.entries(universalLabels)) {
@@ -89,4 +89,12 @@ test("the Web sheet puts titled active blocks after universal rubrics and hides 
   ]);
   assert.deepEqual(groups.map(({ label }) => label), ["Votre activité", "Fabrique", "Prochain atelier"]);
   assert.deepEqual(groups.flatMap(({ facts }) => facts.map(({ id }) => id)), ["activity", "special"]);
+});
+
+test("the copied recap keeps labels, values and sections readable as plain text", () => {
+  assert.equal(recapText([
+    { label: "Votre activité", values: ["Restaurant"] },
+    { section: "Coaching", label: "Public visé", values: ["Restaurateurs", "Indépendants"] },
+    { section: "Coaching", label: "Réussite", values: ["Plus de demandes"] },
+  ]), "Votre activité : Restaurant\n\nCoaching\nPublic visé : Restaurateurs · Indépendants\nRéussite : Plus de demandes");
 });

@@ -65,6 +65,18 @@ export function groupFacts(
   return [...groups.values()];
 }
 
+// Plain-text recap for the clipboard: one line per rubric, a heading per specialized section.
+export function recapText(rows: readonly { section?: string; label: string; values: readonly string[] }[]): string {
+  const lines: string[] = [];
+  let section: string | undefined;
+  for (const row of rows) {
+    if (row.section && row.section !== section) lines.push("", row.section);
+    section = row.section;
+    lines.push(`${row.label} : ${row.values.join(" · ")}`);
+  }
+  return lines.join("\n").trim();
+}
+
 // As in the maquette, only the latest reply's ideas can still be chosen.
 export function activeIdeasMessageId(
   messages: readonly { id: string; role: string; display?: ResponseDisplay }[],

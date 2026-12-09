@@ -6,7 +6,7 @@ import { useAnnounce } from "@/components/site/live-region";
 import type { CoreResult, ProjectBlock, ProjectFact, ProjectFieldRef, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
 import {
   activeIdeasMessageId, channelMetadata, companionUnavailableMessage, companionWritingLabel,
-  displayValue, factStatusLabels, groupFacts, universalLabels, type ProjectAccess,
+  displayValue, factStatusLabels, groupFacts, recapText, universalLabels, type ProjectAccess,
 } from "@/lib/conversation/web-presentation.mts";
 import { BrandMark } from "../../web-brand";
 
@@ -56,6 +56,9 @@ export function ConversationWorkspace({
   const [editError, setEditError] = useState("");
   const stream = useRef<HTMLDivElement>(null);
   const sheetDialog = useRef<HTMLDialogElement>(null);
+  const scrolled = useRef(false);
+  const [animateFrom, setAnimateFrom] = useState<number | null>(null);
+  const [copied, setCopied] = useState(false);
 
   const readConversation = useCallback(async (): Promise<Conversation> => {
     const response = await fetch(`/api/conversations/${conversationId}`, { cache: "no-store" });
@@ -75,6 +78,7 @@ export function ConversationWorkspace({
       .then((result) => {
         if (active) {
           setConversation(result);
+          setAnimateFrom(result.messages.length);
           const key = `bienaider-welcome:${conversationId}`;
           if (result.messages.length && !sessionStorage.getItem(key)) {
             void fetch(`/api/conversations/${conversationId}/resume`, { method: "POST" })
@@ -105,14 +109,37 @@ export function ConversationWorkspace({
 
   useEffect(() => {
     const element = stream.current;
-    element?.scrollTo({ top: element.scrollHeight });
-  }, [conversation?.messages.length, sending]);
+    if (!element) return;
+    // The first positioning is instant; later turns glide unless reduced motion is requested.
+    const smooth = scrolled.current && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    element.scrollTo({ top: element.scrollHeight, behavior: smooth ? "smooth" : "instant" });
+    if (conversation) scrolled.current = true;
+  }, [conversation, conversation?.messages.length, sending]);
 
-  async function submit(content: { kind: "text"; text: string } | { kind: "quick_reply"; actionId: string }) {
+  async function submit(
+    content: { kind: "text"; text: string } | { kind: "quick_reply"; actionId: string }, label?: string,
+  ) {
     if (!conversation || sending) return;
+    const before = conversation;
+    const shown = content.kind === "text" ? content.text
+      : label ?? conversation.quickActions.find(({ id }) => id === content.actionId)?.label ?? "";
+    const rollback = () => {
+      setConversation((current) => current && {
+        ...current, messages: before.messages, quickActions: before.quickActions,
+      });
+      if (content.kind === "text") setDraft((previous) => previous || content.text);
+    };
     setSending(true);
     announce(companionWritingLabel);
     setError("");
+    setCopied(false);
+    if (content.kind === "text") setDraft("");
+    setConversation({
+      ...conversation, quickActions: [],
+      messages: [...conversation.messages, {
+        id: `pending-${crypto.randomUUID()}`, role: "user", content: shown, createdAt: new Date().toISOString(),
+      }],
+    });
     let reply = "";
     try {
       const response = await fetch(`/api/conversations/${conversationId}/messages`, {
@@ -126,16 +153,18 @@ export function ConversationWorkspace({
       });
       const result = await response.json() as CoreResult;
       if (result.status === "engine_unavailable") {
+        rollback();
         setError(companionUnavailableMessage(result.reason));
-        if (content.kind === "text") setDraft((previous) => previous || content.text);
         return;
       }
       if (result.status === "version_conflict") {
         setConversation(await readConversation());
+        if (content.kind === "text") setDraft((previous) => previous || content.text);
         setError("Votre projet a changé dans un autre onglet. La fiche a été actualisée ; votre saisie est conservée.");
         return;
       }
       if (!response.ok || result.status !== "processed") {
+        rollback();
         setError(result.status === "expired"
           ? "Cette conversation a expiré."
           : "Votre message n’a pas pu être envoyé. Vous pouvez réessayer.");
@@ -143,12 +172,22 @@ export function ConversationWorkspace({
       }
       setConversation(await readConversation());
       reply = `BienAIder : ${result.response.text}`;
-      setDraft("");
     } catch {
+      rollback();
       setError("Une erreur est survenue pendant l’envoi. Vérifiez votre connexion puis réessayez.");
     } finally {
       setSending(false);
       announce(reply);
+    }
+  }
+
+  async function copyRecap(rows: RecapRows) {
+    try {
+      await navigator.clipboard.writeText(recapText(rows));
+      setCopied(true);
+      announce("Récapitulatif copié.");
+    } catch {
+      setError("La copie a échoué. Sélectionnez le récapitulatif pour le copier manuellement.");
     }
   }
 
@@ -215,6 +254,11 @@ export function ConversationWorkspace({
   const maturityIndex = maturityLevels.findIndex(([value]) => value === conversation?.maturity);
   const lastMessage = conversation?.messages.at(-1);
   const activeIdeasId = conversation ? activeIdeasMessageId(conversation.messages) : null;
+  const lastRecapId = conversation?.messages.findLast((message) => message.display?.card?.type === "recap")?.id;
+  const decide = (actionId: string, label: string) => {
+    sheetDialog.current?.close();
+    void submit({ kind: "quick_reply", actionId }, label);
+  };
   const lastExchangeDate = lastMessage && new Date(lastMessage.createdAt);
   const factGroups = conversation ? groupFacts(conversation.facts, conversation.blocks) : [];
   const missingFields = (Object.keys(universalLabels) as (keyof typeof universalLabels)[]).filter((key) =>
@@ -318,6 +362,18 @@ export function ConversationWorkspace({
                       {fact.field.scope === "specialized" && (
                         <button aria-label={`Modifier ${fact.field.key}`} className="min-h-11 text-xs text-forest underline" disabled={sending} onClick={() => editField(fact.field, fact.field.key)} type="button">Modifier</button>
                       )}
+                      {conversation?.engine === "llm" && (fact.status === "inferred" || fact.status === "to_confirm") && (
+                        <span className="flex gap-3">
+                          <button aria-label={`Confirmer : ${displayValue(fact.value)}`} className="min-h-11 text-xs font-semibold text-forest underline" disabled={sending} onClick={() => decide(`confirm:${fact.id}`, `Je confirme : ${displayValue(fact.value)}`)} type="button">Confirmer</button>
+                          <button aria-label={`Retirer : ${displayValue(fact.value)}`} className="min-h-11 text-xs text-ink-2 underline" disabled={sending} onClick={() => decide(`reject:${fact.id}`, `Je rejette : ${displayValue(fact.value)}`)} type="button">Retirer</button>
+                        </span>
+                      )}
+                      {conversation?.engine === "llm" && fact.status === "conflicted" && (
+                        <span className="flex gap-3">
+                          <button aria-label={`Retenir : ${displayValue(fact.value)}`} className="min-h-11 text-xs font-semibold text-forest underline" disabled={sending} onClick={() => decide(`replace:${fact.id}`, `Je remplace par : ${displayValue(fact.value)}`)} type="button">Retenir</button>
+                          <button aria-label={`Garder la précédente au lieu de : ${displayValue(fact.value)}`} className="min-h-11 text-xs text-ink-2 underline" disabled={sending} onClick={() => decide(`keep:${fact.id}`, "Je garde l’information précédente")} type="button">Garder la précédente</button>
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -378,9 +434,9 @@ export function ConversationWorkspace({
                 Bonjour, racontez-moi ce que vous aimeriez améliorer ou construire. Quelques mots suffisent pour commencer.
               </p>
             )}
-            {conversation?.messages.map((message) => (
+            {conversation?.messages.map((message, index) => (
               <article
-                className={`web-message ${message.role}`}
+                className={`web-message ${message.role}${animateFrom !== null && index >= animateFrom ? " enter" : ""}`}
                 id={`message-${message.id}`}
                 tabIndex={-1}
                 key={message.id}
@@ -394,8 +450,9 @@ export function ConversationWorkspace({
                         <li key={index}>
                           <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" /></svg>
                           <b>{note.label}</b>
+                          <span className="web-note-sep"> · </span>
                           <span>{note.value}</span>
-                          {note.status !== "confirmed" && <em>{factStatusLabels[note.status].toLocaleLowerCase("fr-FR")}</em>}
+                          {note.status !== "confirmed" && <> <em>({factStatusLabels[note.status].toLocaleLowerCase("fr-FR")})</em></>}
                         </li>
                       ))}
                     </ul>
@@ -403,9 +460,11 @@ export function ConversationWorkspace({
                   {message.display?.card ? (
                     <RichCard
                       card={message.display.card}
+                      copied={copied}
                       onChoose={message.id === activeIdeasId && !sending
                         ? (n) => void submit({ kind: "text", text: `La piste ${n}` })
                         : undefined}
+                      onCopy={message.id === lastRecapId && conversation.summaryValidated ? copyRecap : undefined}
                     />
                   ) : (
                     <div className="web-bubble">{message.content}</div>
@@ -414,7 +473,12 @@ export function ConversationWorkspace({
               </article>
             ))}
             {welcome && <p className="my-4 rounded-lg bg-paper p-4 text-sm text-ink-2" role="status">{welcome}</p>}
-            {sending && <p className="text-sm text-ink-2">{companionWritingLabel}</p>}
+            {sending && (
+              <div className="web-message assistant enter web-typing">
+                <span aria-hidden="true" className="web-avatar"><BrandMark /></span>
+                <p className="web-bubble"><span className="sr-only">{companionWritingLabel}</span><i aria-hidden="true" /><i aria-hidden="true" /><i aria-hidden="true" /></p>
+              </div>
+            )}
             </div>
           </div>
 
@@ -499,7 +563,21 @@ export function ConversationWorkspace({
   );
 }
 
-function RichCard({ card, onChoose }: { card: ResponseCard; onChoose?: (n: number) => void }) {
+type RecapRows = Extract<ResponseCard, { type: "recap" }>["rows"];
+
+function recapSections(rows: RecapRows) {
+  const sections: { section?: string; rows: RecapRows[number][] }[] = [];
+  for (const row of rows) {
+    const last = sections.at(-1);
+    if (last && last.section === row.section) last.rows.push(row);
+    else sections.push({ section: row.section, rows: [row] });
+  }
+  return sections;
+}
+
+function RichCard({ card, copied, onChoose, onCopy }: {
+  card: ResponseCard; copied?: boolean; onChoose?: (n: number) => void; onCopy?: (rows: RecapRows) => void;
+}) {
   return (
     <div className="web-bubble rich">
       {card.lead && <p>{card.lead}</p>}
@@ -528,16 +606,32 @@ function RichCard({ card, onChoose }: { card: ResponseCard; onChoose?: (n: numbe
           ))}
         </ol>
       ) : (
-        <dl className="web-recap">
-          {card.rows.map((row) => (
-            <div key={row.label}>
-              <dt>{row.label}</dt>
-              <dd>{row.values.map((value, index) => <span className="block" key={index}>{value}</span>)}</dd>
-            </div>
+        <div className="web-recap">
+          {recapSections(card.rows).map(({ section, rows }) => (
+            <section aria-label={section} key={section ?? ""}>
+              {section && <h4 className="web-recap-section">{section}</h4>}
+              <dl>
+                {rows.map((row) => (
+                  <div key={row.label}>
+                    <dt>{row.label}<span className="sr-only"> : </span></dt>
+                    <dd>{row.values.map((value, position) => (
+                      <span className="block" key={position}>{value}{position < row.values.length - 1 && <span className="sr-only"> · </span>}</span>
+                    ))}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           ))}
-        </dl>
+        </div>
       )}
-      <p className="ask">{card.ask}</p>
+      {card.type === "recap" && onCopy ? (
+        <p className="ask flex flex-wrap items-center gap-3">
+          <button className="web-choose" onClick={() => onCopy(card.rows)} type="button">Copier le récapitulatif</button>
+          {copied && <span className="text-sm font-normal text-ink-2">Copié, vous pouvez le coller où vous voulez.</span>}
+        </p>
+      ) : (
+        <p className="ask">{card.ask}</p>
+      )}
     </div>
   );
 }
