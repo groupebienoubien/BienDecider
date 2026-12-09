@@ -7,4 +7,4 @@
 - [x] Purge à 30 jours dans le cron et événement `purge_run`.
 - [x] Agrégations testées et page `/admin`.
 - [x] Notice de confidentialité, `.env.example`, index des specs, backlog (solde de crédits reporté).
-- [ ] Lint, tests, build ; migration appliquée à la main ; push et vérification Vercel.
+- [x] Lint, tests, build ; migration appliquée à la main ; push et vérification Vercel.

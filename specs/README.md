@@ -30,6 +30,6 @@ Pas de code sans `spec.md` validée. Si le code diverge, la spec est mise à jou
 | 008 | Ajustements de l'accueil (suite du cahier de rework V2) | Livrée ; E2E accueil verts (ordinateur et mobile) | [spec](008-ajustements-accueil/spec.md) · [plan](008-ajustements-accueil/plan.md) · [tâches](008-ajustements-accueil/tasks.md) |
 | 009 | Pièces jointes : idées, profils et échanges | Livrée ; migration à appliquer à la main | [spec](009-pieces-jointes/spec.md) · [plan](009-pieces-jointes/plan.md) · [tâches](009-pieces-jointes/tasks.md) |
 | 010 | Dossier développeur et conformité de la mise en relation | Implémentée et vérifiée en local ; ouverture MVP à préparer | [spec](010-conformite-developpeurs/spec.md) · [plan](010-conformite-developpeurs/plan.md) · [tâches](010-conformite-developpeurs/tasks.md) |
-| 011 | Compte administrateur et monitoring | Spec validée ; implémentée et vérifiée en local, migration à appliquer à la main | [spec](011-monitoring-admin/spec.md) · [plan](011-monitoring-admin/plan.md) · [tâches](011-monitoring-admin/tasks.md) |
+| 011 | Compte administrateur et monitoring | Livrée ; migration appliquée en production | [spec](011-monitoring-admin/spec.md) · [plan](011-monitoring-admin/plan.md) · [tâches](011-monitoring-admin/tasks.md) |
 
 Mettre ce tableau à jour quand un statut change.
