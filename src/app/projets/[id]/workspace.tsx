@@ -6,7 +6,7 @@ import { useAnnounce } from "@/components/site/live-region";
 import type { CoreResult, ProjectBlock, ProjectFact, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
 import {
   activeIdeasMessageId, channelMetadata, companionUnavailableMessage, companionWritingLabel,
-  displayValue, factStatusLabels, groupFacts,
+  displayValue, factStatusLabels, groupFacts, type ProjectAccess,
 } from "@/lib/conversation/web-presentation.mts";
 import { BrandMark } from "../../web-brand";
 
@@ -33,9 +33,11 @@ type Conversation = {
 };
 
 export function ConversationWorkspace({
+  access,
   conversationId,
   projectId,
 }: {
+  access: ProjectAccess;
   conversationId: string;
   projectId: string;
 }) {
@@ -133,7 +135,7 @@ export function ConversationWorkspace({
   }
 
   const displayError = error || (!conversationId ? "Le lien de cette conversation est incomplet." : "");
-  const metadata = channelMetadata(conversation?.lastChannel ?? null);
+  const metadata = channelMetadata(conversation?.lastChannel ?? null, access);
   const maturityLevels = [
     ["exploration", "Exploration"],
     ["need_clarified", "Besoin clarifié"],
@@ -203,10 +205,10 @@ export function ConversationWorkspace({
               )}
             </dd>
           </div>
-          <div><dt className="inline">Accès : </dt><dd className="inline">Session invitée uniquement. Le canal ne donne aucun droit de compte.</dd></div>
+          <div><dt className="inline">Accès : </dt>          <dd className="inline">{metadata.access}</dd></div>
         </dl>
       )}
-      <p className="web-sheet-note">Rien n’est publié ni partagé depuis cet espace. Les comptes et le rattachement d’un canal ne sont pas disponibles dans cette tranche.</p>
+                <p className="web-sheet-note">Rien n’est publié ni partagé depuis cet espace. Le rattachement d’un canal externe n’est pas disponible dans cette tranche.</p>
     </>
   );
 

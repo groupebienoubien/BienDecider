@@ -25,7 +25,7 @@ export default async function AboutPage() {
           </section>
           <section>
             <h2 className="font-serif text-xl font-semibold text-forest">Ce que deviennent vos messages</h2>
-            <p>Vos messages et votre fiche sont enregistrés sur le serveur. Votre navigateur peut retrouver vos projets pendant {guestSessionDays} jours à compter de la création de votre session invitée. La fin de l’accès ne supprime pas ces données. La durée de conservation reste à valider ; n’indiquez pas de données personnelles réelles.</p>
+            <p>Vos messages et votre fiche sont enregistrés sur le serveur. Sans compte, votre navigateur peut retrouver vos projets pendant {guestSessionDays} jours à compter de la création de votre session invitée. La fin de cet accès ne supprime pas ces données. Avec un compte entrepreneur, vos projets restent accessibles depuis « Mes projets », et vous pouvez les supprimer ou supprimer votre compte. La durée de conservation reste à valider ; n’indiquez pas de données personnelles réelles.</p>
           </section>
           <section>
             <h2 className="font-serif text-xl font-semibold text-forest">Ce qui est simulé</h2>
@@ -33,7 +33,7 @@ export default async function AboutPage() {
           </section>
           <section>
             <h2 className="font-serif text-xl font-semibold text-forest">Ce qui n’existe pas encore</h2>
-            <p>Il n’y a pas de compte, de publication de fiche, de mise en relation avec un développeur ni de paiement.</p>
+            <p>Les comptes développeur existent, mais leur espace n’est pas encore ouvert. Il n’y a pas de publication de fiche, de mise en relation avec un développeur ni de paiement.</p>
           </section>
           <p className="text-sm text-ink-3">Texte provisoire, en cours de relecture.</p>
         </div>

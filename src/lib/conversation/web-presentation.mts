@@ -74,15 +74,23 @@ export function activeIdeasMessageId(
 }
 
 // The last transport is not a consent, account link, or availability probe.
-export function channelMetadata(lastChannel: string | null) {
+export type ProjectAccess = "guest" | "account";
+
+const accessLabels = {
+  guest: { web: "Session invitée Web", access: "Session invitée uniquement. Le canal ne donne aucun droit de compte." },
+  account: { web: "Compte Web", access: "Projet rattaché à votre compte. Le canal ne donne aucun droit supplémentaire." },
+} as const;
+
+export function channelMetadata(lastChannel: string | null, projectAccess: ProjectAccess = "guest") {
+  const { web, access } = accessLabels[projectAccess];
   switch (lastChannel) {
     case "web":
-      return { lastExchange: "Web", channelStatus: "Session invitée Web · aucun canal externe connecté" };
+      return { lastExchange: "Web", channelStatus: `${web} · aucun canal externe connecté`, access };
     case "whatsapp":
-      return { lastExchange: "WhatsApp (simulé)", channelStatus: "Simulation uniquement · aucun canal externe connecté" };
+      return { lastExchange: "WhatsApp (simulé)", channelStatus: "Simulation uniquement · aucun canal externe connecté", access };
     case null:
-      return { lastExchange: "Aucun échange", channelStatus: "Session invitée Web · aucun canal externe connecté" };
+      return { lastExchange: "Aucun échange", channelStatus: `${web} · aucun canal externe connecté`, access };
     default:
-      return { lastExchange: "Canal inconnu", channelStatus: "Statut du canal indisponible" };
+      return { lastExchange: "Canal inconnu", channelStatus: "Statut du canal indisponible", access };
   }
 }

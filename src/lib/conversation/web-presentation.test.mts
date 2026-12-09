@@ -14,12 +14,20 @@ test("channel metadata distinguishes simulated WhatsApp, Web and an unknown tran
   assert.deepEqual(channelMetadata("whatsapp"), {
     lastExchange: "WhatsApp (simulé)",
     channelStatus: "Simulation uniquement · aucun canal externe connecté",
+    access: "Session invitée uniquement. Le canal ne donne aucun droit de compte.",
   });
   assert.equal(channelMetadata("web").lastExchange, "Web");
   assert.equal(channelMetadata(null).lastExchange, "Aucun échange");
+  assert.deepEqual(channelMetadata("web", "account"), {
+    lastExchange: "Web",
+    channelStatus: "Compte Web · aucun canal externe connecté",
+    access: "Projet rattaché à votre compte. Le canal ne donne aucun droit supplémentaire.",
+  });
+  assert.match(channelMetadata(null).channelStatus, /^Session invitée Web/);
   assert.deepEqual(channelMetadata("future-channel"), {
     lastExchange: "Canal inconnu",
     channelStatus: "Statut du canal indisponible",
+    access: "Session invitée uniquement. Le canal ne donne aucun droit de compte.",
   });
 });
 

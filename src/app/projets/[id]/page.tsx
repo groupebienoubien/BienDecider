@@ -16,7 +16,7 @@ export default async function ProjectPage({
   return (
     <div className="web-chat bg-paper">
       <SiteHeader variant="workspace" visitor={visitor} />
-      <ConversationWorkspace conversationId={conversationId ?? ""} projectId={projectId} />
+      <ConversationWorkspace access={visitor.kind === "entrepreneur" ? "account" : "guest"} conversationId={conversationId ?? ""} projectId={projectId} />
       <SiteFooter />
     </div>
   );
