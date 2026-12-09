@@ -85,7 +85,7 @@ L'entrepreneur authentifié et le développeur sont des consommateurs futurs de 
 ## Critères d'acceptation
 
 - [ ] Le même scénario complet donne le même état projet sur Web et dans un connecteur WhatsApp simulé.
-- [ ] Une conversation peut commencer sans compte sur le Web ou sur le simulateur et être reprise uniquement avec son secret de session autorisé.
+- [ ] Une conversation peut commencer sans compte sur le Web, se poursuivre sur le simulateur et être reprise uniquement avec son secret de session autorisé. Le simulateur ne crée pas de conversation : on démarre toujours sur le Web.
 - [ ] Un message dupliqué ou remis après reprise ne crée aucun fait, aucune réponse métier ni action sortante en double.
 - [ ] Une correction Web est visible dans la question suivante sur WhatsApp.
 - [ ] Une correction WhatsApp est visible dans la fiche Web.
@@ -93,7 +93,7 @@ L'entrepreneur authentifié et le développeur sont des consommateurs futurs de 
 - [ ] Aucun message proactif ne peut être envoyé par cette tranche.
 - [ ] Le modèle de données réserve un rattachement ultérieur sans supposer qu'un numéro donne accès à un compte ; le parcours effectif est testé dans 004.
 - [ ] Toute conversation ou tentative modifiant le projet reste traçable par projet, version et canal, sans exposer l'historique aux autres utilisateurs.
-- [ ] Les dix rubriques universelles et les blocs optionnels partagent le même stockage typé et la même logique de versionnement.
+- [ ] Les dix rubriques universelles et les blocs optionnels partagent le même stockage typé et la même logique de versionnement. Les opérations d'ajout, de retrait et de renommage de blocs spécialisés sont reportées à 001-B ou 003, quand un producteur de blocs existera.
 - [ ] Un champ proposé, un champ confirmé, une inconnue explicite et un conflit ne sont jamais confondus.
 - [ ] Une suggestion IA est appliquée comme suggestion jusqu'à acceptation, correction ou rejet.
 - [ ] Une modification substantielle crée une nouvelle version réadressable sans dupliquer la conversation.
@@ -117,7 +117,7 @@ L'entrepreneur authentifié et le développeur sont des consommateurs futurs de 
 1. **Architecture :** monolithe modulaire Next.js/Prisma. Les frontières Core, Web, WhatsApp et persistance restent testables séparément, sans services déployables supplémentaires.
 2. **Démarrage WhatsApp :** conversation autorisée sans compte ; rattachement explicite à un compte BienAIder plus tard.
 3. **Messages proactifs :** aucun au MVP. Les échanges WhatsApp restent initiés par le porteur, hors réponse directe à son action.
-4. **Conservation non rattachée :** 7 jours maximum, sous réserve de validation DPO/Legal.
+4. **Conservation non rattachée :** 7 jours maximum pour les conversations ayant reçu au moins un message WhatsApp et non rattachées à un compte, purgées par une tâche planifiée quotidienne. Les projets invités purement Web ne sont pas concernés. Règle sous réserve de validation DPO/Legal, suivie hors de cette spec.
 5. **Connecteur simulé :** texte court et réponses rapides simples ; aucune intégration Meta nécessaire.
 
 ## Dépendances
@@ -125,7 +125,7 @@ L'entrepreneur authentifié et le développeur sont des consommateurs futurs de 
 - 000 pour le socle local et Vercel.
 - Les fonctionnalités de compte, de lien de canal et de révocation seront finalisées dans 004.
 - Le contenu conversationnel est fourni par 003 ; 002 peut être testé avec un moteur déterministe de contrat.
-- La règle de conservation à 7 jours reste soumise à validation DPO/Legal avant usage réel.
+- La règle de conservation à 7 jours reste soumise à validation DPO/Legal avant usage réel ; cette revue est suivie séparément (US-061 du backlog) et ne bloque pas la clôture du POC 002.
 
 ## Recommandation de séquencement
 

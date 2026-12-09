@@ -214,10 +214,10 @@ Les trois routes de conversation sont disponibles pour le Web, et le simulateur 
 - Aucun numéro WhatsApp en clair dans les logs, captures ou rapports.
 - Distinguer contrôle du canal, session BienAIder et consentements.
 - Rattachement à usage unique, expirable et révocable.
-- Suppression planifiée des conversations non rattachées après 7 jours.
+- Suppression planifiée, après 7 jours, des conversations ayant reçu un message WhatsApp et non rattachées : route `GET /api/cron/purge-expired` appelée chaque jour par Vercel Cron (`vercel.json`), refusée sans `Authorization: Bearer $CRON_SECRET`. Les projets invités purement Web ne sont pas purgés par ce mécanisme.
 - Aucun endpoint de webhook public dans cette tranche.
 - Webhooks à signature vérifiée uniquement dans le chantier Meta futur.
-- Migration et politique de conservation à relire avec DPO/Legal.
+- Migration et politique de conservation à relire avec DPO/Legal (suivi hors 002, US-061).
 
 ## Risques
 

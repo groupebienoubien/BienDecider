@@ -27,7 +27,7 @@
 - [x] Distinguer l'identité de canal, la session anonyme et le propriétaire futur du projet.
 - [x] Tester qu'aucune identité de canal ne donne accès sans secret de session.
 - [x] Enregistrer les consentements MVP avec version de texte et bloquer les tours non consentis.
-- [ ] Programmer l'expiration après 7 jours des conversations WhatsApp non rattachées.
+- [ ] Programmer l'expiration après 7 jours des conversations WhatsApp non rattachées (Vercel Cron quotidien protégé par `CRON_SECRET` ; projets purement Web exclus).
 - [ ] Interdire les identifiants externes et secrets dans les logs/captures.
 
 ## D. Adaptateur Web
@@ -44,7 +44,7 @@
 - [x] Supporter texte court et sélection d'une réponse rapide.
 - [x] Simuler un message dupliqué et vérifier l'idempotence.
 - [x] Tester l'isolation de plusieurs projets appartenant à une même session.
-- [ ] Tester l'ajout, le retrait et le renommage de blocs spécialisés.
+- Reporté à 001-B ou 003 : tester l'ajout, le retrait et le renommage de blocs spécialisés, quand un producteur de blocs existera.
 - [x] Simuler une reprise Web après WhatsApp, puis WhatsApp après correction Web.
 - [x] Afficher systématiquement que le canal est simulé.
 
@@ -57,7 +57,7 @@
 - [ ] Conflit de version récupérable depuis les deux canaux.
 - [ ] Expiration de la conversation non rattachée à 7 jours.
 - [ ] `npm run lint` puis `npm run build`.
-- [ ] Revue DPO/Legal de conservation, rattachement, consentements et visibilité du numéro.
+- Suivi hors 002 (US-061) : revue DPO/Legal de conservation, rattachement, consentements et visibilité du numéro, bloquante avant tout usage réel.
 
 ## G. Travaux explicitement délégués à 004
 
