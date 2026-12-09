@@ -59,8 +59,11 @@ body {
   margin: 0 auto;
 }
 .web-topbar nav { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.web-nav-link { display: inline-flex; min-height: 44px; align-items: center; border-radius: 999px; padding-inline: 12px; color: var(--color-forest); font-size: 14px; font-weight: 500; }
-.web-nav-link:hover { background: var(--color-forest-50); }
+/* Couche components : les utilitaires Tailwind (max-[479px]:hidden, text-ink-3...) doivent pouvoir surcharger ce style. */
+@layer components {
+  .web-nav-link { display: inline-flex; min-height: 44px; align-items: center; border-radius: 999px; padding-inline: 12px; color: var(--color-forest); font-size: 14px; font-weight: 500; }
+  .web-nav-link:hover { background: var(--color-forest-50); }
+}
 .web-brand { display: flex; align-items: center; justify-content: center; gap: 10px; min-width: 44px; min-height: 44px; font: 600 22px/1 var(--font-serif); letter-spacing: -.02em; color: var(--color-ink); }
 .web-brand svg { width: 32px; height: 30px; fill: none; stroke: var(--color-forest); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .web-brand em { font-style: normal; color: var(--color-clay); }

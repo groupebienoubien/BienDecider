@@ -6,6 +6,7 @@ import { InvalidQuickReplyError } from "./maquette-engine.mts";
 import { projectService } from "./project-service.mts";
 import type { CompanionTransport } from "../companion/client.ts";
 import type { CompanionOutput } from "../companion/schema.ts";
+import { PROMPT_VERSION } from "../companion/prompt.ts";
 
 const databaseUrl = process.env.CONVERSATION_TEST_DATABASE_URL;
 
@@ -54,7 +55,7 @@ test("persists LLM operations and block history atomically, isolates context, re
     assert.equal(accepted.status, "processed");
     if (accepted.status !== "processed") assert.fail();
     assert.equal(accepted.projectVersion, 1);
-    assert.equal(accepted.engineMetrics?.promptVersion, "003-v1");
+    assert.equal(accepted.engineMetrics?.promptVersion, PROMPT_VERSION);
     const created = accepted.blockChanges?.[0];
     assert.equal(created?.kind, "create_block");
     if (created?.kind !== "create_block") assert.fail();
