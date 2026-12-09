@@ -9,7 +9,7 @@
 - `src/app/layout.tsx` : titre « De votre idée à un projet clair » et description sans promesse de réalisation.
 - `tests/e2e/workspace.spec.ts` : scénario « amorce non destructive + brouillon après rechargement ».
 - US-085 : retrait de l'eyebrow et des deux paragraphes explicatifs ; le texte validé est affiché sous le champ et les amorces. Le test E2E vérifie le nouveau texte et l'absence des anciens libellés.
-- US-086 : déplacer l'accroche révisée sous le titre principal dans `home-experience.tsx`. Remplacer le lien « Ce qui est réel » par un accès à `/developpeurs` dans l'en-tête hors espace de travail, sans doublon pour le rôle développeur. Conserver la navigation existante de l'espace de travail, hors suppression du lien obsolète.
+- US-086 : déplacer l'accroche révisée sous le titre principal dans `home-experience.tsx`. Remplacer le lien « Ce qui est réel » par un accès à `/developpeurs` dans `SiteHeader`, hors espace de travail et uniquement pour les invités et les développeurs. Conserver la navigation existante de l'espace de travail, hors suppression du lien obsolète, et ne pas modifier l'accès direct à `/developpeurs`.
 - US-086 : ajouter `/mentions-legales`, `/confidentialite` et `/cgu` avec une présentation commune et des liens dans `site-footer.tsx`. Rediriger `/a-propos` vers `/confidentialite`. Les textes sont provisoires ; aucune modification du traitement des données ni validation juridique.
 - US-086 : tester l'accroche avant le champ et dans le premier écran, la navigation au clavier, l'accès à l'espace développeurs et aux trois pages, la redirection et l'absence de débordement à 320 px.
 

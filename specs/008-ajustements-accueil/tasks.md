@@ -8,3 +8,4 @@
 - [x] T6 Libellés de la démonstration (US-084) et tests E2E associés ; livraison sur `main` et vérification Vercel.
 - [x] T7 Simplifier le texte d'introduction de l'accueil (US-085), avec test E2E, validation, livraison et vérification de production.
 - [x] T8 Remonter l'accroche, déplacer l'accès développeurs et publier les informations provisoires du POC (US-086) ; lint, tests, build et 12 tests navigateur réussis sur ordinateur et mobile.
+- [x] T9 Masquer l'accès développeurs dans l'en-tête des entrepreneurs connectés (US-086, US-035) ; vérifier la navigation invité et entrepreneur sur ordinateur et mobile.

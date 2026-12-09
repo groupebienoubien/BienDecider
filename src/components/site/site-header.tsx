@@ -23,7 +23,7 @@ export function SiteHeader({ variant = "home", visitor }: {
           {workspace && visitor.kind === "guest" && (
             <Link className="web-nav-link max-[479px]:hidden" href="/">Accueil</Link>
           )}
-          {!workspace && (
+          {!workspace && visitor.kind !== "entrepreneur" && (
             <Link className="web-nav-link bg-forest text-center font-semibold text-white hover:bg-forest-700 max-[379px]:px-2 max-[379px]:text-xs" href="/developpeurs">
               Espace développeurs
             </Link>

@@ -60,7 +60,7 @@ Points du cahier écartés ou renvoyés à une autre spec :
 
   > BienDecider vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l'IA.
 
-- Un bouton « Espace développeurs » dans l'en-tête donne accès aux projets publiés, y compris à 320 px. Les liens de compte et l'accès à la reprise d'un projet restent disponibles.
+- Un bouton « Espace développeurs » dans l'en-tête donne accès aux projets publiés, y compris à 320 px, pour les visiteurs sans compte et les développeurs connectés. Pour un entrepreneur connecté, l'en-tête propose « Mes projets » et le menu de compte, sans bouton « Espace développeurs », conformément à l'US-035 de la [spec comptes](../004-comptes/spec.md). L'accès à la reprise d'un projet reste disponible pour les invités.
 - « Ce qui est réel » disparaît de la navigation. Les anciens liens vers cette page restent utilisables et conduisent à la politique de confidentialité, qui reprend les informations utiles sur les données. Les conditions d'utilisation expliquent le rôle et les limites du service et ce qui reste simulé.
 - Le pied de page donne accès aux « Mentions légales », à la « Politique de confidentialité » et aux « CGU ». Le contenu du POC n'annonce que des faits établis : pas d'identité d'éditeur, de responsable du traitement, de contact ni de durée de conservation inventés.
 - Si des textes provisoires sont publiés, leur statut est explicite et ils indiquent de n'utiliser que des cas fictifs. Cette évolution ne vaut ni visa DPO/Legal ni ouverture du pilote aux données réelles ([007](../007-qualite-transverse/spec.md)).

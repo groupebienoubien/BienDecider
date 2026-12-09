@@ -20,7 +20,13 @@ test("inscription, retour protégé, projets, connexion et suppression", async (
   await page.getByRole("button", { name: "Se connecter", exact: true }).click();
   await expect(page).toHaveURL(/\/projets$/);
   await expect(page.getByText("Aucun projet pour l’instant")).toBeVisible();
+  const navigation = page.getByRole("navigation", { name: "Navigation principale" });
+  const developerSpace = navigation.getByRole("link", { name: "Espace développeurs", exact: true });
+  await expect(developerSpace).toHaveCount(0);
   await page.getByRole("link", { name: "Commencer un projet" }).click();
+  await expect(page).toHaveURL(/\/$/);
+  await expect(navigation.getByLabel("Mon compte : Compte E2E")).toBeVisible();
+  await expect(developerSpace).toHaveCount(0);
   await page.getByRole("textbox").fill("Je suis boulanger et je veux préparer mes commandes.");
   await page.getByRole("button", { name: /Commencer/ }).click();
   await expect(page).toHaveURL(/\/projets\/.+conversation=/, { timeout: 15_000 });
