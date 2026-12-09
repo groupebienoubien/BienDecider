@@ -1,6 +1,6 @@
 # 005 — Tâches du partage et de la publication
 
-> Statut : brouillon, à valider avec la spec et le plan.
+> Statut : validées, développement non démarré.
 
 ## A. Données
 

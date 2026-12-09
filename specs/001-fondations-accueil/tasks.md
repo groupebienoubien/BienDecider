@@ -1,6 +1,6 @@
 # 001 — Tâches des fondations et de l'accueil
 
-> Statut : brouillon, à valider avec la spec et le plan.
+> Statut : validées, développement non démarré.
 
 ## A. Composants communs
 

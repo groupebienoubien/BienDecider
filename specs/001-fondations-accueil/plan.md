@@ -1,6 +1,6 @@
 # 001 — Plan des fondations et de l'accueil
 
-> Statut : brouillon, à valider avec la spec.
+> Statut : validé.
 
 ## Vue d'ensemble
 

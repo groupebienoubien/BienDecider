@@ -1,6 +1,6 @@
 # 001 — Fondations et accueil
 
-> Statut : brouillon, à valider. Aucun code applicatif avant validation.
+> Statut : validée par le porteur.
 >
 > L'ancienne spec « 001 — Parcours entrepreneur » est découpée en deux : **001** (ce dossier : fondations visuelles, navigation, accueil, page « Ce qui est réel ») et **001b** ([espace de travail](../001b-espace-de-travail/spec.md) : conversation et fiche vivante).
 

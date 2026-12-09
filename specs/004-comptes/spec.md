@@ -1,6 +1,6 @@
 # 004 — Comptes et « Mes projets »
 
-> Statut : brouillon, à valider. Aucun code applicatif avant validation.
+> Statut : validée par le porteur.
 
 ## Pourquoi
 Tant qu'il n'y a pas de compte, un projet vit dans une session invitée de 7 jours sur un seul navigateur. Pour publier (005), recevoir des réponses de développeurs (006) et retrouver ses projets partout, l'entrepreneur a besoin d'un compte ; le développeur en a besoin pour se manifester. La maquette fixe l'esprit : **on commence sans compte**, le compte n'est demandé qu'au moment où il devient utile (D18), et un compte a un seul rôle (D19).

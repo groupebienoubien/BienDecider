@@ -93,8 +93,12 @@ POST /api/simulators/whatsapp/consent
 | Spec | Sujet | État |
 |---|---|---|
 | 000 | Socle | Terminée |
-| 001 | Parcours entrepreneur | Brouillon |
+| 001 | Fondations et accueil | Validée, à développer |
+| 001b | Espace de travail : conversation et fiche vivante | Validée, à développer |
 | 002 | Socle multicanal | En cours : adaptateur Web et consentement MVP simulé versionné intégrés ; restent notamment l'expiration à 7 jours, la recette multicanale et la revue DPO/Legal |
 | 003 | Compagnon LLM | Validée, en développement |
+| 004 | Comptes et « Mes projets » | Validée, à développer |
+| 005 | Partage et publication | Validée, à développer |
+| 006 | Développeurs et mise en relation | Validée, à développer |
 
 Le détail case par case est dans [specs/002-socle-multicanal/tasks.md](specs/002-socle-multicanal/tasks.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.

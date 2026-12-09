@@ -1,6 +1,6 @@
 # 006 — Plan des développeurs et de la mise en relation
 
-> Statut : brouillon, à valider avec la spec.
+> Statut : validé.
 
 ## Vue d'ensemble
 

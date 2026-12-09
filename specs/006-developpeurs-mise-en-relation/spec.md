@@ -1,6 +1,6 @@
 # 006 — Développeurs et mise en relation
 
-> Statut : brouillon, à valider. Aucun code applicatif avant validation.
+> Statut : validée par le porteur.
 
 ## Pourquoi
 Une fiche publiée doit pouvoir rencontrer un développeur. L'entrepreneur garde la main à chaque étape : il compare les intéressés, choisit avec qui échanger, et son identité reste protégée tant qu'il n'a pas accepté (D26). Côté développeur, l'accès doit être simple : lire sans compte, se manifester avec un compte.

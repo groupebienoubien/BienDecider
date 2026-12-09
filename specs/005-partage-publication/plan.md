@@ -1,6 +1,6 @@
 # 005 — Plan du partage et de la publication
 
-> Statut : brouillon, à valider avec la spec.
+> Statut : validé.
 
 ## Vue d'ensemble
 

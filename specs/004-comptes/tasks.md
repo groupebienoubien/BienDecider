@@ -1,6 +1,6 @@
 # 004 — Tâches des comptes et de « Mes projets »
 
-> Statut : brouillon, à valider avec la spec et le plan.
+> Statut : validées, développement non démarré.
 
 ## A. Données et primitives
 

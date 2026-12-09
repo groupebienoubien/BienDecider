@@ -1,6 +1,6 @@
 # 005 — Partage et publication
 
-> Statut : brouillon, à valider. Aucun code applicatif avant validation.
+> Statut : validée par le porteur.
 
 ## Pourquoi
 La fiche n'a de valeur que si un développeur peut la lire et y répondre. Mais rien ne doit sortir sans l'accord explicite de l'entrepreneur (constitution, principe 2) : il voit exactement ce qui sera lu, choisit qui peut le lire, et ses coordonnées ne fuient pas par inadvertance. C'est aussi le seul moment où l'on demande un compte (D18).

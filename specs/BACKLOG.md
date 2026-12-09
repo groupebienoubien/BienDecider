@@ -1,6 +1,6 @@
 # Backlog · BienAIder (fidèle à la maquette)
 
-Référence : `maquette/` (parcours, `docs/UX_SPEC.md`, `docs/DECISIONS.md`). Chaque spec devient un dossier `specs/NNN-nom/` (spec → plan → tâches). Statut : brouillon, à valider.
+Référence : `maquette/` (parcours, `docs/UX_SPEC.md`, `docs/DECISIONS.md`). Chaque spec devient un dossier `specs/NNN-nom/` (spec → plan → tâches).
 
 Principe directeur : **le comportement et l'aspect de la maquette font foi.** Le seul écart voulu côté produit est le compagnon : un **LLM paramétré** remplace le moteur à règles. Les règles de dialogue de la maquette sont son cahier des charges, ses tests et scénarios sont son jeu d'évaluation.
 
@@ -8,13 +8,13 @@ Principe directeur : **le comportement et l'aspect de la maquette font foi.** Le
 
 | Spec | Thème | État | Dépend de |
 |---|---|---|---|
-| 001 | Fondations et accueil (`specs/001-fondations-accueil/`) | Spec, plan et tâches rédigés, à valider | — |
-| 001b | Espace de travail : conversation et fiche vivante (`specs/001b-espace-de-travail/`) | Spec, plan et tâches rédigés, à valider | 002, 003 |
+| 001 | Fondations et accueil (`specs/001-fondations-accueil/`) | Validée, à développer | — |
+| 001b | Espace de travail : conversation et fiche vivante (`specs/001b-espace-de-travail/`) | Validée, à développer | 002, 003 |
 | 002 | Socle multicanal (contrat Core, persistance, canaux) | Rédigée, arbitrages validés le 8 décembre | — |
 | 003 | Compagnon LLM | Validée, en développement (`specs/003-compagnon-llm/`) | 002 |
-| 004 | Comptes et « Mes projets » (`specs/004-comptes/`) | Spec, plan et tâches rédigés, à valider | 002, 001b |
-| 005 | Partage et publication (`specs/005-partage-publication/`) | Spec, plan et tâches rédigés, à valider | 001b, 004 |
-| 006 | Développeurs et mise en relation (`specs/006-developpeurs-mise-en-relation/`) | Spec, plan et tâches rédigés, à valider | 004, 005 |
+| 004 | Comptes et « Mes projets » (`specs/004-comptes/`) | Validée, à développer | 002, 001b |
+| 005 | Partage et publication (`specs/005-partage-publication/`) | Validée, à développer | 001b, 004 |
+| 006 | Développeurs et mise en relation (`specs/006-developpeurs-mise-en-relation/`) | Validée, à développer | 004, 005 |
 | 007 | Qualité transverse | À rédiger | toutes |
 
 Séquence proposée :

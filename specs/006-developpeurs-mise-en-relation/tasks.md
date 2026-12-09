@@ -1,6 +1,6 @@
 # 006 — Tâches des développeurs et de la mise en relation
 
-> Statut : brouillon, à valider avec la spec et le plan.
+> Statut : validées, développement non démarré.
 
 ## A. Données
 

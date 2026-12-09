@@ -1,6 +1,6 @@
 # 001b — Tâches de l'espace de travail
 
-> Statut : brouillon, à valider avec la spec et le plan.
+> Statut : validées, développement non démarré.
 
 ## A. Données
 

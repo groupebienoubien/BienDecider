@@ -1,6 +1,6 @@
 # 001b — Espace de travail : conversation et fiche vivante
 
-> Statut : brouillon, à valider. Aucun code applicatif avant validation.
+> Statut : validée par le porteur.
 
 ## Pourquoi
 L'espace de travail est l'endroit où l'entrepreneur passe l'essentiel de son temps. La conversation doit rester légère (une question à la fois, ce qui est noté mis à part) et la fiche doit être à la fois lisible, traçable et corrigeable sans repasser par le compagnon. La spec 002 a porté l'essentiel de l'affichage ; cette tranche ferme les écarts restants avec la maquette (`maquette/docs/UX_SPEC.md`) et installe la recette navigateur.

@@ -1,6 +1,6 @@
 # 001b — Plan de l'espace de travail
 
-> Statut : brouillon, à valider avec la spec.
+> Statut : validé.
 
 ## Vue d'ensemble
 

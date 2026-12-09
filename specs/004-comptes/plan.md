@@ -1,6 +1,6 @@
 # 004 — Plan des comptes et de « Mes projets »
 
-> Statut : brouillon, à valider avec la spec.
+> Statut : validé.
 
 ## Vue d'ensemble
 
