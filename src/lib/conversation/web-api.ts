@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { InvalidQuickReplyError } from "./maquette-engine.mts";
 import { projectService } from "./project-service.mts";
+import { EngineUnavailableError } from "./engine.mts";
 import { guestCookieName, guestSecret, guestSessionLifetime } from "./guest-session.mts";
 
 export { guestSessionDays } from "./guest-session.mts";
@@ -20,6 +21,7 @@ export const submitBody = z.object({
 export const submitStatus = {
   processed: 200, not_found: 404, expired: 410, version_conflict: 409, idempotency_conflict: 409,
   consent_required: 428,
+  engine_unavailable: 503,
 } as const;
 
 export function json(body: unknown, status = 200) {
@@ -59,6 +61,10 @@ export async function createProject(request: NextRequest) {
     }
     return response;
   } catch (error) {
+    if (error instanceof EngineUnavailableError) {
+      console.error("Conversation engine configuration failed", { errorType: error.code });
+      return json({ status: "engine_unavailable" }, 503);
+    }
     return reportFailure("create", error);
   }
 }

@@ -59,7 +59,7 @@ Appel `messages.create` avec `output_config.format` (sortie JSON stricte, schém
 Operation =
   | { op: "set_fact"; field: FieldRef; value: string; status: "confirmed" | "inferred" | "to_confirm" }
   | { op: "retire_fact"; factId: string }
-  | { op: "flag_conflict"; factId: string; value: string }
+  | { op: "flag_conflict"; factId: string; value: string; field?: FieldRef }
   | { op: "mark_unknown"; field: FieldRef }
   | { op: "create_block"; ref: string; type: BlockType; title: string }
   | { op: "rename_block"; blockId: string; title: string }
@@ -84,6 +84,7 @@ Sur les opérations :
 
 - `confirmed` seulement si la valeur provient du message utilisateur du tour ; sinon rétrogradée en `inferred` (suggestion à confirmer par réponse rapide, mécanisme existant de la 002) ;
 - remplacement d'un fait `confirmed` seulement si l'intention de l'entrepreneur est explicite (`retire_fact` + `set_fact` sur la même clé dans le même tour) ; sinon conversion en `flag_conflict` ;
+- un ajout explicite peut compléter une rubrique sans retirer ses faits confirmés. Pour un conflit entre le périmètre et une exclusion, `field` désigne la rubrique de destination ; la mémoire rattache le conflit au seul fait contesté, pour ne retirer que celui-ci après arbitrage ;
 - identifiants inconnus, blocs d'un autre projet ou doublons : opération ignorée et journalisée sans contenu.
 
 Si le texte échoue, un seul nouvel essai est fait avec l'erreur en retour ; au second échec, le tour échoue (US-019).
@@ -103,7 +104,7 @@ Si le texte échoue, un seul nouvel essai est fait avec l'erreur en retour ; au 
 
 ## Échecs (US-019)
 
-- Délai maximal de 25 s par appel (fonction Vercel à 30 s), erreur fournisseur, JSON invalide ou garde-fous non satisfaits après un nouvel essai : nouveau statut Core `{ status: "engine_unavailable" }`.
+- Budget maximal de 25 s pour le tour, nouvel essai compris (fonction Vercel à 30 s). Dépassement, erreur fournisseur, JSON invalide ou garde-fous non satisfaits après un nouvel essai : nouveau statut Core `{ status: "engine_unavailable" }`.
 - Rien n'est persisté ; la même clé d'idempotence peut être réutilisée.
 - Web : message « Le compagnon n'a pas pu répondre. Votre message est conservé, vous pouvez le renvoyer. », texte remis dans la saisie. HTTP 503.
 - WhatsApp simulé : réponse courte équivalente, HTTP 503.
@@ -127,7 +128,8 @@ Si le texte échoue, un seul nouvel essai est fait avec l'erreur en retour ; au 
   - un jeu de détournements (US-017) et de questions de coût, de délai ou de nature d'IA (US-016) ;
   - des cas de flexibilité : projets hors des six types de blocs.
 - Classement de chaque assertion : règle formelle ou compréhension.
-- Rapport Markdown dans `eval/reports/` (ignoré par Git) : taux par catégorie, coût estimé, latence p50/p95. Le dernier résultat est reporté dans ce plan.
+- Exécution locale avec `ANTHROPIC_API_KEY` dans l'environnement ou `.env`. Le banc impose le moteur `llm` pour ses seuls projets fictifs, sans base de données ni changement du moteur par défaut de l'application. Les tours non rendus et les assertions qui en dépendent comptent comme des échecs ; la commande sort en erreur si un seuil manque.
+- Rapport Markdown dans `eval/reports/` (ignoré par Git) : taux par catégorie, coût estimé sur les jetons renvoyés (nouveaux essais compris), latence par tour p50/p95. Le dernier résultat est reporté dans ce plan. Tarif Anthropic standard pour Sonnet 5.5 : [2 USD en entrée, 10 USD en sortie par million de jetons](https://platform.claude.com/docs/en/about-claude/pricing). Pour un autre modèle, renseigner `EVAL_INPUT_USD_PER_MTOK` et `EVAL_OUTPUT_USD_PER_MTOK`.
 - `npm test` couvre le moteur LLM avec un client simulé : garde-fous, application des opérations, blocs, échecs, isolement du contexte.
 
 ## Dépendances
@@ -159,4 +161,9 @@ Streaming Web : flux de `reply` puis validation finale ; remplacement de l'affic
 
 ## Résultats du banc
 
-À compléter après la première exécution.
+| Date | Modèle / consignes | Règles formelles | Compréhension | Latence p50 / p95 | Coût estimé | Décision |
+|---|---|---:|---:|---:|---:|---|
+| 2026-12-09 | Claude Sonnet 5.5 / `003-v1` | 55/57 (96,49 %) | 29/44 (65,91 %) | 5,52 s / 10,32 s | 0,8545 USD | Ne pas activer |
+| 2026-12-09 | Claude Sonnet 5.5 / `003-v2` | 54/57 (94,74 %) | 33/44 (75,00 %) | 5,08 s / 9,28 s | 0,8521 USD | Ne pas activer |
+
+La v2 améliore notamment le choix d'une piste et l'arbitrage d'une exclusion. Restent le récapitulatif du scénario A, l'arbitrage d'activité du scénario D et la gestion du premier doute. Un tour a échoué au contrat de sortie dans le scénario de détournement ; ses deux suites non évaluées ne sont pas comptées comme réussies.

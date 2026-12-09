@@ -46,6 +46,31 @@ export type ProjectChange =
   | { kind: "replace_fact"; previousFactId: string; fact: ProjectFact }
   | { kind: "remove_fact"; factId: string };
 
+export type SpecializedBlockType =
+  | "application" | "automation" | "ai" | "site" | "integration" | "business_tool" | "other";
+
+export interface ProjectBlock {
+  id: string;
+  type: SpecializedBlockType | null;
+  title: string;
+  active: boolean;
+  position: number;
+  schemaVersion: number;
+}
+
+export type BlockChange =
+  | { kind: "create_block"; block: ProjectBlock }
+  | { kind: "rename_block"; blockId: string; title: string; previousTitle: string }
+  | { kind: "remove_block"; blockId: string };
+
+export interface EngineMetrics {
+  promptVersion: string;
+  model: string;
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
+}
+
 export interface ConsentEvent {
   type: "whatsapp_session";
   subject:
@@ -111,9 +136,12 @@ export type CoreResult =
       quickActions: readonly { id: string; label: string }[];
       consentEvents: readonly ConsentEvent[];
       summaryValidated: boolean;
+      blockChanges?: readonly BlockChange[];
+      engineMetrics?: EngineMetrics;
     }
   | { status: "version_conflict"; currentProjectVersion: number }
   | { status: "idempotency_conflict" }
   | { status: "consent_required" }
+  | { status: "engine_unavailable"; reason?: "turn_limit" }
   | { status: "not_found" }
   | { status: "expired" };

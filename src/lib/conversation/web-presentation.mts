@@ -1,4 +1,12 @@
-import type { ProjectFact, ProjectFieldStatus, ProjectFieldValue, ResponseDisplay } from "./contracts.ts";
+import type { CoreResult, ProjectBlock, ProjectFact, ProjectFieldStatus, ProjectFieldValue, ResponseDisplay } from "./contracts.ts";
+
+export const companionWritingLabel = "Le compagnon écrit…";
+
+export function companionUnavailableMessage(reason?: Extract<CoreResult, { status: "engine_unavailable" }>["reason"]) {
+  return reason === "turn_limit"
+    ? "Cette conversation a atteint la limite de 80 tours du compagnon. Votre fiche reste accessible."
+    : "Le compagnon n'a pas pu répondre. Votre message est conservé, vous pouvez le renvoyer.";
+}
 
 // Owner-facing labels from maquette/js/engine/model.js (FIELDS[].owner), shared with notes and recap cards.
 export const universalLabels = {
@@ -29,7 +37,18 @@ export function displayValue(value: ProjectFieldValue): string {
   return String(value);
 }
 
-export function groupFacts(facts: readonly ProjectFact[]) {
+export function groupFacts(
+  facts: readonly ProjectFact[], blocks?: readonly ProjectBlock[],
+): { id: string; label: string; facts: ProjectFact[] }[] {
+  if (blocks) {
+    return [
+      ...groupFacts(facts.filter((fact) => fact.field.scope === "universal")),
+      ...blocks.filter((block) => block.active).toSorted((a, b) => a.position - b.position).map((block) => ({
+        id: `block:${block.id}`, label: block.title,
+        facts: facts.filter((fact) => fact.field.scope === "specialized" && fact.field.blockId === block.id),
+      })),
+    ];
+  }
   const groups = new Map<string, { id: string; label: string; facts: ProjectFact[] }>();
   for (const fact of facts) {
     const { field } = fact;

@@ -2,8 +2,10 @@ import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import type { CommandOrigin, CoreCommand, CoreResult, ProjectMaturity } from "./contracts.ts";
 import { prepareSubmission, resumeConversation, type VerifiedSession } from "./lifecycle.mts";
-import { sendConversationTurn } from "./maquette-engine.mts";
-import { encodeDialogue, recordedResult, restoreDialogue } from "./storage.mts";
+import {
+  createEngineDialogue, encodeEngineDialogue, EngineUnavailableError, sendEngineTurn, type EngineOptions,
+} from "./engine.mts";
+import { recordedResult } from "./storage.mts";
 
 type WebSubmission = Pick<CoreCommand, "content" | "idempotencyKey" | "expectedProjectVersion">;
 // The external identifier never reaches this layer in clear: only its keyed hash.
@@ -75,9 +77,10 @@ async function readMessages(db: Prisma.TransactionClient, conversationId: string
   });
 }
 
-export function projectService(db: PrismaClient) {
+export function projectService(db: PrismaClient, engineOptions: EngineOptions = {}) {
   return {
     create(secret: string | undefined, expiresAt: Date) {
+      const dialogue = createEngineDialogue(engineOptions.env);
       return db.$transaction(async (tx) => {
         const now = new Date();
         const existing = secret ? accessible(await verifySession(tx, secret), now) : absent;
@@ -91,7 +94,7 @@ export function projectService(db: PrismaClient) {
         const project = await tx.project.create({
           data: {
             anonymousSessionId: session.id,
-            conversation: { create: {} },
+            conversation: { create: { dialogue } },
             versions: { create: { number: 0, cause: "creation", actorId: session.id } },
           },
           select: { id: true, version: true, conversation: { select: { id: true } } },
@@ -130,7 +133,7 @@ export function projectService(db: PrismaClient) {
         const access = await accessConversation(tx, secret, conversationId, false);
         if (access.status !== "authorized") return access;
         const { row } = access;
-        const [fields, messages, results] = await Promise.all([
+        const [fields, messages, results, blocks] = await Promise.all([
           readFacts(tx, row.projectId),
           readMessages(tx, row.id),
           tx.conversationMessage.findMany({
@@ -138,6 +141,7 @@ export function projectService(db: PrismaClient) {
             orderBy: { turnNumber: "asc" },
             select: { coreResult: true },
           }),
+          tx.projectBlock.findMany({ where: { projectId: row.projectId }, orderBy: { position: "asc" } }),
         ]);
         const recorded = results.map(({ coreResult }) => recordedResult.parse(coreResult));
         const displays = new Map(recorded.map(({ response }) => [response.messageId, response.display]));
@@ -149,6 +153,9 @@ export function projectService(db: PrismaClient) {
           maturity: row.project.maturity,
           summaryValidated: row.project.summaryValidated,
           lastChannel: row.project.lastChannel,
+          blocks: blocks.map(({ id, type, title, active, position, schemaVersion }) => ({
+            id, type, title, active, position, schemaVersion,
+          })),
           facts: fields.map(({ id, key, blockId, status, value, source, sourceMessageId }) => ({
             id, field: blockId === null ? { scope: "universal", key } : { scope: "specialized", key, blockId },
             status, value, source: { kind: source, messageId: sourceMessageId },
@@ -165,7 +172,7 @@ export function projectService(db: PrismaClient) {
     submit(
       secret: string, conversationId: string, input: WebSubmission, via: SubmissionChannel = { channel: "web" },
     ): Promise<CoreResult> {
-      return db.$transaction(async (tx) => {
+      return db.$transaction(async (tx): Promise<CoreResult> => {
         const access = await accessConversation(tx, secret, conversationId, true);
         if (access.status !== "authorized") return access;
         const { row, session, now } = access;
@@ -212,18 +219,22 @@ export function projectService(db: PrismaClient) {
             return { fingerprint: message.requestFingerprint, result: recordedResult.parse(message.coreResult) };
           },
           async () => {
-            const [fields, messages] = await Promise.all([readFacts(tx, row.projectId), readMessages(tx, row.id)]);
-            const state = restoreDialogue(row.dialogue, messages.flatMap((message) => message.role === "system" ? [] : [{
+            const [fields, messages, blocks] = await Promise.all([
+              readFacts(tx, row.projectId), readMessages(tx, row.id),
+              tx.projectBlock.findMany({ where: { projectId: row.projectId }, orderBy: { position: "asc" } }),
+            ]);
+            const history = messages.flatMap((message) => message.role === "system" ? [] : [{
               id: message.id, who: message.role, text: message.content, at: message.createdAt.toISOString(),
-            }]), fields);
-            const turn = await sendConversationTurn(state, input.content);
-            const substantial = turn.changes.length > 0 || turn.maturity !== row.project.maturity ||
+            }]);
+            const turn = await sendEngineTurn(row.dialogue, history, fields, blocks, input.content, engineOptions);
+            const substantial = turn.changes.length > 0 || turn.blockChanges.length > 0 || turn.maturity !== row.project.maturity ||
               turn.summaryValidated !== row.project.summaryValidated;
             return {
               status: "processed", response: turn.response, changes: turn.changes,
               projectVersion: row.project.version + Number(substantial),
               maturity: turn.maturity, quickActions: turn.quickActions,
               consentEvents: [], summaryValidated: turn.summaryValidated, state: turn.state,
+              ...(turn.engineMetrics ? { engineMetrics: turn.engineMetrics, blockChanges: turn.blockChanges } : {}),
             };
           },
         );
@@ -256,8 +267,23 @@ export function projectService(db: PrismaClient) {
             data: {
               projectId: row.projectId, number: result.projectVersion, previousNumber: row.project.version,
               cause: "conversation_turn", actorId: session.id,
+              ...(result.blockChanges?.length ? { blockChanges: result.blockChanges } : {}),
             },
           });
+          for (const change of result.blockChanges ?? []) {
+            if (change.kind === "create_block") {
+              await tx.projectBlock.create({ data: { ...change.block, projectId: row.projectId } });
+            } else {
+              const updated = await tx.projectBlock.updateMany({
+                where: { projectId: row.projectId, id: change.blockId, active: true },
+                data: {
+                  ...(change.kind === "rename_block" ? { title: change.title } : { active: false }),
+                  schemaVersion: { increment: 1 },
+                },
+              });
+              if (updated.count !== 1) throw new Error("A changed block was not active in this project.");
+            }
+          }
           for (const change of result.changes) {
             if (change.kind !== "add_fact") {
               const id = change.kind === "remove_fact" ? change.factId : change.previousFactId;
@@ -288,9 +314,14 @@ export function projectService(db: PrismaClient) {
         });
         await tx.conversation.update({
           where: { id: conversationId },
-          data: { version: turnNumber, lastActivityAt: now, dialogue: encodeDialogue(state) },
+          data: { version: turnNumber, lastActivityAt: now, dialogue: encodeEngineDialogue(state) },
         });
         return result;
+      }, { timeout: 30_000 }).catch((error: unknown): CoreResult => {
+        if (!(error instanceof EngineUnavailableError)) throw error;
+        return error.code === "turn_limit"
+          ? { status: "engine_unavailable", reason: "turn_limit" }
+          : { status: "engine_unavailable" };
       });
     },
 

@@ -5,7 +5,10 @@ import { setTimeout as delay } from "node:timers/promises";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@prisma/client";
 import { recordedResult } from "./storage.mts";
+import { createEngineDialogue } from "./engine.mts";
 
 type Channel = "web" | "whatsapp";
 type Turn = { kind: "text"; text: string } | { kind: "quick_reply"; actionId: string };
@@ -68,6 +71,8 @@ async function startApp(url: string) {
       VERCEL_ENV: "",
       WHATSAPP_SIMULATOR_ENABLED: "1",
       CHANNEL_IDENTITY_HASH_KEY: "local-only-channel-recipes-test-key",
+      COMPANION_ENGINE: "rules",
+      ANTHROPIC_API_KEY: "",
     },
   });
   const closed = once(app, "close");
@@ -323,6 +328,51 @@ test("Web and simulated WhatsApp preserve the same project through recipes A to 
   assert.ok(databaseUrl);
   const { origin, stop } = await startApp(databaseUrl);
   try {
+    await t.test("Web and WhatsApp return 503 without saving failed LLM turns or consuming their keys", async () => {
+      const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+      try {
+        for (const channel of ["web", "whatsapp"] as const) {
+          const guest = await openProject(origin, channel);
+          const dialogue = createEngineDialogue({
+            COMPANION_ENGINE: "llm", ANTHROPIC_API_KEY: "test-placeholder-never-used",
+          });
+          await db.conversation.update({ where: { id: guest.conversationId }, data: { dialogue } });
+          const body = {
+            idempotencyKey: "retry-unavailable", expectedProjectVersion: 0,
+            content: { kind: "text", text: "Ce message doit rester dans la saisie." },
+            ...(channel === "whatsapp" ? { conversationId: guest.conversationId, from: "+12025550100" } : {}),
+          };
+          for (let attempt = 0; attempt < 2; attempt++) {
+            const response = await request(channel === "web" ? `${guest.conversation}/messages`
+              : `${origin}/api/simulators/whatsapp/messages`, {
+              method: "POST", headers: guest.headers, body: JSON.stringify(body),
+            });
+            assert.equal(response.status, 503);
+            const unavailable = await response.json();
+            assert.equal(unavailable.status, "engine_unavailable");
+            if (channel === "whatsapp") {
+              assert.equal(unavailable.simulated, true);
+              assert.equal(unavailable.reply.text, "Le compagnon n'a pas pu répondre. Votre message est conservé, vous pouvez le renvoyer.");
+            }
+          }
+          assert.equal(await db.conversationMessage.count({ where: { conversationId: guest.conversationId } }), 0);
+          assert.deepEqual((await db.conversation.findUniqueOrThrow({ where: { id: guest.conversationId } })).dialogue, dialogue);
+          await db.conversation.update({
+            where: { id: guest.conversationId }, data: { dialogue: { ...dialogue, turns: 80 } },
+          });
+          const limit = await request(channel === "web" ? `${guest.conversation}/messages`
+            : `${origin}/api/simulators/whatsapp/messages`, {
+            method: "POST", headers: guest.headers, body: JSON.stringify(body),
+          });
+          assert.equal(limit.status, 503);
+          const limited = await limit.json();
+          if (channel === "web") assert.equal(limited.reason, "turn_limit");
+          else assert.match(limited.reply.text, /80 tours/);
+        }
+      } finally {
+        await db.$disconnect();
+      }
+    });
     for (const [name, run] of Object.entries(scenarios)) {
       await t.test(name, async () => {
         const web = await run(await openProject(origin, "web"), "web");

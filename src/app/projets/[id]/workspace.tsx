@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useAnnounce } from "@/components/site/live-region";
-import type { CoreResult, ProjectFact, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
+import type { CoreResult, ProjectBlock, ProjectFact, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
 import {
-  activeIdeasMessageId, channelMetadata, displayValue, factStatusLabels, groupFacts,
+  activeIdeasMessageId, channelMetadata, companionUnavailableMessage, companionWritingLabel,
+  displayValue, factStatusLabels, groupFacts,
 } from "@/lib/conversation/web-presentation.mts";
 import { BrandMark } from "../../web-brand";
 
@@ -26,6 +27,7 @@ type Conversation = {
   summaryValidated: boolean;
   lastChannel: string | null;
   facts: ProjectFact[];
+  blocks: ProjectBlock[];
   messages: Message[];
   quickActions: readonly { id: string; label: string }[];
 };
@@ -83,7 +85,7 @@ export function ConversationWorkspace({
   async function submit(content: { kind: "text"; text: string } | { kind: "quick_reply"; actionId: string }) {
     if (!conversation || sending) return;
     setSending(true);
-    announce("BienAIder prépare une réponse…");
+    announce(companionWritingLabel);
     setError("");
     let reply = "";
     try {
@@ -97,6 +99,11 @@ export function ConversationWorkspace({
         }),
       });
       const result = await response.json() as CoreResult;
+      if (result.status === "engine_unavailable") {
+        setError(companionUnavailableMessage(result.reason));
+        if (content.kind === "text") setDraft((previous) => previous || content.text);
+        return;
+      }
       if (result.status === "version_conflict") {
         setConversation(await readConversation());
         setError("Votre projet a changé. La conversation a été actualisée ; vérifiez votre réponse avant de la renvoyer.");
@@ -136,6 +143,7 @@ export function ConversationWorkspace({
   const lastMessage = conversation?.messages.at(-1);
   const activeIdeasId = conversation ? activeIdeasMessageId(conversation.messages) : null;
   const lastExchangeDate = lastMessage && new Date(lastMessage.createdAt);
+  const factGroups = conversation ? groupFacts(conversation.facts, conversation.blocks) : [];
   const sheet = (
     <>
       <p className="web-eyebrow">Votre projet</p>
@@ -150,32 +158,38 @@ export function ConversationWorkspace({
           ))}
         </div>
       )}
-      {!conversation?.facts.length ? (
+      {factGroups.length === 0 ? (
         <p className="mt-5 text-sm leading-7 text-ink-3">Les informations retenues apparaîtront ici. Vous gardez la main pour les corriger dans la conversation.</p>
       ) : (
         <div className="mt-5">
-          {groupFacts(conversation.facts).map((group) => (
-            <section aria-label={group.label} className="web-fact-group" key={group.id}>
-              <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-                <span aria-hidden="true" className={`web-fact-mark ${group.facts.every((fact) => fact.status === "confirmed") ? "confirmed" : ""}`}>
-                  {group.facts.every((fact) => fact.status === "confirmed") ? "✓" : "?"}
-                </span>
-                {group.label}
-              </h3>
-              <ul className="mt-2 space-y-2">
-                {group.facts.map((fact) => (
-                  <li className="flex flex-wrap items-baseline gap-2 text-sm leading-6" key={fact.id}>
-                    <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{displayValue(fact.value)}</span>
-                    {fact.status !== "confirmed" && (
-                      <span className={`rounded-full px-2 py-0.5 text-xs ${fact.status === "inferred" ? "bg-paper text-ink-2" : "bg-amber-100 text-amber"}`}>
-                        {factStatusLabels[fact.status]}
+          {factGroups.map(({ id, label, facts }) => {
+            const confirmed = facts.length > 0 && facts.every((fact) => fact.status === "confirmed");
+            return (
+              <section aria-label={label} className="web-fact-group" key={id}>
+                <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                  <span aria-hidden="true" className={`web-fact-mark ${confirmed ? "confirmed" : ""}`}>
+                    {confirmed ? "✓" : "?"}
+                  </span>
+                  {label}
+                </h3>
+                <ul className="mt-2 space-y-2">
+                  {facts.map((fact) => (
+                    <li className="flex flex-wrap items-baseline gap-2 text-sm leading-6" key={fact.id}>
+                      <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
+                        {fact.field.scope === "specialized" && <span className="font-medium">{fact.field.key} : </span>}
+                        {displayValue(fact.value)}
                       </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </section>
-          ))}
+                      {fact.status !== "confirmed" && (
+                        <span className={`rounded-full px-2 py-0.5 text-xs ${fact.status === "inferred" ? "bg-paper text-ink-2" : "bg-amber-100 text-amber"}`}>
+                          {factStatusLabels[fact.status]}
+                        </span>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
         </div>
       )}
       {conversation && (
@@ -243,7 +257,7 @@ export function ConversationWorkspace({
                 </div>
               </article>
             ))}
-            {sending && <p className="text-sm text-ink-2">BienAIder prépare une réponse…</p>}
+            {sending && <p className="text-sm text-ink-2">{companionWritingLabel}</p>}
             </div>
           </div>
 

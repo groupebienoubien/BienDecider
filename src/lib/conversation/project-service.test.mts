@@ -4,8 +4,116 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { InvalidQuickReplyError } from "./maquette-engine.mts";
 import { projectService } from "./project-service.mts";
+import type { CompanionTransport } from "../companion/client.ts";
+import type { CompanionOutput } from "../companion/schema.ts";
 
 const databaseUrl = process.env.CONVERSATION_TEST_DATABASE_URL;
+
+test("persists LLM operations and block history atomically, isolates context, replays and rolls back failed turns", {
+  skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database.",
+}, async () => {
+  assert.ok(databaseUrl);
+  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(databaseUrl).hostname));
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  let output: CompanionOutput = {
+    reply: "Votre atelier est noté.", intent: "answer", quickReplies: [],
+    operations: [
+      { op: "create_block", ref: "atelier", type: "other", title: "Atelier partagé" },
+      { op: "set_fact", field: { scope: "specialized", block: "atelier", key: "places" }, value: "12", status: "confirmed" },
+    ],
+  };
+  let fail = false;
+  const contexts: string[] = [];
+  const transport: CompanionTransport = {
+    async create(request) {
+      contexts.push(JSON.stringify(request.messages));
+      if (fail) throw new Error("provider payload must never be logged");
+      return {
+        model: "simulated-model", stop_reason: "end_turn", usage: { input_tokens: 40, output_tokens: 20 },
+        content: [{ type: "text", text: JSON.stringify(output), citations: null }],
+      };
+    },
+  };
+  const env = { COMPANION_ENGINE: "llm", ANTHROPIC_API_KEY: "placeholder-never-used" };
+  const service = projectService(db, { env, transport });
+  try {
+    const expiresAt = new Date(Date.now() + 300_000);
+    const owner = await service.create(undefined, expiresAt);
+    assert.ok(owner.issuedSecret);
+    const sibling = await service.create(owner.issuedSecret, expiresAt);
+    await db.projectBlock.create({ data: {
+      projectId: sibling.projectId, type: "other", title: "sibling-private-content", position: 0,
+    } });
+    const siblingBlock = await db.projectBlock.findFirstOrThrow({ where: { projectId: sibling.projectId } });
+    // The configuration may change, but this conversation must retain its LLM.
+    env.COMPANION_ENGINE = "rules";
+    const submission = {
+      content: { kind: "text", text: "12 places" }, expectedProjectVersion: 0, idempotencyKey: "create-block",
+    } as const;
+    const accepted = await service.submit(owner.issuedSecret, owner.conversationId, submission);
+    assert.equal(accepted.status, "processed");
+    if (accepted.status !== "processed") assert.fail();
+    assert.equal(accepted.projectVersion, 1);
+    assert.equal(accepted.engineMetrics?.promptVersion, "003-v1");
+    const created = accepted.blockChanges?.[0];
+    assert.equal(created?.kind, "create_block");
+    if (created?.kind !== "create_block") assert.fail();
+    const blockId = created.block.id;
+    const read = await service.read(owner.issuedSecret, owner.conversationId);
+    assert.equal(read.status, "resumed");
+    if (read.status !== "resumed") assert.fail();
+    assert.equal(read.blocks[0].id, blockId);
+    assert.equal(read.facts[0].field.scope, "specialized");
+    assert.equal(read.facts[0].source.messageId, read.messages[0].id);
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, submission), accepted);
+    assert.equal(contexts.length, 1, "idempotent replay never calls the model again");
+
+    output = {
+      ...output, operations: [
+        { op: "rename_block", blockId, title: "Fabrique" },
+        { op: "rename_block", blockId: siblingBlock.id, title: "illegal-rename" },
+        { op: "set_fact", field: { scope: "specialized", block: siblingBlock.id, key: "secret" }, value: "illegal-value", status: "confirmed" },
+      ],
+    };
+    const renamed = await service.submit(owner.issuedSecret, owner.conversationId, {
+      ...submission, idempotencyKey: "rename-block", expectedProjectVersion: 1,
+    });
+    assert.equal(renamed.status, "processed");
+    if (renamed.status !== "processed") assert.fail();
+    assert.equal(renamed.projectVersion, 2);
+    assert.equal(renamed.blockChanges?.length, 1);
+    assert.doesNotMatch(contexts.join(" "), /sibling-private-content|anonymousSessionId|externalIdHash|channelIdentityId/);
+    assert.ok(contexts.every((context) => !context.includes(siblingBlock.id)));
+    assert.equal((await db.projectBlock.findFirstOrThrow({ where: { projectId: sibling.projectId } })).title, "sibling-private-content");
+
+    const retryable = { ...submission, idempotencyKey: "retryable", expectedProjectVersion: 2 };
+    fail = true;
+    const before = await service.read(owner.issuedSecret, owner.conversationId);
+    const dialogueBefore = await db.conversation.findUniqueOrThrow({ where: { id: owner.conversationId } });
+    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, retryable), { status: "engine_unavailable" });
+    assert.deepEqual(await service.read(owner.issuedSecret, owner.conversationId), before);
+    assert.deepEqual(await db.conversation.findUniqueOrThrow({ where: { id: owner.conversationId } }), dialogueBefore);
+    assert.equal(await db.projectVersion.count({ where: { projectId: owner.projectId } }), 3);
+    fail = false;
+    output = { ...output, operations: [{ op: "remove_block", blockId }] };
+    const removed = await service.submit(owner.issuedSecret, owner.conversationId, retryable);
+    assert.equal(removed.status, "processed", "the failed idempotency key is reusable");
+    if (removed.status !== "processed") assert.fail();
+    assert.equal(removed.projectVersion, 3);
+    const storedBlock = await db.projectBlock.findUniqueOrThrow({
+      where: { projectId_id: { projectId: owner.projectId, id: blockId } },
+    });
+    assert.equal(storedBlock.active, false);
+    assert.equal(storedBlock.title, "Fabrique");
+    assert.equal(storedBlock.schemaVersion, 3);
+    const history = await db.projectVersion.findMany({ where: { projectId: owner.projectId }, orderBy: { number: "asc" } });
+    assert.deepEqual(history.slice(1).map(({ blockChanges }) => blockChanges), [
+      accepted.blockChanges, renamed.blockChanges, removed.blockChanges,
+    ]);
+  } finally {
+    await db.$disconnect();
+  }
+});
 
 test("commits and resumes a versioned project, with rollback and guest isolation", {
   skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database.",
@@ -13,7 +121,7 @@ test("commits and resumes a versioned project, with rollback and guest isolation
   assert.ok(databaseUrl);
   assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(databaseUrl).hostname));
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
-  const service = projectService(db);
+  const service = projectService(db, { env: { COMPANION_ENGINE: "rules" } });
   try {
     const expiresAt = new Date(Date.now() + 60_000);
     const { projectId, conversationId, issuedSecret } = await service.create(undefined, expiresAt);
@@ -98,7 +206,7 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
   assert.ok(databaseUrl);
   assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(databaseUrl).hostname));
   const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
-  const service = projectService(db);
+  const service = projectService(db, { env: { COMPANION_ENGINE: "rules" } });
   const whatsapp = { channel: "whatsapp", externalIdHash: `hash-${crypto.randomUUID()}` } as const;
   try {
     const expiresAt = new Date(Date.now() + 60_000);

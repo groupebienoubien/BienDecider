@@ -63,3 +63,22 @@ test("structured values stay readable and an explicit unknown is not a confirmed
   assert.equal(displayValue(false), "false");
   assert.equal(displayValue({ type: "application" }), '{"type":"application"}');
 });
+
+test("the Web sheet puts titled active blocks after universal rubrics and hides retired or foreign blocks", () => {
+  const base: ProjectFact = {
+    id: "activity", field: { scope: "universal", key: "activite" }, value: "Atelier",
+    status: "confirmed", source: { kind: "user", messageId: "source" },
+  };
+  const groups = groupFacts([
+    { ...base, id: "special", field: { scope: "specialized", blockId: "active", key: "places" } },
+    { ...base, id: "retired", field: { scope: "specialized", blockId: "retired", key: "secret" } },
+    base,
+    { ...base, id: "foreign", field: { scope: "specialized", blockId: "foreign", key: "secret" } },
+  ], [
+    { id: "active", title: "Fabrique", active: true, position: 1, schemaVersion: 2, type: "other" },
+    { id: "empty", title: "Prochain atelier", active: true, position: 2, schemaVersion: 1, type: "other" },
+    { id: "retired", title: "Ancien atelier", active: false, position: 0, schemaVersion: 3, type: "other" },
+  ]);
+  assert.deepEqual(groups.map(({ label }) => label), ["Votre activité", "Fabrique", "Prochain atelier"]);
+  assert.deepEqual(groups.flatMap(({ facts }) => facts.map(({ id }) => id)), ["activity", "special"]);
+});

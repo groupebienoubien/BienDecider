@@ -62,6 +62,14 @@ export async function submitSimulatedWhatsApp(request: NextRequest) {
       ...(result.status === "processed" ? { projectVersion: result.projectVersion, reply } : {}),
       ...(result.status === "version_conflict" ? { currentProjectVersion: result.currentProjectVersion } : {}),
       ...(result.status === "consent_required" ? { consent: WHATSAPP_SESSION_CONSENT } : {}),
+      ...(result.status === "engine_unavailable" ? {
+        reply: toShortReply({
+          text: result.reason === "turn_limit"
+            ? "Cette conversation a atteint la limite de 80 tours du compagnon. Vous pouvez relire votre fiche sur le Web."
+            : "Le compagnon n'a pas pu répondre. Votre message est conservé, vous pouvez le renvoyer.",
+          quickActions: [],
+        }),
+      } : {}),
     }, submitStatus[result.status]);
   } catch (error) {
     if (error instanceof InvalidQuickReplyError) return json({ status: "invalid_action", simulated: true, notice }, 400);

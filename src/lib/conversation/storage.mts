@@ -65,6 +65,20 @@ export const recordedResult = z.object({
     recordedAt: z.string(),
   })),
   summaryValidated: z.boolean(),
+  blockChanges: z.array(z.discriminatedUnion("kind", [
+    z.object({
+      kind: z.literal("create_block"),
+      block: z.object({
+        id: z.string(), type: z.enum(["application", "automation", "ai", "site", "integration", "business_tool", "other"]).nullable(),
+        title: z.string(), active: z.boolean(), position: z.int(), schemaVersion: z.int(),
+      }),
+    }),
+    z.object({ kind: z.literal("rename_block"), blockId: z.string(), title: z.string(), previousTitle: z.string() }),
+    z.object({ kind: z.literal("remove_block"), blockId: z.string() }),
+  ])).optional(),
+  engineMetrics: z.object({
+    promptVersion: z.string(), model: z.string(), inputTokens: z.number(), outputTokens: z.number(), latencyMs: z.number(),
+  }).optional(),
 });
 
 const dialogueMetadata = z.object({

@@ -11,6 +11,7 @@ npm-debug.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+/eval/reports/
 
 # Ancienne maquette (archive locale, non versionnee)
 /maquette_old/
