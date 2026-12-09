@@ -86,6 +86,11 @@ Voir `specs/003-compagnon-llm/spec.md` (US-010 à US-019).
 - **US-063** Sécurité : revue (authentification, autorisations, injection de prompt, XSS).
 - **US-064** Recette de bout en bout reprenant les scénarios A à G de `maquette/docs/QA_REPORT.md`.
 
+### 011 · Administration et monitoring
+- **US-070** Compte administrateur par liste d'e-mails, page de monitoring en lecture seule.
+- **US-071** Connexions (qui, quand), consommation de tokens par compte, projet et appel, santé du compagnon, activité, sécurité, exploitation.
+- Reporté : solde de crédits Anthropic (aucune API ne l'expose ; estimation possible par solde relevé moins coûts de l'Admin API).
+
 ## Hors périmètre (comme la maquette)
 Paiement, tarifs et contrats, modération. WhatsApp réel (Meta) : chantier séparé après 002.
 
