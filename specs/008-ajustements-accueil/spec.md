@@ -2,7 +2,7 @@
 
 > Statut : livrée ; US-085 validée et implémentée le 9 décembre 2026.
 >
-> Origine : cahier de rework externe « BienAIder V2 » (9 décembre 2026), confronté au dépôt et au site lancé en local. Seuls les écarts constatés en navigateur sont retenus ici.
+> Origine : cahier de rework externe « BienDecider V2 » (9 décembre 2026), confronté au dépôt et au site lancé en local. Seuls les écarts constatés en navigateur sont retenus ici.
 
 ## Pourquoi
 L'accueil livré en 001 respecte déjà l'essentiel du cahier : accroche « Faites-en un projet clair », saisie avec libellé, bouton désactivé si la saisie est vide, protection contre le double envoi, message conservé en cas d'erreur, amorces sans envoi, démonstration « Exemple fictif » avec pause, choix d'étape, suspension hors écran et respect des mouvements réduits, aucun débordement de 320 à 1440 px.
@@ -38,7 +38,7 @@ Points du cahier écartés ou renvoyés à une autre spec :
 | Recommandation du cahier | Décision | Raison |
 |---|---|---|
 | Fichiers `AUDIT_AS_IS.md`, `REWORK_PLAN.md`, `TEST_REPORT.md`, `CHANGELOG_REWORK.md` | Écartée | Les specs `NNN/` (spec, plan, tâches) et l'historique Git jouent déjà ce rôle. Des fichiers en plus feraient doublon (constitution §1). |
-| Nouveau sous-titre « … à trouver un expert pour avancer » (proposition du cahier) | Écartée | En 006, c'est le développeur qui se manifeste. BienAIder ne garantit pas de trouver un expert. |
+| Nouveau sous-titre « … à trouver un expert pour avancer » (proposition du cahier) | Écartée | En 006, c'est le développeur qui se manifeste. BienDecider ne garantit pas de trouver un expert. |
 | Boutons « Continuer à préciser » et « Comprendre la mise en relation » dans la démonstration | Écartée | Des boutons inactifs dans un exemple fictif embrouilleraient le visiteur, qui pourrait les prendre pour de vraies actions. |
 | Statuts confirmé, déduit et inconnu dans la fiche | Déjà fait | Ces statuts sont déjà gérés dans la fiche vivante (001b, 003). |
 | Mise en relation avec les états `submitted`, `matched`… | Déjà fait, autrement | En 006, le développeur manifeste son intérêt et le porteur accepte ou refuse. Il n'y a ni appariement automatique ni faux profil. |
@@ -58,7 +58,7 @@ Points du cahier écartés ou renvoyés à une autre spec :
 
 - Le titre principal est conservé. L'accroche suivante est visible juste en dessous, avant la saisie et au premier écran à 320 × 780 px et 1366 × 900 px. La question « Une idée, un besoin ou simplement une envie ? » disparaît.
 
-  > BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l'IA.
+  > BienDecider vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l'IA.
 
 - Un bouton « Espace développeurs » dans l'en-tête donne accès aux projets publiés, y compris à 320 px. Les liens de compte et l'accès à la reprise d'un projet restent disponibles.
 - « Ce qui est réel » disparaît de la navigation. Les anciens liens vers cette page restent utilisables et conduisent à la politique de confidentialité, qui reprend les informations utiles sur les données. Les conditions d'utilisation expliquent le rôle et les limites du service et ce qui reste simulé.

@@ -8,7 +8,7 @@ import { matchingService } from "@/lib/matching/matching-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
-export const metadata: Metadata = { title: "Mes échanges · BienAIder" };
+export const metadata: Metadata = { title: "Mes échanges · BienDecider" };
 
 export default async function ExchangesPage({ searchParams }: PageProps<"/developpeurs/echanges">) {
   const account = await requireUser({ role: "developer", retour: "/developpeurs/echanges" });

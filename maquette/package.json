@@ -1,7 +1,7 @@
 ﻿{
-  "name": "bienaider-maquette",
+  "name": "biendecider-maquette",
   "private": true,
-  "description": "Maquette interactive BienAIder : outillage de test uniquement, l'application s'ouvre sans installation.",
+  "description": "Maquette interactive BienDecider : outillage de test uniquement, l'application s'ouvre sans installation.",
   "scripts": {
     "test": "npm run test:engine && npm run test:e2e",
     "test:engine": "node --test tests/engine.test.cjs tests/accounts.test.cjs",

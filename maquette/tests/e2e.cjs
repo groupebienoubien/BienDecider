@@ -426,7 +426,7 @@ async function step(name, fn) {
     await page.keyboard.press('Enter');
     await page.waitForSelector('.msg.assistant:not([aria-hidden])');
     await page.waitForFunction(() => document.activeElement?.id === 'entry');
-    await page.waitForFunction(() => /BienAIder/.test(document.getElementById('announce').textContent));
+    await page.waitForFunction(() => /BienDecider/.test(document.getElementById('announce').textContent));
   });
   await step('Réinitialisation de la démonstration', async () => {
     await u.go('a-propos');

@@ -1,4 +1,4 @@
-# Spécification UX · BienAIder
+# Spécification UX · BienDecider
 
 ## Parcours cibles
 
@@ -67,7 +67,7 @@ Une correction faite par l'entrepreneur dans la fiche ne retire pas la validatio
 | État | Traitement |
 |---|---|
 | Vide | Accueil avec saisie ; fiche « Votre fiche se remplira… » ; « Mes projets » et « Mes échanges » vides : carte avec action ; aucun intérêt : carte explicative. |
-| Chargement | Indicateur « BienAIder écrit » ; envoi bloqué pendant la réponse. |
+| Chargement | Indicateur « BienDecider écrit » ; envoi bloqué pendant la réponse. |
 | Erreur | Formulaires : message sous le champ concerné, champ signalé et focalisé, saisie conservée (hors mot de passe). Ailleurs : bandeau d'information (saisie vide, consentement manquant, sauvegarde impossible). |
 | Accès refusé | Page protégée sans session : connexion avec motif, puis retour à la page demandée. Mauvais rôle : page « non disponible avec ce compte » avec changement de compte. |
 | Partage impossible | Liste de contrôle des éléments manquants ; coordonnée détectée → publication désactivée. |

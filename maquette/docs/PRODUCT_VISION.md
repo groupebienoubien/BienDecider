@@ -1,8 +1,8 @@
-# Vision produit · BienAIder
+# Vision produit · BienDecider
 
 ## Proposition de valeur
 
-BienAIder aide un entrepreneur à transformer une idée, une difficulté ou une intuition en **projet suffisamment clair pour être confié à un développeur**, puis à rencontrer ce développeur s'il le souhaite.
+BienDecider aide un entrepreneur à transformer une idée, une difficulté ou une intuition en **projet suffisamment clair pour être confié à un développeur**, puis à rencontrer ce développeur s'il le souhaite.
 
 > Une idée ou un problème → une conversation utile → un besoin clarifié → une fiche projet relue → une mise en relation choisie.
 
@@ -36,9 +36,9 @@ La complexité est absorbée par l'application : l'entrepreneur discute, il ne r
 7. **Vouvoiement systématique**, sans jargon technique.
 8. **Lisibilité avant exhaustivité.** Ce qui a été compris s'affiche à part de la question posée ; les listes longues (pistes, récapitulatif) deviennent des cartes ; la fiche montre d'abord ce qui est acquis, puis ce qui reste à aborder.
 9. **Le canal change la présentation, pas le sens.** WhatsApp privilégie les échanges courts ; les tâches de relecture, de correction fine et de publication se terminent si nécessaire sur le Web.
-10. **Un numéro n'est pas une identité BienAIder.** Le contrôle d'un numéro permet une preuve de rattachement, jamais l'accès implicite à un compte ou à ses projets.
+10. **Un numéro n'est pas une identité BienDecider.** Le contrôle d'un numéro permet une preuve de rattachement, jamais l'accès implicite à un compte ou à ses projets.
 
-## Ce que BienAIder n'est pas
+## Ce que BienDecider n'est pas
 
 Ni un outil de rédaction de cahier des charges, ni une place de marché aux enchères, ni un générateur de devis. Les questions de prix, de contrat et de délai relèvent de l'échange avec le développeur.
 

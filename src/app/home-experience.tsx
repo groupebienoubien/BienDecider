@@ -118,7 +118,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
             <em>Faites-en un projet clair.</em>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
-            BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l&apos;IA.
+            BienDecider vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l&apos;IA.
           </p>
 
           {resume}

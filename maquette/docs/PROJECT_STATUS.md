@@ -1,4 +1,4 @@
-# État du projet · BienAIder
+# État du projet · BienDecider
 
 Mis à jour le 8 décembre 2026, à la fin des lots 7 à 9 (lisibilité, comptes, espaces par rôle).
 

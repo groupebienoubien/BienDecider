@@ -12,7 +12,7 @@ Entrepreneur invité ou connecté, sur ordinateur ou mobile, propriétaire du pr
 Bulles, encadré « Ajouté à votre fiche », cartes de pistes avec « Choisir » sur la dernière proposition, carte de récapitulatif, rubriques groupées, fiche latérale et volet mobile « Voir ma fiche » (Échap), indicateur d'écriture, message d'échec avec texte remis dans la saisie. Ces comportements sont repris dans la recette automatisée de cette tranche, pas redéveloppés.
 
 ## User stories
-- **US-020 Envoyer et lire.** Indicateur « BienAIder écrit », envoi bloqué pendant la réponse, réponse annoncée aux lecteurs d'écran, erreurs lisibles avec texte conservé.
+- **US-020 Envoyer et lire.** Indicateur « BienDecider écrit », envoi bloqué pendant la réponse, réponse annoncée aux lecteurs d'écran, erreurs lisibles avec texte conservé.
 - **US-021 Réponse lisible.** Encadré « Ajouté à votre fiche » séparé du texte ; une seule question par réponse, mise en avant.
 - **US-022 Fiche vivante.** 10 rubriques (et blocs spécialisés de 003), acquises d'abord ; « Encore à aborder » regroupe les rubriques vides, chacune cliquable pour la compléter directement.
 - **US-023 Statuts et origine.** Chaque élément montre son statut (confirmé, déduit, à confirmer, à préciser, en conflit). Une icône discrète mène au message d'origine dans la conversation ; un élément corrigé dans la fiche porte l'étiquette « Modifié ».

@@ -136,7 +136,7 @@
       S.commit(p);
       if (!S.save()) for (const t of S.takeNotices()) notice(t);
       ui.pendingText = null; ui.typing = false;
-      render({focus:'entry'}); say('BienAIder : ' + r.reply);
+      render({focus:'entry'}); say('BienDecider : ' + r.reply);
     } catch {
       ui.pendingText = null; ui.typing = false; ui.draft = text;
       render({focus:'entry'}); notice('Votre message n’a pas pu être traité. Réessayez.');

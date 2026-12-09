@@ -65,7 +65,7 @@ Prisma/PostgreSQL est la source de vérité. Les contrôles d'accès vivent dans
 
 > Noms et exactitude des champs à confirmer lors de l'implémentation, à partir de migrations relues à la main.
 
-La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/migration.sql) est générée hors ligne depuis un schéma vide. Elle ne reprend aucune migration de l'ancienne application. Avant `prisma migrate deploy`, vérifier que l'URL cible un schéma PostgreSQL vide dédié à BienAIder, sans tables ni historique `_prisma_migrations` de l'ancienne application. Si la base actuelle sert encore à l'ancienne application, conserver ses données et provisionner une cible distincte ; ne pas réinitialiser ni baseliner son schéma pour cette migration.
+La [migration initiale](../../prisma/migrations/20261208203600_multichannel_mvp/migration.sql) est générée hors ligne depuis un schéma vide. Elle ne reprend aucune migration de l'ancienne application. Avant `prisma migrate deploy`, vérifier que l'URL cible un schéma PostgreSQL vide dédié à BienDecider, sans tables ni historique `_prisma_migrations` de l'ancienne application. Si la base actuelle sert encore à l'ancienne application, conserver ses données et provisionner une cible distincte ; ne pas réinitialiser ni baseliner son schéma pour cette migration.
 
 ### `Conversation`
 
@@ -218,7 +218,7 @@ Les trois routes de conversation sont disponibles pour le Web, et le simulateur 
 
 - Aucune clé Meta dans le dépôt.
 - Aucun numéro WhatsApp en clair dans les logs, captures ou rapports.
-- Distinguer contrôle du canal, session BienAIder et consentements.
+- Distinguer contrôle du canal, session BienDecider et consentements.
 - Rattachement à usage unique, expirable et révocable.
 - Suppression planifiée, après 7 jours, des conversations ayant reçu un message WhatsApp et non rattachées : route `GET /api/cron/purge-expired` appelée chaque jour par Vercel Cron (`vercel.json`), refusée sans `Authorization: Bearer $CRON_SECRET`. Les projets invités purement Web ne sont pas purgés par ce mécanisme.
 - Aucun endpoint de webhook public dans cette tranche.

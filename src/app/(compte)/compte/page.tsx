@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth/current";
 import { simulatorEnabled } from "@/lib/conversation/whatsapp-simulator";
 import { getPrisma } from "@/lib/prisma";
 
-export const metadata: Metadata = { title: "Mon compte · BienAIder" };
+export const metadata: Metadata = { title: "Mon compte · BienDecider" };
 
 const roles = { entrepreneur: "Entrepreneur", developer: "Développeur" } as const;
 

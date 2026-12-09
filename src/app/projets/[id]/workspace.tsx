@@ -206,7 +206,7 @@ export function ConversationWorkspace({
         return;
       }
       setConversation(await readConversation());
-      reply = `BienAIder : ${result.response.text}`;
+      reply = `BienDecider : ${result.response.text}`;
     } catch {
       rollback();
       setError("Une erreur est survenue pendant l’envoi. Vérifiez votre connexion puis réessayez.");
@@ -473,8 +473,8 @@ export function ConversationWorkspace({
   return (
     <>
       <main className="web-workspace" id="contenu" tabIndex={-1}>
-        <section aria-label="Conversation avec BienAIder" className="web-conversation">
-          <h1 className="sr-only">Conversation avec BienAIder</h1>
+        <section aria-label="Conversation avec BienDecider" className="web-conversation">
+          <h1 className="sr-only">Conversation avec BienDecider</h1>
 
           <div aria-label="Historique de la conversation" className="web-stream" ref={stream} tabIndex={0}>
             <div className="web-stream-inner">
@@ -493,7 +493,7 @@ export function ConversationWorkspace({
               >
                 {message.role === "assistant" && <span aria-hidden="true" className="web-avatar"><BrandMark /></span>}
                 <div className="web-msg-body">
-                  <span className="sr-only">{message.role === "user" ? "Vous" : "BienAIder"} : </span>
+                  <span className="sr-only">{message.role === "user" ? "Vous" : "BienDecider"} : </span>
                   {message.display && message.display.notes.length > 0 && (
                     <ul aria-label="Ajouté à votre fiche" className="web-notes">
                       {message.display.notes.map((note, index) => (

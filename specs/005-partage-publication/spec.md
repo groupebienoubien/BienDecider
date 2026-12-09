@@ -31,7 +31,7 @@ La fiche n'a de valeur que si un développeur peut la lire et y répondre. Mais 
 - [ ] « Mes projets » affiche « Brouillon privé », « Publié · lien privé » ou « Publié · public », et « Modifié depuis la publication » le cas échéant.
 
 ## Hors périmètre
-Liste publique et manifestation d'intérêt (006), envoi du lien par e-mail depuis BienAIder (l'entrepreneur copie le lien), modération, anonymisation automatique au-delà de la détection de formats.
+Liste publique et manifestation d'intérêt (006), envoi du lien par e-mail depuis BienDecider (l'entrepreneur copie le lien), modération, anonymisation automatique au-delà de la détection de formats.
 
 ## Décisions prises
 1. **Trois niveaux de visibilité** : privé, lien privé, public.

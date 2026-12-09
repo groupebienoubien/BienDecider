@@ -5,7 +5,7 @@ import { RegisterForm } from "@/components/account/forms";
 import { currentAccount, homeFor } from "@/lib/auth/current";
 import { internalReturnPath } from "@/lib/auth/return-to";
 
-export const metadata: Metadata = { title: "Créer un compte · BienAIder" };
+export const metadata: Metadata = { title: "Créer un compte · BienDecider" };
 
 export default async function RegisterPage({ searchParams }: PageProps<"/inscription">) {
   const { retour, role } = await searchParams;
@@ -16,7 +16,7 @@ export default async function RegisterPage({ searchParams }: PageProps<"/inscrip
   return (
     <>
       <p className="web-eyebrow">Créer un compte</p>
-      <h1 className="web-hero-title">Votre espace BienAIder</h1>
+      <h1 className="web-hero-title">Votre espace BienDecider</h1>
       <RegisterForm initialRole={role === "developpeur" ? "developer" : "entrepreneur"} retour={path} />
       <p className="mt-6 text-center">
         Déjà inscrit ? <Link className="text-forest underline" href={login}>Se connecter</Link>

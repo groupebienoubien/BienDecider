@@ -7,7 +7,7 @@ import { matchingService } from "@/lib/matching/matching-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
-export const metadata: Metadata = { title: "Projets publiés · BienAIder" };
+export const metadata: Metadata = { title: "Projets publiés · BienDecider" };
 
 export default async function DevelopersPage({ searchParams }: PageProps<"/developpeurs">) {
   const { apres } = await searchParams;

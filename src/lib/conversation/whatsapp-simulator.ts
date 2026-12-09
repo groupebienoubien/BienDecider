@@ -10,7 +10,7 @@ import { allowsWrite, getSecret, json, reportFailure, submitBody, submitStatus, 
 const notice = "Simulation : aucun message WhatsApp réel n'est envoyé ni reçu.";
 export const WHATSAPP_SESSION_CONSENT = {
   textVersion: "whatsapp-session-v1",
-  text: "J’accepte que les messages saisis dans cette session de simulation WhatsApp soient associés aux projets de cette session BienAIder. Cette simulation locale n’envoie ni ne reçoit de vrai message WhatsApp. Le numéro fictif n’est pas stocké en clair et ne donne aucun accès aux projets.",
+  text: "J’accepte que les messages saisis dans cette session de simulation WhatsApp soient associés aux projets de cette session BienDecider. Cette simulation locale n’envoie ni ne reçoit de vrai message WhatsApp. Le numéro fictif n’est pas stocké en clair et ne donne aucun accès aux projets.",
 } as const;
 const simulatedBody = z.object({
   conversationId: uuid.optional(),

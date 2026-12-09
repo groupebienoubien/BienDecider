@@ -11,7 +11,7 @@ import { matchingService } from "@/lib/matching/matching-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
-export const metadata: Metadata = { title: "Profil du développeur · BienAIder", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Profil du développeur · BienDecider", robots: { index: false, follow: false } };
 
 const decisions = {
   accept: { label: "Accepter l’échange", done: "Échange accepté : le développeur voit désormais votre prénom.", style: "bg-forest text-white" },

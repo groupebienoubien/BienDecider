@@ -1,4 +1,4 @@
-# Plan de build · BienAIder
+# Plan de build · BienDecider
 
 Chaque lot se termine par `npm test` vert. Statut au 8 décembre 2026.
 

@@ -1,4 +1,4 @@
-# Rapport de recette · BienAIder
+# Rapport de recette · BienDecider
 
 Recette du 8 décembre 2026, après l'audit de lisibilité et l'ajout des comptes. Tous les résultats ci-dessous ont été **exécutés** ; ce qui ne l'a pas été figure dans « Non vérifié ».
 

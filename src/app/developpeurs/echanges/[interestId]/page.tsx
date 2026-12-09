@@ -11,7 +11,7 @@ import { matchingService } from "@/lib/matching/matching-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
-export const metadata: Metadata = { title: "Échange · BienAIder", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Échange · BienDecider", robots: { index: false, follow: false } };
 
 export default async function DeveloperThreadPage({ params, searchParams }: PageProps<"/developpeurs/echanges/[interestId]">) {
   const { interestId } = await params;

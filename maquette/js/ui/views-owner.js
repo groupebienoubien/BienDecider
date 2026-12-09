@@ -32,7 +32,7 @@ BA.views = BA.views || {};
     return `<section class="home">
       <div class="hero"><div>${eyebrow('Pour les entrepreneurs et les petites entreprises')}
         <h1>Décrivez votre idée.<br><em>Repartez avec un projet clair.</em></h1>
-        <p class="lead">Racontez votre besoin avec vos mots. BienAIder pose les bonnes questions, construit la fiche de votre projet, puis vous présente des développeurs, seulement si vous le décidez.</p>
+        <p class="lead">Racontez votre besoin avec vos mots. BienDecider pose les bonnes questions, construit la fiche de votre projet, puis vous présente des développeurs, seulement si vous le décidez.</p>
         ${startBlock(ctx)}
         <div class="promise"><span>${ICON.spark} Sans inscription pour commencer</span><span>${ICON.lock} Conversation privée</span><span>${ICON.check} Rien n’est publié sans votre accord</span></div>
       </div>
@@ -99,7 +99,7 @@ BA.views = BA.views || {};
       active:x.id === lastId && p.awaiting?.type === 'ideas' && !ui.typing})).join('');
     return `<div class="workspace">
       <section class="convo" aria-label="Conversation">
-        <div class="stream" id="stream" tabindex="0" aria-label="Historique de la conversation"><div class="stream-inner"><h1 class="sr-only">Conversation avec BienAIder</h1>
+        <div class="stream" id="stream" tabindex="0" aria-label="Historique de la conversation"><div class="stream-inner"><h1 class="sr-only">Conversation avec BienDecider</h1>
           ${messages}${pending}${typing}</div></div>
         <div class="dock">${ui.typing ? '' : chips(p)}
           <form class="composer" data-form="send"><label for="entry" class="sr-only">Votre message</label>

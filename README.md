@@ -1,6 +1,6 @@
-# BienDecider (produit BienAIder)
+# BienDecider
 
-BienAIder aide un porteur de projet à décrire son idée en conversation et en tire une fiche projet structurée, prête pour un premier échange avec un développeur.
+BienDecider aide un porteur de projet à décrire son idée en conversation et en tire une fiche projet structurée, prête pour un premier échange avec un développeur.
 
 - Production : https://bien-decider.vercel.app (déployée depuis `main`)
 - Stack : Next.js 16 (App Router) · React 19 · TypeScript strict · Tailwind 4 · Prisma 7 + PostgreSQL · Zod · Vercel

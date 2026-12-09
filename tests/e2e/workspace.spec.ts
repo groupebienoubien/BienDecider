@@ -168,7 +168,7 @@ test("Accueil : étapes au clavier sans défilement en mouvement réduit", async
 
 test("Accueil : une amorce garde le texte saisi et le brouillon survit au rechargement", async ({ page, context }) => {
   await page.goto("/");
-  await expect(page).toHaveTitle("BienAIder · De votre idée à un projet clair");
+  await expect(page).toHaveTitle("BienDecider · De votre idée à un projet clair");
   const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
   await idea.fill("Je ressaisis tout dans Excel");
   await page.getByRole("button", { name: "J’ai une idée à explorer" }).click();
@@ -193,7 +193,7 @@ test("Accueil : une amorce garde le texte saisi et le brouillon survit au rechar
 test("Accueil : accroche avant la saisie et accès à l’espace développeurs et aux informations légales", async ({ page }, testInfo) => {
   if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 780 });
   await page.goto("/");
-  const intro = page.getByText("BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l'IA.", { exact: true });
+  const intro = page.getByText("BienDecider vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l'IA.", { exact: true });
   const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
   await expect(intro).toBeInViewport({ ratio: 1 });
   const introBox = await intro.boundingBox();

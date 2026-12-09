@@ -88,7 +88,7 @@ BA.ui = (() => {
     const body = m.card ? card(m.card, active) : `<div class="bubble">${esc(m.text)}</div>`;
     return `<article class="msg ${mine ? 'user' : 'assistant'} ${m.kind === 'resume' ? 'resume' : ''} ${fresh ? 'new' : ''}" id="m-${esc(m.id)}">
       ${mine ? '' : name ? avatar(name) : `<span class="avatar" aria-hidden="true">${ICON.logo}</span>`}
-      <div class="msg-body"><div class="sr-only">${mine ? 'Vous' : esc(name || 'BienAIder')} :</div>${name ? `<div class="who">${esc(name)}</div>` : ''}${notes}${body}</div></article>`;
+      <div class="msg-body"><div class="sr-only">${mine ? 'Vous' : esc(name || 'BienDecider')} :</div>${name ? `<div class="who">${esc(name)}</div>` : ''}${notes}${body}</div></article>`;
   }
   function card(c, active) {
     const lead = c.lead ? `<p>${esc(c.lead)}</p>` : '';

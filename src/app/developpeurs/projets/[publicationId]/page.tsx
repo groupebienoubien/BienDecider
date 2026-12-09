@@ -11,7 +11,7 @@ import { attachmentService } from "@/lib/attachments/attachment-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
-export const metadata: Metadata = { title: "Fiche projet · BienAIder" };
+export const metadata: Metadata = { title: "Fiche projet · BienDecider" };
 
 export default async function PublishedBriefPage({ params }: PageProps<"/developpeurs/projets/[publicationId]">) {
   const { publicationId } = await params;

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { switchAccountAction } from "@/app/(compte)/actions";
 import { requireUser } from "@/lib/auth/current";
 
-export const metadata: Metadata = { title: "Page non disponible · BienAIder" };
+export const metadata: Metadata = { title: "Page non disponible · BienDecider" };
 
 const roles = { entrepreneur: "entrepreneur", developer: "développeur" } as const;
 

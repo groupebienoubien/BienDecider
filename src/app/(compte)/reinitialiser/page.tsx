@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ResetPasswordForm } from "@/components/account/forms";
 
-export const metadata: Metadata = { title: "Nouveau mot de passe · BienAIder", referrer: "no-referrer" };
+export const metadata: Metadata = { title: "Nouveau mot de passe · BienDecider", referrer: "no-referrer" };
 
 export default async function ResetPasswordPage({ searchParams }: PageProps<"/reinitialiser">) {
   const { jeton } = await searchParams;

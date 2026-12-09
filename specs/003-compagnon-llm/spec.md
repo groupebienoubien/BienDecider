@@ -3,7 +3,7 @@
 > Statut : validée par le porteur.
 
 ## Pourquoi
-Le compagnon est le cœur de BienAIder. Dans la maquette c'est un moteur à règles ; en production c'est un **LLM paramétré** qui reproduit la même conduite de dialogue (`maquette/docs/UX_SPEC.md`, « Règles conversationnelles ») avec une compréhension du langage naturel bien plus large. Cette spec livre le moteur et son banc d'évaluation, derrière le contrat du Core conversationnel de la spec 002. L'interface Web existante (002) le consomme sans refonte ; l'interface cible vient avec 001b.
+Le compagnon est le cœur de BienDecider. Dans la maquette c'est un moteur à règles ; en production c'est un **LLM paramétré** qui reproduit la même conduite de dialogue (`maquette/docs/UX_SPEC.md`, « Règles conversationnelles ») avec une compréhension du langage naturel bien plus large. Cette spec livre le moteur et son banc d'évaluation, derrière le contrat du Core conversationnel de la spec 002. L'interface Web existante (002) le consomme sans refonte ; l'interface cible vient avec 001b.
 
 ## Utilisateurs
 L'entrepreneur, indirectement : il converse, le compagnon répond et alimente sa fiche.

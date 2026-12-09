@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ForgotPasswordForm } from "@/components/account/forms";
 
-export const metadata: Metadata = { title: "Mot de passe oublié · BienAIder" };
+export const metadata: Metadata = { title: "Mot de passe oublié · BienDecider" };
 
 export default function ForgotPasswordPage() {
   return (

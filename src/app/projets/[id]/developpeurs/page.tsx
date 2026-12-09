@@ -9,7 +9,7 @@ import { matchingService } from "@/lib/matching/matching-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
-export const metadata: Metadata = { title: "Développeurs intéressés · BienAIder", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Développeurs intéressés · BienDecider", robots: { index: false, follow: false } };
 
 export default async function InterestedDevelopersPage({ params }: PageProps<"/projets/[id]/developpeurs">) {
   const { id } = await params;

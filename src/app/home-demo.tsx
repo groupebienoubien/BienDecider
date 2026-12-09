@@ -11,7 +11,7 @@ const steps = [
           <span className="sr-only">Vous : </span>Je passe mes soirées à préparer mes devis.
         </li>
         <li className="w-fit max-w-[92%] rounded-md rounded-bl-sm bg-sage-100 px-3 py-2 text-forest">
-          <span className="sr-only">BienAIder : </span>Quelles informations ressaisissez-vous à chaque devis ?
+          <span className="sr-only">BienDecider : </span>Quelles informations ressaisissez-vous à chaque devis ?
         </li>
         <li className="ml-auto w-fit max-w-[92%] rounded-md rounded-br-sm bg-forest px-3 py-2 text-white">
           <span className="sr-only">Vous : </span>Les coordonnées, les travaux et les tarifs.

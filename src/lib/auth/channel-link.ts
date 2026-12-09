@@ -7,7 +7,7 @@ const attemptLimit = 5;
 
 export const CHANNEL_LINK_CONSENT = {
   textVersion: "channel-link-v1",
-  text: "Je consens à associer à mon compte BienAIder le numéro de téléphone qui enverra le code de liaison. Je comprends que ce numéro pourra reprendre mes projets dans la simulation WhatsApp locale.",
+  text: "Je consens à associer à mon compte BienDecider le numéro de téléphone qui enverra le code de liaison. Je comprends que ce numéro pourra reprendre mes projets dans la simulation WhatsApp locale.",
 } as const;
 
 export function channelHashKey(env: NodeJS.ProcessEnv = process.env) {

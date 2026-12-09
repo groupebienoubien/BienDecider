@@ -153,7 +153,7 @@ En-tête (`SiteHeader` de 001) : invité → « Se connecter » (et « Reprendre
 | Nom | Rôle |
 |---|---|
 | `SERVICE_SMTP_URL` | URL secrète du relais SMTP déjà configuré |
-| `SERVICE_MAIL_FROM` | Expéditeur déjà autorisé par ce relais, par exemple `BienAIder <bonjour@…>` |
+| `SERVICE_MAIL_FROM` | Expéditeur déjà autorisé par ce relais, par exemple `BienDecider <bonjour@…>` |
 | `APP_BASE_URL` | Adresse publique utilisée dans les liens des e-mails |
 
 ## Dépendances

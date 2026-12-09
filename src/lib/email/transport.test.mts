@@ -5,7 +5,7 @@ import { passwordResetEmail } from "./templates.ts";
 import { accountEmailBaseUrl, accountEmailTransport } from "./transport.ts";
 
 const smtpUrl = "smtps://mock:mock@smtp.example.org:465";
-const from = "BienAIder <accounts@example.org>";
+const from = "BienDecider <accounts@example.org>";
 
 test("sends a reset message through the configured SMTP relay with the existing sender", async (t) => {
   const mailer = nodemailer.createTransport({ streamTransport: true, buffer: true });

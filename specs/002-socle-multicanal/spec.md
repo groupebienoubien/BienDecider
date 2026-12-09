@@ -6,7 +6,7 @@
 
 Un porteur de projet doit pouvoir commencer une conversation sur le Web ou sur WhatsApp, puis retrouver le même projet sans devoir recommencer ni perdre le contexte.
 
-Le moteur conversationnel et le cycle de vie du projet ne doivent appartenir à aucun canal. Web et WhatsApp sont deux points d'accès à la même expérience BienAIder.
+Le moteur conversationnel et le cycle de vie du projet ne doivent appartenir à aucun canal. Web et WhatsApp sont deux points d'accès à la même expérience BienDecider.
 
 La première priorité n'est pas de connecter WhatsApp, mais d'empêcher l'application d'être conçue autour du navigateur.
 
@@ -21,7 +21,7 @@ L'entrepreneur authentifié et le développeur sont des consommateurs futurs de 
 
 1. **Un projet, une conversation, plusieurs canaux.** Un changement fait depuis le Web est compris lors de la reprise sur WhatsApp, et inversement.
 2. **Le canal ne change pas le sens.** Les faits, les hypothèses, la maturité et les consentements restent identiques ; seule leur présentation est adaptée.
-3. **Le canal n'est pas une identité.** Détenir un numéro WhatsApp prouve seulement le contrôle de ce canal. Son rattachement à un compte BienAIder est une action explicite.
+3. **Le canal n'est pas une identité.** Détenir un numéro WhatsApp prouve seulement le contrôle de ce canal. Son rattachement à un compte BienDecider est une action explicite.
 4. **Aucun canal n'abaisse le contrôle utilisateur.** Publier, partager, envoyer une fiche ou relier un compte exige une action volontaire.
 5. **Un seul état métier de référence.** Les anciennes réponses, rappels ou écrans ne doivent pas créer une deuxième version contradictoire du projet.
 6. **Le retour au Web est toujours possible.** Les tâches de relecture longue, de correction fine, de publication et de gestion du compte restent disponibles sur le Web.
@@ -115,7 +115,7 @@ L'entrepreneur authentifié et le développeur sont des consommateurs futurs de 
 ## Arbitrages validés
 
 1. **Architecture :** monolithe modulaire Next.js/Prisma. Les frontières Core, Web, WhatsApp et persistance restent testables séparément, sans services déployables supplémentaires.
-2. **Démarrage WhatsApp :** conversation autorisée sans compte ; rattachement explicite à un compte BienAIder plus tard.
+2. **Démarrage WhatsApp :** conversation autorisée sans compte ; rattachement explicite à un compte BienDecider plus tard.
 3. **Messages proactifs :** aucun au MVP. Les échanges WhatsApp restent initiés par le porteur, hors réponse directe à son action.
 4. **Conservation non rattachée :** 7 jours maximum pour les conversations ayant reçu au moins un message WhatsApp et non rattachées à un compte, purgées par une tâche planifiée quotidienne. Les projets invités purement Web ne sont pas concernés. Règle sous réserve de validation DPO/Legal, suivie hors de cette spec.
 5. **Connecteur simulé :** texte court et réponses rapides simples ; aucune intégration Meta nécessaire.

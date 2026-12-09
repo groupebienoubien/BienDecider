@@ -1,4 +1,4 @@
-# Décisions · BienAIder
+# Décisions · BienDecider
 
 Décisions structurantes, alternatives écartées et justification. Les décisions marquées **(arbitrage)** ont été validées par le porteur le 8 décembre 2026.
 
@@ -17,7 +17,7 @@ Décisions structurantes, alternatives écartées et justification. Les décisio
 | D11 | Dix rubriques avec statut (confirmé, déduit, à confirmer) et lien vers le message d'origine | Cinq rubriques fixes | Traçabilité demandée ; distinguer ce qui est dit de ce qui est déduit. |
 | D12 | Maturité en trois niveaux fondée sur le contenu + récapitulatif validé | Nombre de questions posées | Exigence explicite : un projet n'est jamais « prêt » parce qu'on a posé N questions. |
 | D13 | Déduction implicitement confirmée au tour suivant si l'entrepreneur ne la contredit pas | Question de confirmation systématique | Évite des questions redondantes ; la déduction reste visible et corrigeable. |
-| D14 | Pistes en trois niveaux (sans développement, outil existant, sur mesure) | Proposer d'emblée un développement | BienAIder ne doit pas imposer une solution technique ; un entrepreneur peut repartir sans développeur. |
+| D14 | Pistes en trois niveaux (sans développement, outil existant, sur mesure) | Proposer d'emblée un développement | BienDecider ne doit pas imposer une solution technique ; un entrepreneur peut repartir sans développeur. |
 | D15 | Les corrections faites dans la fiche conservent la validation du récapitulatif | Revalidation systématique | L'entrepreneur qui corrige lui-même valide de fait. Une information apportée en conversation, elle, invalide le récapitulatif. |
 | D16 | Navigation par ancre (`#/conversation`, `#/partager`…) | État en mémoire uniquement | Le bouton Retour du navigateur fonctionne ; les écrans sont adressables pour les tests. |
 | D17 | Les formulations du porteur sont conservées telles quelles dans le brief, présentées comme « formulations du porteur » ; seul le titre est neutralisé (« mon club » → « le club ») | Réécrire à la troisième personne | Une réécriture automatique partielle produirait des phrases fausses. |

@@ -10,9 +10,9 @@ export function BrandMark() {
 
 export function WebBrand() {
   return (
-    <Link aria-label="BienAIder, accueil" className="web-brand" href="/">
+    <Link aria-label="BienDecider, accueil" className="web-brand" href="/">
       <BrandMark />
-      <span>Bien<em>AI</em>der</span>
+      <span>Bien<em>Decider</em></span>
     </Link>
   );
 }

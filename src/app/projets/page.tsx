@@ -11,7 +11,7 @@ import { getSiteVisitor, projectHref, type ProjectSummary } from "@/lib/site/vis
 import { publicationService } from "@/lib/publication/publication-service";
 import { matchingService } from "@/lib/matching/matching-service";
 
-export const metadata: Metadata = { title: "Mes projets · BienAIder" };
+export const metadata: Metadata = { title: "Mes projets · BienDecider" };
 
 const dateFormat = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "Europe/Paris" });
 const primary = "inline-flex min-h-11 items-center rounded-full bg-forest px-5 font-semibold text-white";

@@ -22,9 +22,9 @@ const inter = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "BienAIder · De votre idée à un projet clair",
+  title: "BienDecider · De votre idée à un projet clair",
   description:
-    "BienAIder aide les entrepreneurs à transformer une idée ou un problème en projet clair, à partager s’ils le souhaitent avec un développeur.",
+    "BienDecider aide les entrepreneurs à transformer une idée ou un problème en projet clair, à partager s’ils le souhaitent avec un développeur.",
 };
 
 export const viewport: Viewport = { themeColor: "#F6F4EE" };

@@ -12,7 +12,7 @@ import { currentPublicationActor } from "@/lib/publication/actor";
 import { publicationService } from "@/lib/publication/publication-service";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
-export const metadata: Metadata = { title: "Partager ma fiche · BienAIder", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Partager ma fiche · BienDecider", robots: { index: false, follow: false } };
 
 export default async function SharePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

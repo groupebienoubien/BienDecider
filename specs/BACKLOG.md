@@ -1,4 +1,4 @@
-# Backlog · BienAIder (fidèle à la maquette)
+# Backlog · BienDecider (fidèle à la maquette)
 
 Référence : `maquette/` (parcours, `docs/UX_SPEC.md`, `docs/DECISIONS.md`). Chaque spec devient un dossier `specs/NNN-nom/` (spec → plan → tâches).
 
@@ -37,7 +37,7 @@ Raison : le compagnon est le risque principal (qualité, coût, RGPD). Le mesure
 - **US-005** Responsive et accessibilité de base : pas de débordement à 320, 390 et 1366 px, focus visible, cibles de 44 px, mouvements réduits.
 
 ### 001b · Espace de travail : conversation et fiche vivante
-- **US-020** Envoyer un message et lire la réponse : indicateur « BienAIder écrit », envoi bloqué pendant la réponse, annonce vocale, erreurs lisibles.
+- **US-020** Envoyer un message et lire la réponse : indicateur « BienDecider écrit », envoi bloqué pendant la réponse, annonce vocale, erreurs lisibles.
 - **US-021** Réponse présentée comme la maquette : encadré « ajouté à votre fiche » séparé du texte, une seule question par réponse.
 - **US-022** Fiche vivante : 10 rubriques, acquises d'abord, « Encore à aborder » cliquable ; panneau à droite sur ordinateur, volet « Voir ma fiche » sur mobile (Échap pour fermer).
 - **US-023** Statuts et origine : confirmé, déduit, à confirmer ; l'icône d'origine mène au message source.

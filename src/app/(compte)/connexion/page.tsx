@@ -5,7 +5,7 @@ import { LoginForm } from "@/components/account/forms";
 import { currentAccount, homeFor } from "@/lib/auth/current";
 import { internalReturnPath } from "@/lib/auth/return-to";
 
-export const metadata: Metadata = { title: "Connexion · BienAIder" };
+export const metadata: Metadata = { title: "Connexion · BienDecider" };
 
 const reasons: Record<string, string> = {
   connexion_requise: "Connectez-vous pour accéder à cette page.",

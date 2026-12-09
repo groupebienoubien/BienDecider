@@ -25,7 +25,7 @@
     const role = ui.form.role || (params[0] === 'dev' ? 'dev' : 'entrepreneur'), e = errs(ui), dev = role === 'dev';
     const attach = !dev && project.conversation.length && !project.ownerId;
     const choice = (value, title, text) => `<label class="role-card ${role === value ? 'on' : ''}"><input type="radio" name="role" value="${value}" ${role === value ? 'checked' : ''} data-action="role:${value}"><b>${title}</b><span>${text}</span></label>`;
-    return `<section class="page narrow">${eyebrow('Créer un compte')}<h1>${dev ? 'Rejoignez les développeurs' : 'Votre espace BienAIder'}</h1>
+    return `<section class="page narrow">${eyebrow('Créer un compte')}<h1>${dev ? 'Rejoignez les développeurs' : 'Votre espace BienDecider'}</h1>
       <form class="card" data-form="signup" novalidate>${formError(e._)}
         <fieldset class="roles"><legend>Vous êtes</legend>${choice('entrepreneur', 'Entrepreneur', 'Je veux clarifier et confier un projet.')}${choice('dev', 'Développeur', 'Je veux proposer mes services.')}</fieldset>
         ${attach ? `<p class="note">Votre projet « ${esc(M.title(project))} » sera rattaché à ce compte.</p>` : ''}

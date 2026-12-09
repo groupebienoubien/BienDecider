@@ -31,7 +31,7 @@ BA.store = (() => {
     try {
       for (const k of LEGACY) if (localStorage.getItem(k) !== null) {
         localStorage.removeItem(k);
-        notices.push('BienAIder a été repensé : la conversation de la toute première version a été effacée.');
+        notices.push('BienDecider a été repensé : la conversation de la toute première version a été effacée.');
       }
       const raw = localStorage.getItem(KEY), v3 = localStorage.getItem(V3);
       if (raw) {
@@ -39,7 +39,7 @@ BA.store = (() => {
         if (valid(s)) state = s; else notices.push('Votre sauvegarde locale était illisible : la démonstration a été réinitialisée.');
       } else if (v3) {
         state = migrateV3(JSON.parse(v3)); localStorage.removeItem(V3);
-        notices.push('Les comptes arrivent dans BienAIder : votre projet en cours a été conservé.');
+        notices.push('Les comptes arrivent dans BienDecider : votre projet en cours a été conservé.');
       }
     } catch {
       writable = false;

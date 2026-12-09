@@ -3,7 +3,7 @@ import { SiteNotice } from "@/components/site/site-notice";
 import { guestSessionDays } from "@/lib/conversation/web-api";
 
 const title = "Politique de confidentialité";
-export const metadata: Metadata = { title: `${title} · BienAIder` };
+export const metadata: Metadata = { title: `${title} · BienDecider` };
 
 export default function PrivacyPage() {
   return (

@@ -1,6 +1,6 @@
-# BienAIder · maquette interactive
+# BienDecider · maquette interactive
 
-BienAIder aide un entrepreneur à transformer une idée ou un problème en **projet clair, prêt à confier à un développeur**, puis à rencontrer ce développeur s'il le décide.
+BienDecider aide un entrepreneur à transformer une idée ou un problème en **projet clair, prêt à confier à un développeur**, puis à rencontrer ce développeur s'il le décide.
 
 ## Essayer
 
