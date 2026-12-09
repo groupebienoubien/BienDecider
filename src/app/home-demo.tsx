@@ -120,7 +120,7 @@ export function HomeDemo() {
           <button
             aria-controls="home-demo-scene"
             aria-pressed={index === activeStep}
-            className="min-h-11 rounded-sm px-1 text-xs font-semibold text-forest hover:bg-forest-50 aria-pressed:bg-forest aria-pressed:text-white sm:text-sm"
+            className="min-h-11 rounded-sm px-1 text-xs font-semibold text-forest decoration-2 underline-offset-4 hover:bg-forest-50 aria-pressed:bg-forest aria-pressed:text-white aria-pressed:underline sm:text-sm"
             key={label}
             onClick={() => {
               setPlaying(false);
