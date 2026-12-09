@@ -14,3 +14,39 @@ export function passwordResetEmail(to: string, resetUrl: URL): EmailMessage {
     html: `<p>${intro}</p><p><a href="${href}">Choisir un nouveau mot de passe</a></p><p>${expiration} ${unsolicited}</p>`,
   };
 }
+
+function escapeHtml(value: string) {
+  return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+}
+
+export type MatchingEmailKind = "interest_created" | "interest_accepted" | "message_posted";
+
+const matchingTexts = {
+  interest_created: {
+    subject: "Un développeur s’est manifesté pour votre projet",
+    intro: "Un développeur s’est manifesté pour votre projet",
+    action: "Voir les développeurs intéressés",
+  },
+  interest_accepted: {
+    subject: "Un porteur a accepté d’échanger avec vous",
+    intro: "Le porteur a accepté d’échanger avec vous à propos du projet",
+    action: "Ouvrir l’échange",
+  },
+  message_posted: {
+    subject: "Un nouveau message vous attend sur BienAIder",
+    intro: "Un nouveau message vous attend à propos du projet",
+    action: "Lire le message",
+  },
+} as const;
+
+// Never includes the message, the brief or the owner's name: only the project title and a link.
+export function matchingEmail(kind: MatchingEmailKind, to: string, projectTitle: string, url: URL): EmailMessage {
+  const { subject, intro, action } = matchingTexts[kind];
+  const footer = "Vous pouvez désactiver ces e-mails depuis « Mon compte ».";
+  return {
+    to,
+    subject,
+    text: `${intro} « ${projectTitle} ».\n\n${action} : ${url.href}\n\n${footer}`,
+    html: `<p>${intro} « ${escapeHtml(projectTitle)} ».</p><p><a href="${escapeHtml(url.href)}">${action}</a></p><p>${footer}</p>`,
+  };
+}
