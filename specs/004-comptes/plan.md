@@ -130,7 +130,7 @@ Connexion développeur : rien n'est touché.
 
 `requireUser({ role, retour })` redirige vers `/connexion?retour=<chemin>&motif=<code>`. `return-to.ts` n'accepte que des chemins commençant par un seul `/`, sans schéma ni `//`.
 
-En-tête (`SiteHeader` de 001) : invité → « Se connecter » ; entrepreneur → « Mes projets », menu « Mon compte » ; développeur → « Projets publiés », « Mes échanges » (rendus actifs en 006), menu « Mon compte ». Menu utilisable à 320 px.
+En-tête (`SiteHeader` de 001) : invité → « Se connecter » (et « Reprendre mon projet » s'il en a un) ; entrepreneur → « Mes projets » seul, sans « Reprendre mon projet », menu « Mon compte » ; développeur → « Projets publiés », « Mes échanges » (rendus actifs en 006), menu « Mon compte ». Menu utilisable à 320 px.
 
 ## Suppression
 

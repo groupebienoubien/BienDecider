@@ -28,7 +28,7 @@ export function SiteHeader({ variant = "home", visitor }: {
               Espace développeurs
             </Link>
           )}
-          {currentProject && (
+          {currentProject && visitor.kind === "guest" && (
             <Link aria-label="Reprendre mon projet" className="web-nav-link max-[379px]:hidden" href={projectHref(currentProject)}>
               Reprendre<span className="hidden min-[480px]:inline">&nbsp;mon projet</span>
             </Link>
