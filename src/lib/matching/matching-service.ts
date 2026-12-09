@@ -1,5 +1,7 @@
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import { profileDocuments } from "../attachments/attachment-service.ts";
+import { maxFilesPerContext } from "../attachments/rules.ts";
 import { projectBriefSchema, type ProjectBrief } from "../publication/brief.ts";
 import { messageEmailDue, notify, type MatchingNotifier, type Notification } from "./notifications.ts";
 import { allowedActions, firstName, threadOpen, transition, type InterestAction, type InterestState } from "./transitions.ts";
@@ -8,8 +10,15 @@ export const feedPageSize = 20;
 export const dailyInterestLimit = 20;
 const day = 24 * 60 * 60 * 1000;
 const textSchema = z.string().trim().min(1).max(2000);
+const optionalTextSchema = z.string().trim().max(2000);
+const clientKeySchema = z.string().min(8).max(128);
+const maxFilesPerMessage = maxFilesPerContext;
 const idSchema = z.uuid();
 const tokenPattern = /^[A-Za-z0-9_-]{43}$/;
+
+export type PostInput = { text: string; attachmentIds?: string[]; projectDocumentIds?: string[]; clientKey?: string };
+
+class AttachmentRaceError extends Error {}
 
 const latestVersion = {
   orderBy: { number: "desc" }, take: 1, select: { brief: true, publishedAt: true },
@@ -234,44 +243,109 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
       return result;
     },
 
-    async post(userId: string, interestId: string, message: string) {
-      const text = textSchema.safeParse(message);
-      if (!text.success) return { status: "invalid_input" as const };
+    async post(userId: string, interestId: string, input: string | PostInput) {
+      const { text: rawText, attachmentIds = [], projectDocumentIds = [], clientKey } = typeof input === "string" ? { text: input } : input;
+      const files = [...new Set(attachmentIds)];
+      const documents = [...new Set(projectDocumentIds)];
+      const withFiles = files.length + documents.length > 0;
+      const text = (withFiles ? optionalTextSchema : textSchema).safeParse(rawText);
+      if (!text.success || files.length + documents.length > maxFilesPerMessage
+        || ![...files, ...documents].every((id) => idSchema.safeParse(id).success)
+        || (clientKey !== undefined && !clientKeySchema.safeParse(clientKey).success)) return { status: "invalid_input" as const };
       if (!idSchema.safeParse(interestId).success) return { status: "not_found" as const };
-      const { result, notification } = await db.$transaction(async (tx) => {
-        const row = await lockInterest(tx, interestId);
-        const viewer = row && viewerOf(row, userId);
-        if (!row || !viewer) return { result: { status: "not_found" as const }, notification: null };
-        if (!threadOpen(stateOf(row))) return { result: { status: "thread_closed" as const }, notification: null };
-        const at = now();
-        await tx.threadMessage.create({ data: { interestId, author: viewer, text: text.data, createdAt: at } });
-        const recipient = viewer === "owner" ? row.developer : row.publication.project.owner;
-        let notification: Notification | null = null;
-        // At most one message e-mail per thread and per hour.
-        if (recipient?.notifyByEmail && notifier && messageEmailDue(row.lastNotifiedAt, at)) {
-          await tx.interest.update({ where: { id: interestId }, data: { lastNotifiedAt: at } });
-          notification = {
-            kind: "message_posted", recipient, projectTitle: briefOf(row.publication.versions).title,
-            path: viewer === "owner" ? developerPath(row) : ownerPath(row),
-          };
-        }
-        return { result: { status: "posted" as const }, notification };
-      });
-      await notify(notifier, notification);
-      return result;
+      let outcome;
+      try {
+        outcome = await db.$transaction(async (tx) => {
+          const row = await lockInterest(tx, interestId);
+          const viewer = row && viewerOf(row, userId);
+          if (!row || !viewer) return { result: { status: "not_found" as const }, notification: null };
+          if (!threadOpen(stateOf(row))) return { result: { status: "thread_closed" as const }, notification: null };
+          // A retry after an incident returns the first result instead of a duplicate.
+          if (clientKey && await tx.threadMessage.count({ where: { interestId, clientKey } })) {
+            return { result: { status: "posted" as const }, notification: null };
+          }
+          if (documents.length && viewer !== "owner") return { result: { status: "attachment_unavailable" as const }, notification: null };
+          const drafts = files.length ? await tx.attachment.findMany({
+            where: { id: { in: files }, context: "thread", interestId, author: viewer, threadMessageId: null, status: "ready" },
+            select: { id: true },
+          }) : [];
+          const sources = documents.length ? await tx.attachment.findMany({
+            where: { id: { in: documents }, context: "project", projectId: row.publication.projectId, status: "ready" },
+            select: { id: true, name: true, mimeType: true, size: true },
+          }) : [];
+          if (drafts.length !== files.length || sources.length !== documents.length) {
+            return { result: { status: "attachment_unavailable" as const }, notification: null };
+          }
+          const at = now();
+          const message = await tx.threadMessage.create({
+            data: { interestId, author: viewer, text: text.data, createdAt: at, clientKey: clientKey ?? null }, select: { id: true },
+          });
+          if (files.length) {
+            const attached = await tx.attachment.updateMany({
+              where: { id: { in: files }, threadMessageId: null, status: "ready" }, data: { threadMessageId: message.id },
+            });
+            if (attached.count !== files.length) throw new AttachmentRaceError();
+          }
+          // A shared project document becomes an independent copy, readable only in this thread.
+          for (const source of sources) {
+            const copy = await tx.attachment.create({
+              data: {
+                context: "thread", status: "ready", interestId, author: viewer, threadMessageId: message.id, sourceId: source.id,
+                name: source.name, mimeType: source.mimeType, size: source.size, createdAt: at, readyAt: at,
+              },
+              select: { id: true },
+            });
+            await tx.$executeRaw`
+              INSERT INTO "AttachmentChunk" ("attachmentId", "index", "data")
+              SELECT ${copy.id}, "index", "data" FROM "AttachmentChunk" WHERE "attachmentId" = ${source.id}
+            `;
+          }
+          const recipient = viewer === "owner" ? row.developer : row.publication.project.owner;
+          let notification: Notification | null = null;
+          // At most one message e-mail per thread and per hour.
+          if (recipient?.notifyByEmail && notifier && messageEmailDue(row.lastNotifiedAt, at)) {
+            await tx.interest.update({ where: { id: interestId }, data: { lastNotifiedAt: at } });
+            notification = {
+              kind: "message_posted", recipient, projectTitle: briefOf(row.publication.versions).title,
+              path: viewer === "owner" ? developerPath(row) : ownerPath(row),
+            };
+          }
+          return { result: { status: "posted" as const }, notification };
+        });
+      } catch (error) {
+        if (isUniqueViolation(error)) return { status: "posted" as const };
+        if (error instanceof AttachmentRaceError) return { status: "attachment_unavailable" as const };
+        throw error;
+      }
+      await notify(notifier, outcome.notification);
+      return outcome.result;
     },
 
     async thread(userId: string, interestId: string) {
       if (!idSchema.safeParse(interestId).success) return null;
       const row = await db.interest.findUnique({
         where: { id: interestId },
-        select: { ...interestSelect, messages: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, author: true, text: true, createdAt: true } } },
+        select: {
+          ...interestSelect,
+          messages: {
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+            select: {
+              id: true, author: true, text: true, createdAt: true,
+              attachments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }], select: { id: true, name: true, size: true, status: true } },
+            },
+          },
+        },
       });
       const viewer = row && viewerOf(row, userId);
       if (!row || !viewer) return null;
       const state = stateOf(row);
       const open = threadOpen(state);
       const { name, headline, skills, location, experience, availability, approach } = row.developer;
+      const projectDocuments = viewer === "owner" && open ? await db.attachment.findMany({
+        where: { context: "project", projectId: row.publication.projectId, status: "ready" },
+        orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+        select: { id: true, name: true, size: true },
+      }) : [];
       return {
         id: row.id,
         viewer,
@@ -286,6 +360,9 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
         // Revealed to the developer only once the owner has accepted.
         ownerFirstName: open && row.publication.project.owner ? firstName(row.publication.project.owner.name) : null,
         developer: viewer === "owner" ? { name, headline, skills, location, experience, availability, approach } : null,
+        // Shared with the owner as long as the interest exists, even before acceptance (009).
+        developerDocuments: viewer === "owner" ? await profileDocuments(db, row.developerId) : [],
+        projectDocuments,
         open,
         actions: allowedActions(state, viewer),
         messages: open ? row.messages : [],

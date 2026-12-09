@@ -120,6 +120,7 @@ model Project {
   versions            ProjectVersion[]
   publication         Publication?
   publicationConsents Consent[]
+  attachments         Attachment[]
 
   @@index([anonymousSessionId])
   @@index([ownerId])
@@ -364,6 +365,7 @@ model Interest {
   publication Publication     @relation(fields: [publicationId], references: [id], onDelete: Cascade)
   developer   User            @relation(fields: [developerId], references: [id], onDelete: Cascade)
   messages    ThreadMessage[]
+  attachments Attachment[]
 
   @@unique([publicationId, developerId])
   @@index([developerId, createdAt])
@@ -373,12 +375,72 @@ model ThreadMessage {
   id         String       @id @default(uuid())
   interestId String
   author     ThreadAuthor
+  // Empty when the message only carries attachments.
   text       String
+  clientKey  String?
   createdAt  DateTime     @default(now())
 
-  interest Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+  interest    Interest     @relation(fields: [interestId], references: [id], onDelete: Cascade)
+  attachments Attachment[]
 
+  @@unique([interestId, clientKey])
   @@index([interestId, createdAt])
+}
+
+enum AttachmentContext {
+  project
+  profile
+  thread
+}
+
+enum AttachmentStatus {
+  uploading
+  ready
+  deleted
+}
+
+// Exactly one context column is set (CHECK in the 009 migration). Content lives in AttachmentChunk.
+model Attachment {
+  id              String            @id @default(uuid())
+  context         AttachmentContext
+  status          AttachmentStatus  @default(uploading)
+  projectId       String?
+  userId          String?
+  interestId      String?
+  author          ThreadAuthor?
+  // Null while a thread attachment is a draft that has not been sent yet.
+  threadMessageId String?
+  // Project document this thread copy was made from; no key, so both contexts stay independent.
+  sourceId        String?
+  name            String
+  mimeType        String
+  size            Int
+  createdAt       DateTime          @default(now())
+  readyAt         DateTime?
+  deletedAt       DateTime?
+
+  project  Project?          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user     User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  interest Interest?         @relation(fields: [interestId], references: [id], onDelete: Cascade)
+  message  ThreadMessage?    @relation(fields: [threadMessageId], references: [id], onDelete: Cascade)
+  chunks   AttachmentChunk[]
+
+  @@index([projectId])
+  @@index([userId])
+  @@index([interestId, threadMessageId])
+  @@index([threadMessageId])
+  @@index([sourceId])
+  @@index([status, createdAt])
+}
+
+model AttachmentChunk {
+  attachmentId String
+  index        Int
+  data         Bytes
+
+  attachment Attachment @relation(fields: [attachmentId], references: [id], onDelete: Cascade)
+
+  @@id([attachmentId, index])
 }
 
 model PublicationVersion {
@@ -417,6 +479,7 @@ model User {
   channelIdentities ChannelIdentity[]
   channelLinkCodes  ChannelLinkCode[]
   interests         Interest[]
+  attachments       Attachment[]
 }
 
 model UserSession {

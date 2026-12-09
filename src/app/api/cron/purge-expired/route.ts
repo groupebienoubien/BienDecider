@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { purgeAbandonedAttachments } from "@/lib/attachments/attachment-service";
 import { allowsPurge, purgeExpiredWhatsApp } from "@/lib/conversation/purge.mts";
 import { getPrisma } from "@/lib/prisma";
 import { reportFailure } from "@/lib/conversation/web-api";
@@ -8,7 +9,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ status: "unauthorized" }, { status: 401 });
   }
   try {
-    return NextResponse.json(await purgeExpiredWhatsApp(getPrisma()), { headers: { "Cache-Control": "no-store" } });
+    const whatsapp = await purgeExpiredWhatsApp(getPrisma());
+    const abandonedAttachments = await purgeAbandonedAttachments(getPrisma());
+    return NextResponse.json({ ...whatsapp, abandonedAttachments }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return reportFailure("purge_expired", error);
   }
