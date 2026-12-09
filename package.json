@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "test": "node --test src/lib/conversation/*.test.mts maquette/tests/engine.test.cjs",
+    "test": "node --test src/lib/conversation/*.test.mts src/lib/auth/*.test.mts src/lib/email/*.test.mts maquette/tests/engine.test.cjs",
     "eval:companion": "node --env-file-if-exists=.env eval/companion.mts",
     "postinstall": "prisma generate"
   },

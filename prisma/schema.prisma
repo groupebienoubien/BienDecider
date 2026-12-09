@@ -41,6 +41,7 @@ enum ChannelIdentityStatus {
 
 enum ConsentType {
   whatsapp_session
+  terms
 }
 
 enum ConsentDecision {
@@ -95,7 +96,9 @@ model AnonymousSession {
 
 model Project {
   id                 String          @id @default(uuid())
-  anonymousSessionId String
+  // A project belongs either to a guest session or to an account (CHECK in the 004 migration).
+  anonymousSessionId String?
+  ownerId            String?
   title              String?
   maturity           ProjectMaturity @default(exploration)
   category           String?
@@ -105,13 +108,15 @@ model Project {
   createdAt          DateTime        @default(now())
   updatedAt          DateTime        @updatedAt
 
-  anonymousSession AnonymousSession @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
+  anonymousSession AnonymousSession? @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
+  owner            User?             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   conversation     Conversation?
   blocks           ProjectBlock[]
   fields           ProjectField[]
   versions         ProjectVersion[]
 
   @@index([anonymousSessionId])
+  @@index([ownerId])
 }
 
 model Conversation {
@@ -179,6 +184,7 @@ model Consent {
   id                 String          @id @default(uuid())
   anonymousSessionId String?
   channelIdentityId  String?
+  userId             String?
   type               ConsentType
   textVersion        String
   decision           ConsentDecision
@@ -186,9 +192,11 @@ model Consent {
 
   anonymousSession AnonymousSession? @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
   channelIdentity  ChannelIdentity?  @relation(fields: [channelIdentityId], references: [id], onDelete: Cascade)
+  user             User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([anonymousSessionId, type, recordedAt])
   @@index([channelIdentityId, type, recordedAt])
+  @@index([userId, type, recordedAt])
 }
 
 model InboundEvent {
@@ -265,4 +273,57 @@ model ProjectVersion {
 
   @@id([projectId, number])
   @@index([projectId, previousNumber])
+}
+
+enum UserRole {
+  entrepreneur
+  developer
+}
+
+model User {
+  id            String               @id @default(uuid())
+  role          UserRole
+  name          String
+  email         String               @unique
+  passwordHash  String
+  notifyByEmail Boolean              @default(true)
+  headline      String?
+  skills        String[]             @default([])
+  createdAt     DateTime             @default(now())
+  updatedAt     DateTime             @updatedAt
+  sessions      UserSession[]
+  resetTokens   PasswordResetToken[]
+  consents      Consent[]
+  projects      Project[]
+}
+
+model UserSession {
+  id         String    @id @default(uuid())
+  userId     String
+  secretHash String    @unique
+  createdAt  DateTime  @default(now())
+  lastUsedAt DateTime  @default(now())
+  expiresAt  DateTime
+  revokedAt  DateTime?
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model AuthThrottle {
+  keyHash      String    @id
+  failures     Int
+  windowStart DateTime
+  blockedUntil DateTime?
 }

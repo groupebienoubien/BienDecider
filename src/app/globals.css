@@ -159,3 +159,15 @@ body {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
   .web-stream { scroll-behavior: auto; }
 }
+
+/* Menu du compte (maquette/css/components.css, .account-menu) */
+.web-account-menu { position: relative; }
+.web-account-menu summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; border-radius: 50%; }
+.web-account-menu summary::-webkit-details-marker { display: none; }
+.web-account-face { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--color-forest); color: var(--color-surface); font-size: 14px; font-weight: 600; transition: box-shadow .15s; }
+.web-account-menu summary:hover .web-account-face, .web-account-menu[open] .web-account-face { box-shadow: 0 0 0 3px var(--color-sage-200); }
+.web-account-panel { position: absolute; right: 0; top: calc(100% + 8px); z-index: 40; min-width: min(250px, calc(100vw - 24px)); padding: 6px; border: 1px solid var(--color-line); border-radius: var(--radius-md); background: var(--color-surface); box-shadow: var(--shadow-3); }
+.web-account-head { display: flex; flex-direction: column; padding: 10px 12px; margin-bottom: 4px; border-bottom: 1px solid var(--color-line); }
+.web-account-head small { color: var(--color-ink-3); font-size: 13px; overflow-wrap: anywhere; }
+.web-account-panel a, .web-account-panel button { display: flex; align-items: center; width: 100%; min-height: 42px; padding: 10px 12px; border-radius: 10px; text-align: left; font-size: 14.5px; }
+.web-account-panel a:hover, .web-account-panel button:hover { background: var(--color-forest-50); }

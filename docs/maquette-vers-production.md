@@ -30,7 +30,7 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | `#/` | `/` | Livrée |
 | `#/conversation` | `/projets/[id]?conversation=…` (espace de travail) | Livrée (002) |
 | `#/partager` | `/projets/[id]/partager` | Spécifiée (005), à développer |
-| mes projets, compte | `/projets`, `/compte` | Spécifiée (004), à développer |
+| mes projets, compte | `/projets`, `/compte`, `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser`, `/non-disponible` | Livrée (004, lot A) : comptes entrepreneur et développeur, rattachement du projet invité, « Mes projets », suppression. « Nouveau projet » renvoie à l'accueil : le projet n'est créé qu'au premier message (D22). Rattachement WhatsApp : lot B. |
 | espace développeurs | `/developpeurs` | Spécifiée (006), à développer |
 | `#/a-propos` | `/a-propos` | Livrée (001) : moteur à règles, accès invité de sept jours, limites du POC. L'expiration de l'accès ne supprime pas les données. |
 

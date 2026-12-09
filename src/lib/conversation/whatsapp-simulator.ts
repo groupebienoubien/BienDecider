@@ -50,7 +50,7 @@ export async function submitSimulatedWhatsApp(request: NextRequest) {
   if (!input.success) return json({ status: "invalid_input", simulated: true, notice }, 400);
   const { conversationId, from, ...submission } = input.data;
   try {
-    const result = await projectService(getPrisma()).submit(secret, conversationId, submission, {
+    const result = await projectService(getPrisma()).submit({ kind: "guest", secret }, conversationId, submission, {
       channel: "whatsapp",
       externalIdHash: createHmac("sha256", key).update(from).digest("hex"),
     });

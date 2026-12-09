@@ -10,7 +10,7 @@ const target = { conversationId: "conversation", projectId: "project" };
 const input = { ...target, expiresAt: null };
 const command: CoreCommand = {
   ...target,
-  anonymousSessionId: session.id,
+  ownerId: session.id,
   channel: "web",
   content: { kind: "text", text: "Un nouveau projet" },
   idempotencyKey: "first-turn",
@@ -25,7 +25,7 @@ function start() {
 
 test("creates and resumes the same anonymous project without trusting a channel identity", () => {
   const state = start();
-  assert.equal(state.anonymousSessionId, session.id);
+  assert.equal(state.ownerId, session.id);
   assert.equal(state.projectVersion, 0);
   assert.deepEqual(resumeConversation(session, target, state, now), { status: "resumed", state });
   assert.deepEqual(resumeConversation({ ...session, id: "other" }, target, state, now), {
@@ -88,7 +88,7 @@ test("checks ownership and expiration before looking up a prior submission", asy
     );
   const other = { ...session, id: "other" };
   assert.deepEqual(await submit(other, whatsapp), { kind: "rejected", result: { status: "not_found" } });
-  assert.deepEqual(await submit(other, { ...whatsapp, anonymousSessionId: other.id }), {
+  assert.deepEqual(await submit(other, { ...whatsapp, ownerId: other.id }), {
     kind: "rejected",
     result: { status: "not_found" },
   });

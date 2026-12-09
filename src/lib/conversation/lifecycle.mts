@@ -5,6 +5,7 @@ import type {
   ProjectMaturity,
 } from "./contracts.ts";
 
+// A verified guest session, or a signed-in account whose session the caller already checked.
 export interface VerifiedSession {
   readonly id: string;
   readonly expiresAt: Date;
@@ -14,7 +15,8 @@ export interface VerifiedSession {
 export interface ConversationState {
   readonly conversationId: string;
   readonly projectId: string;
-  readonly anonymousSessionId: string;
+  // Guest session id or account id, whichever owns the project.
+  readonly ownerId: string;
   readonly expiresAt: Date | null;
   readonly projectVersion: number;
   readonly maturity: ProjectMaturity;
@@ -47,7 +49,7 @@ export function startConversation(
     status: "created",
     state: {
       ...input,
-      anonymousSessionId: session.id,
+      ownerId: session.id,
       projectVersion: 0,
       maturity: "exploration",
     },
@@ -62,7 +64,7 @@ export function resumeConversation(
 ): AccessFailure | { status: "resumed"; state: ConversationState } {
   if (
     !state ||
-    state.anonymousSessionId !== session.id ||
+    state.ownerId !== session.id ||
     state.conversationId !== target.conversationId ||
     state.projectId !== target.projectId
   ) {
@@ -87,7 +89,7 @@ export async function prepareSubmission<NewResult extends Processed>(
   | { kind: "replayed"; result: Processed }
   | { kind: "new"; key: SubmissionKey; fingerprint: string; result: NewResult }
 > {
-  if (command.anonymousSessionId !== session.id) {
+  if (command.ownerId !== session.id) {
     return { kind: "rejected", result: { status: "not_found" } };
   }
   const access = resumeConversation(session, command, state, now);

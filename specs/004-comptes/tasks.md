@@ -1,49 +1,49 @@
 # 004 — Tâches des comptes et de « Mes projets »
 
-> Statut : validées, développement non démarré.
+> Statut : validées, développement en cours.
 
 ## A. Données et primitives
 
 - [ ] Migration : `User`, `UserSession`, `PasswordResetToken`, `AuthThrottle`, `Project.ownerId`, `anonymousSessionId` optionnel, `Consent.userId`, `ConsentType.terms` ; relue puis appliquée à la main.
-- [ ] `password.ts` et tests.
-- [ ] `session.ts` (cookie, prolongation, révocation) et tests.
-- [ ] `throttle.ts` et tests.
-- [ ] `return-to.ts` et tests de chemins hostiles.
+- [x] `password.ts` et tests.
+- [x] `session.ts` (cookie, prolongation, révocation) et tests.
+- [x] `throttle.ts` et tests.
+- [x] `return-to.ts` et tests de chemins hostiles.
 
 ## B. E-mails
 
-- [ ] `EmailTransport`, transport Brevo, transport de développement, transport de test.
-- [ ] Modèle d'e-mail de réinitialisation.
-- [ ] Documenter `BREVO_API_KEY`, `EMAIL_FROM`, `APP_URL` dans `.env.example`.
+- [x] `EmailTransport`, transport Brevo, transport de développement, transport de test.
+- [x] Modèle d'e-mail de réinitialisation.
+- [x] Documenter `BREVO_API_KEY`, `EMAIL_FROM`, `APP_URL` dans `.env.example`.
 
 ## C. Service de compte
 
-- [ ] Inscription (deux rôles, conditions acceptées) et connexion, avec tests.
-- [ ] Rattachement des projets invités à l'entrepreneur, avec tests (entrepreneur, développeur, session expirée).
-- [ ] Mot de passe oublié et réinitialisation, avec tests.
-- [ ] Profil, e-mail, notifications, changement de mot de passe, avec tests.
-- [ ] Suppression du compte et d'un projet en cascade, avec tests.
+- [x] Inscription (deux rôles, conditions acceptées) et connexion, avec tests.
+- [x] Rattachement des projets invités à l'entrepreneur, avec tests (entrepreneur, développeur, session expirée).
+- [x] Mot de passe oublié et réinitialisation, avec tests.
+- [x] Profil, e-mail, notifications, changement de mot de passe, avec tests.
+- [x] Suppression du compte et d'un projet en cascade, avec tests.
 
 ## D. Droits
 
-- [ ] Acteur invité ou utilisateur dans `project-service` et dans toutes les routes `/api/conversations/*` et `/api/projects/*`.
-- [ ] Tests d'isolement entre deux comptes et entre compte et session invitée.
-- [ ] Création de projet par un entrepreneur connecté.
+- [x] Acteur invité ou utilisateur dans `project-service` et dans toutes les routes `/api/conversations/*` et `/api/projects/*`.
+- [x] Tests d'isolement entre deux comptes et entre compte et session invitée.
+- [x] Création de projet par un entrepreneur connecté (au premier message depuis l'accueil, D22 : pas de brouillon vide).
 
 ## E. Pages
 
-- [ ] `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser` (Server Actions, erreurs par champ, focus).
-- [ ] `requireUser`, retour à la page demandée, `/non-disponible`.
-- [ ] `/projets` (cartes, vide, nouveau, ouvrir, supprimer).
-- [ ] `/compte` (informations, profil public, notifications, mot de passe, déconnexion, suppression).
-- [ ] En-tête selon le rôle et menu de compte à 320 px.
-- [ ] E2E : inscription, connexion, page protégée avec retour, mes projets, suppression.
+- [x] `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser` (Server Actions, erreurs par champ, focus).
+- [x] `requireUser`, retour à la page demandée, `/non-disponible`.
+- [x] `/projets` (cartes, vide, nouveau, ouvrir, supprimer).
+- [x] `/compte` (informations, profil public, notifications, mot de passe, déconnexion, suppression).
+- [x] En-tête selon le rôle et menu de compte à 320 px.
+- [ ] E2E : inscription, connexion, page protégée avec retour, mes projets, suppression (parcours vérifiés à la main dans le navigateur ; script `test:e2e` attendu avec 001b).
 
 ## F. Livraison du lot A
 
 - [ ] `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`.
 - [ ] Migration appliquée à la main ; variables Brevo saisies dans Vercel ; push sur `main` et vérification du déploiement.
-- [ ] Mettre à jour `docs/maquette-vers-production.md`, `specs/README.md` et la section G de `specs/002-socle-multicanal/tasks.md`.
+- [x] Mettre à jour `docs/maquette-vers-production.md`, `specs/README.md` et la section G de `specs/002-socle-multicanal/tasks.md`.
 
 ## G. Lot B : rattachement WhatsApp simulé
 

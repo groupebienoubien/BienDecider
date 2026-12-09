@@ -10,9 +10,13 @@ import { recordedResult } from "./storage.mts";
 type WebSubmission = Pick<CoreCommand, "content" | "idempotencyKey" | "expectedProjectVersion">;
 // The external identifier never reaches this layer in clear: only its keyed hash.
 export type SubmissionChannel = { channel: "web" } | { channel: "whatsapp"; externalIdHash: string };
+// A user actor is built only from an account session the caller has already verified.
+export type ProjectActor = { kind: "guest"; secret: string } | { kind: "user"; userId: string };
 type ConsentDecision = "granted" | "refused" | "revoked";
+type Principal = VerifiedSession & { kind: ProjectActor["kind"] };
 const absent = { status: "not_found" } as const;
 const expired = { status: "expired" } as const;
+const accountSessionChecked = new Date(8.64e15);
 
 export type ProjectSummary = {
   projectId: string;
@@ -40,10 +44,22 @@ function accessible(session: VerifiedSession | null, now: Date) {
   return { status: "verified", session } as const;
 }
 
+async function resolvePrincipal(db: Prisma.TransactionClient, actor: ProjectActor): Promise<Principal | null> {
+  if (actor.kind === "user") return { kind: "user", id: actor.userId, expiresAt: accountSessionChecked, invalidatedAt: null };
+  const session = await verifySession(db, actor.secret);
+  return session && { kind: "guest", ...session };
+}
+
+function ownedBy(principal: Principal) {
+  return principal.kind === "user"
+    ? { ownerId: principal.id }
+    : { anonymousSessionId: principal.id, ownerId: null };
+}
+
 const projectContext = {
   project: {
     select: {
-      anonymousSessionId: true, maturity: true, version: true,
+      anonymousSessionId: true, ownerId: true, maturity: true, version: true,
       summaryValidated: true, lastChannel: true,
     },
   },
@@ -52,14 +68,62 @@ const projectContext = {
 type Conversation = Prisma.ConversationGetPayload<{ include: typeof projectContext }>;
 
 function targetOf(row: Conversation) {
+  const ownerId = row.project.ownerId ?? row.project.anonymousSessionId;
+  if (!ownerId) throw new Error("The project has no owner.");
   return {
     conversationId: row.id,
     projectId: row.projectId,
-    anonymousSessionId: row.project.anonymousSessionId,
+    ownerId,
     projectVersion: row.project.version,
     maturity: row.project.maturity,
     expiresAt: row.expiresAt,
   };
+}
+
+const summarySelect = {
+  id: true, projectId: true, lastActivityAt: true, version: true,
+  project: { select: { title: true, maturity: true } },
+} satisfies Prisma.ConversationSelect;
+
+function summaryOf(row: Prisma.ConversationGetPayload<{ select: typeof summarySelect }>): ProjectSummary {
+  return {
+    projectId: row.projectId, conversationId: row.id, title: row.project.title,
+    maturity: row.project.maturity, lastActivityAt: row.lastActivityAt, hasExchange: row.version > 0,
+  };
+}
+
+// Callers lock the projects first. Fields go first because they reference messages, blocks and
+// versions with NoAction keys; the project delete then cascades to the rest.
+export async function deleteProjects(db: Prisma.TransactionClient, projectIds: string[]) {
+  if (!projectIds.length) return;
+  await db.projectField.deleteMany({ where: { projectId: { in: projectIds } } });
+  await db.project.deleteMany({ where: { id: { in: projectIds } } });
+}
+
+// Runs inside the sign-in transaction of an entrepreneur: the guest session stops granting access
+// to its projects as soon as the transaction commits. Expired or revoked sessions attach nothing.
+export async function attachGuestProjects(db: Prisma.TransactionClient, guestSecret: string, userId: string, now: Date) {
+  const [session] = await db.$queryRaw<Array<{ id: string }>>`
+    SELECT id FROM "AnonymousSession"
+    WHERE "secretHash" = ${digest(guestSecret)} AND "invalidatedAt" IS NULL AND "expiresAt" > ${now}
+    FOR UPDATE`;
+  if (!session) return 0;
+  const projects = await db.$queryRaw<Array<{ id: string; version: number }>>`
+    SELECT id, version FROM "Project"
+    WHERE "anonymousSessionId" = ${session.id} AND "ownerId" IS NULL
+    ORDER BY id FOR UPDATE`;
+  for (const { id, version } of projects) {
+    await db.projectVersion.create({
+      data: { projectId: id, number: version + 1, previousNumber: version, cause: "attached_to_account", actorId: userId },
+    });
+    await db.project.update({
+      where: { id }, data: { ownerId: userId, anonymousSessionId: null, version: version + 1 },
+    });
+  }
+  await db.anonymousSession.update({
+    where: { id: session.id }, data: { invalidatedAt: now, invalidationReason: "attached_to_account" },
+  });
+  return projects.length;
 }
 
 async function readFacts(db: Prisma.TransactionClient, projectId: string) {
@@ -79,11 +143,26 @@ async function readMessages(db: Prisma.TransactionClient, conversationId: string
 
 export function projectService(db: PrismaClient, engineOptions: EngineOptions = {}) {
   return {
-    create(secret: string | undefined, expiresAt: Date) {
+    create(actor: ProjectActor | null, expiresAt: Date) {
       const dialogue = createEngineDialogue(engineOptions.env);
       return db.$transaction(async (tx) => {
         const now = new Date();
-        const existing = secret ? accessible(await verifySession(tx, secret), now) : absent;
+        if (actor?.kind === "user") {
+          const project = await tx.project.create({
+            data: {
+              ownerId: actor.userId,
+              conversation: { create: { dialogue } },
+              versions: { create: { number: 0, cause: "creation", actorId: actor.userId } },
+            },
+            select: { id: true, version: true, conversation: { select: { id: true } } },
+          });
+          if (!project.conversation) throw new Error("The created project has no conversation.");
+          return {
+            projectId: project.id, conversationId: project.conversation.id, projectVersion: project.version,
+            issuedSecret: undefined, expiresAt: null,
+          };
+        }
+        const existing = actor ? accessible(await verifySession(tx, actor.secret), now) : absent;
         if (expiresAt <= now) throw new Error("A new session requires a future expiration.");
         const issuedSecret = existing.status === "verified" ? undefined : randomBytes(32).toString("base64url");
         const session = issuedSecret
@@ -107,30 +186,46 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
       });
     },
 
-    async latestForSession(secret: string): Promise<ProjectSummary | null> {
+    async latestFor(actor: ProjectActor): Promise<ProjectSummary | null> {
       const now = new Date();
       const current = await db.conversation.findFirst({
         where: {
           status: "active",
           OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
-          project: { anonymousSession: { secretHash: digest(secret), invalidatedAt: null, expiresAt: { gt: now } } },
+          project: actor.kind === "user" ? { ownerId: actor.userId } : {
+            ownerId: null,
+            anonymousSession: { secretHash: digest(actor.secret), invalidatedAt: null, expiresAt: { gt: now } },
+          },
         },
         orderBy: [{ lastActivityAt: "desc" }, { id: "asc" }],
-        select: {
-          id: true, projectId: true, lastActivityAt: true, version: true,
-          project: { select: { title: true, maturity: true } },
-        },
+        select: summarySelect,
       });
-      if (!current) return null;
-      return {
-        projectId: current.projectId, conversationId: current.id, title: current.project.title,
-        maturity: current.project.maturity, lastActivityAt: current.lastActivityAt, hasExchange: current.version > 0,
-      };
+      return current && summaryOf(current);
     },
 
-    read(secret: string, conversationId: string) {
+    async listOwned(userId: string): Promise<ProjectSummary[]> {
+      const rows = await db.conversation.findMany({
+        where: { project: { ownerId: userId } },
+        orderBy: [{ lastActivityAt: "desc" }, { id: "asc" }],
+        select: summarySelect,
+      });
+      return rows.map(summaryOf);
+    },
+
+    // Explicit order: fields reference messages, blocks and versions with NoAction keys.
+    deleteOwned(userId: string, projectId: string) {
       return db.$transaction(async (tx) => {
-        const access = await accessConversation(tx, secret, conversationId, false);
+        const locked = await tx.$queryRaw<Array<{ id: string }>>`
+          SELECT id FROM "Project" WHERE id = ${projectId} AND "ownerId" = ${userId} FOR UPDATE`;
+        if (!locked.length) return absent;
+        await deleteProjects(tx, [projectId]);
+        return { status: "deleted" } as const;
+      });
+    },
+
+    read(actor: ProjectActor, conversationId: string) {
+      return db.$transaction(async (tx) => {
+        const access = await accessConversation(tx, actor, conversationId, false);
         if (access.status !== "authorized") return access;
         const { row } = access;
         const [fields, messages, results, blocks] = await Promise.all([
@@ -170,10 +265,12 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
     },
 
     submit(
-      secret: string, conversationId: string, input: WebSubmission, via: SubmissionChannel = { channel: "web" },
+      actor: ProjectActor, conversationId: string, input: WebSubmission, via: SubmissionChannel = { channel: "web" },
     ): Promise<CoreResult> {
       return db.$transaction(async (tx): Promise<CoreResult> => {
-        const access = await accessConversation(tx, secret, conversationId, true);
+        // WhatsApp stays limited to guest sessions until an account can link a number (004 lot B).
+        if (via.channel === "whatsapp" && actor.kind !== "guest") return absent;
+        const access = await accessConversation(tx, actor, conversationId, true);
         if (access.status !== "authorized") return access;
         const { row, session, now } = access;
         let origin: CommandOrigin = { channel: "web" };
@@ -205,7 +302,7 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
           origin = { channel: "whatsapp", channelIdentityId: identity.id };
         }
         const command: CoreCommand = {
-          ...input, ...origin, anonymousSessionId: session.id, conversationId, projectId: row.projectId,
+          ...input, ...origin, ownerId: session.id, conversationId, projectId: row.projectId,
         };
         const prepared = await prepareSubmission(
           session, targetOf(row), command, now,
@@ -329,7 +426,7 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
       secret: string, conversationId: string, externalIdHash: string, decision: ConsentDecision,
     ) {
       return db.$transaction(async (tx) => {
-        const access = await accessConversation(tx, secret, conversationId, true);
+        const access = await accessConversation(tx, { kind: "guest", secret }, conversationId, true);
         if (access.status !== "authorized") return access;
         const { session, now } = access;
         await tx.$queryRaw`
@@ -372,18 +469,21 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
   };
 }
 
-async function accessConversation(tx: Prisma.TransactionClient, secret: string, conversationId: string, lock: boolean) {
-  const session = await verifySession(tx, secret);
+async function accessConversation(tx: Prisma.TransactionClient, actor: ProjectActor, conversationId: string, lock: boolean) {
+  const session = await resolvePrincipal(tx, actor);
   if (!session || session.invalidatedAt) return absent;
   if (lock) {
+    const owner = session.kind === "user"
+      ? Prisma.sql`p."ownerId" = ${session.id}`
+      : Prisma.sql`p."anonymousSessionId" = ${session.id} AND p."ownerId" IS NULL`;
     const owned = await tx.$queryRaw<Array<{ id: string }>>`
       SELECT c.id FROM "Conversation" c JOIN "Project" p ON p.id = c."projectId"
-      WHERE c.id = ${conversationId} AND p."anonymousSessionId" = ${session.id}
+      WHERE c.id = ${conversationId} AND ${owner}
       FOR UPDATE OF c, p`;
     if (!owned.length) return absent;
   }
   const row = await tx.conversation.findFirst({
-    where: { id: conversationId, project: { anonymousSessionId: session.id } },
+    where: { id: conversationId, project: ownedBy(session) },
     include: projectContext,
   });
   if (!row) return absent;

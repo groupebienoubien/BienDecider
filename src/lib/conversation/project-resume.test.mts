@@ -5,6 +5,8 @@ import { PrismaClient } from "@prisma/client";
 import { guestCookieName, guestSecret } from "./guest-session.mts";
 import { projectService } from "./project-service.mts";
 
+const guest = (secret: string) => ({ kind: "guest", secret }) as const;
+
 test("only reads a valid anonymous session cookie", () => {
   const secret = "a".repeat(43);
   assert.equal(guestSecret(new Map([[guestCookieName, { value: secret }]])), secret);
@@ -23,21 +25,21 @@ test("selects the most recently active and accessible project of the guest", {
   const service = projectService(db);
   try {
     const expiresAt = new Date(Date.now() + 60_000);
-    assert.equal(await service.latestForSession(crypto.randomUUID()), null);
-    const first = await service.create(undefined, expiresAt);
+    assert.equal(await service.latestFor(guest(crypto.randomUUID())), null);
+    const first = await service.create(null, expiresAt);
     assert.ok(first.issuedSecret);
     const secret = first.issuedSecret;
-    const newer = await service.create(secret, expiresAt);
-    const stranger = await service.create(undefined, expiresAt);
+    const newer = await service.create(guest(secret), expiresAt);
+    const stranger = await service.create(null, expiresAt);
     assert.ok(stranger.issuedSecret);
     await db.conversation.update({
       where: { id: first.conversationId },
       data: { lastActivityAt: new Date(0) },
     });
-    assert.equal((await service.latestForSession(secret))?.projectId, newer.projectId);
-    assert.equal((await service.latestForSession(stranger.issuedSecret))?.projectId, stranger.projectId);
+    assert.equal((await service.latestFor(guest(secret)))?.projectId, newer.projectId);
+    assert.equal((await service.latestFor(guest(stranger.issuedSecret)))?.projectId, stranger.projectId);
 
-    const result = await service.submit(secret, first.conversationId, {
+    const result = await service.submit(guest(secret), first.conversationId, {
       content: { kind: "text", text: "Bonjour" }, expectedProjectVersion: 0, idempotencyKey: "resume-intro",
     });
     assert.equal(result.status, "processed");
@@ -45,22 +47,23 @@ test("selects the most recently active and accessible project of the guest", {
       where: { id: newer.conversationId }, data: { lastActivityAt: new Date(0) },
     });
     const { lastActivityAt } = await db.conversation.findUniqueOrThrow({ where: { id: first.conversationId } });
-    assert.deepEqual(await service.latestForSession(secret), {
+    assert.deepEqual(await service.latestFor(guest(secret)), {
       projectId: first.projectId, conversationId: first.conversationId, title: null,
       maturity: "exploration", lastActivityAt, hasExchange: true,
     });
 
     await db.conversation.update({ where: { id: first.conversationId }, data: { expiresAt: new Date(0) } });
-    assert.equal((await service.latestForSession(secret))?.projectId, newer.projectId);
+    assert.equal((await service.latestFor(guest(secret)))?.projectId, newer.projectId);
     await db.conversation.update({ where: { id: newer.conversationId }, data: { status: "closed" } });
-    assert.equal(await service.latestForSession(secret), null);
+    assert.equal(await service.latestFor(guest(secret)), null);
     const { anonymousSessionId } = await db.project.findUniqueOrThrow({ where: { id: stranger.projectId } });
+    assert.ok(anonymousSessionId);
     await db.anonymousSession.update({ where: { id: anonymousSessionId }, data: { invalidatedAt: new Date() } });
-    assert.equal(await service.latestForSession(stranger.issuedSecret), null);
+    assert.equal(await service.latestFor(guest(stranger.issuedSecret)), null);
     await db.anonymousSession.update({
       where: { id: anonymousSessionId }, data: { invalidatedAt: null, expiresAt: new Date(0) },
     });
-    assert.equal(await service.latestForSession(stranger.issuedSecret), null);
+    assert.equal(await service.latestFor(guest(stranger.issuedSecret)), null);
   } finally {
     await db.$disconnect();
   }

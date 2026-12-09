@@ -86,8 +86,8 @@ export type CommandOrigin =
   | { channel: "whatsapp"; channelIdentityId: string };
 
 export type CoreCommand = CommandOrigin & {
-  // Resolved server-side after checking the session secret; never client-supplied.
-  anonymousSessionId: string;
+  // Guest session id or account id, resolved server-side from a verified cookie; never client-supplied.
+  ownerId: string;
   conversationId: string;
   projectId: string;
   content:

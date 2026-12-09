@@ -4,6 +4,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { InvalidQuickReplyError } from "./maquette-engine.mts";
 import { projectService } from "./project-service.mts";
+
+const guest = (secret: string) => ({ kind: "guest", secret }) as const;
 import type { CompanionTransport } from "../companion/client.ts";
 import type { CompanionOutput } from "../companion/schema.ts";
 import { PROMPT_VERSION } from "../companion/prompt.ts";
@@ -39,9 +41,9 @@ test("persists LLM operations and block history atomically, isolates context, re
   const service = projectService(db, { env, transport });
   try {
     const expiresAt = new Date(Date.now() + 300_000);
-    const owner = await service.create(undefined, expiresAt);
+    const owner = await service.create(null, expiresAt);
     assert.ok(owner.issuedSecret);
-    const sibling = await service.create(owner.issuedSecret, expiresAt);
+    const sibling = await service.create(guest(owner.issuedSecret), expiresAt);
     await db.projectBlock.create({ data: {
       projectId: sibling.projectId, type: "other", title: "sibling-private-content", position: 0,
     } });
@@ -51,7 +53,7 @@ test("persists LLM operations and block history atomically, isolates context, re
     const submission = {
       content: { kind: "text", text: "12 places" }, expectedProjectVersion: 0, idempotencyKey: "create-block",
     } as const;
-    const accepted = await service.submit(owner.issuedSecret, owner.conversationId, submission);
+    const accepted = await service.submit(guest(owner.issuedSecret), owner.conversationId, submission);
     assert.equal(accepted.status, "processed");
     if (accepted.status !== "processed") assert.fail();
     assert.equal(accepted.projectVersion, 1);
@@ -60,13 +62,13 @@ test("persists LLM operations and block history atomically, isolates context, re
     assert.equal(created?.kind, "create_block");
     if (created?.kind !== "create_block") assert.fail();
     const blockId = created.block.id;
-    const read = await service.read(owner.issuedSecret, owner.conversationId);
+    const read = await service.read(guest(owner.issuedSecret), owner.conversationId);
     assert.equal(read.status, "resumed");
     if (read.status !== "resumed") assert.fail();
     assert.equal(read.blocks[0].id, blockId);
     assert.equal(read.facts[0].field.scope, "specialized");
     assert.equal(read.facts[0].source.messageId, read.messages[0].id);
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, submission), accepted);
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, submission), accepted);
     assert.equal(contexts.length, 1, "idempotent replay never calls the model again");
 
     output = {
@@ -76,7 +78,7 @@ test("persists LLM operations and block history atomically, isolates context, re
         { op: "set_fact", field: { scope: "specialized", block: siblingBlock.id, key: "secret" }, value: "illegal-value", status: "confirmed" },
       ],
     };
-    const renamed = await service.submit(owner.issuedSecret, owner.conversationId, {
+    const renamed = await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       ...submission, idempotencyKey: "rename-block", expectedProjectVersion: 1,
     });
     assert.equal(renamed.status, "processed");
@@ -89,15 +91,15 @@ test("persists LLM operations and block history atomically, isolates context, re
 
     const retryable = { ...submission, idempotencyKey: "retryable", expectedProjectVersion: 2 };
     fail = true;
-    const before = await service.read(owner.issuedSecret, owner.conversationId);
+    const before = await service.read(guest(owner.issuedSecret), owner.conversationId);
     const dialogueBefore = await db.conversation.findUniqueOrThrow({ where: { id: owner.conversationId } });
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, retryable), { status: "engine_unavailable" });
-    assert.deepEqual(await service.read(owner.issuedSecret, owner.conversationId), before);
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, retryable), { status: "engine_unavailable" });
+    assert.deepEqual(await service.read(guest(owner.issuedSecret), owner.conversationId), before);
     assert.deepEqual(await db.conversation.findUniqueOrThrow({ where: { id: owner.conversationId } }), dialogueBefore);
     assert.equal(await db.projectVersion.count({ where: { projectId: owner.projectId } }), 3);
     fail = false;
     output = { ...output, operations: [{ op: "remove_block", blockId }] };
-    const removed = await service.submit(owner.issuedSecret, owner.conversationId, retryable);
+    const removed = await service.submit(guest(owner.issuedSecret), owner.conversationId, retryable);
     assert.equal(removed.status, "processed", "the failed idempotency key is reusable");
     if (removed.status !== "processed") assert.fail();
     assert.equal(removed.projectVersion, 3);
@@ -125,12 +127,12 @@ test("commits and resumes a versioned project, with rollback and guest isolation
   const service = projectService(db, { env: { COMPANION_ENGINE: "rules" } });
   try {
     const expiresAt = new Date(Date.now() + 60_000);
-    const { projectId, conversationId, issuedSecret } = await service.create(undefined, expiresAt);
+    const { projectId, conversationId, issuedSecret } = await service.create(null, expiresAt);
     assert.ok(issuedSecret);
-    const other = await service.create(undefined, expiresAt);
+    const other = await service.create(null, expiresAt);
     assert.ok(other.issuedSecret);
-    assert.deepEqual(await service.read(other.issuedSecret, conversationId), { status: "not_found" });
-    const secondProject = await service.create(issuedSecret, expiresAt);
+    assert.deepEqual(await service.read(guest(other.issuedSecret), conversationId), { status: "not_found" });
+    const secondProject = await service.create(guest(issuedSecret), expiresAt);
     assert.equal(secondProject.issuedSecret, undefined);
 
     const intro = {
@@ -138,7 +140,7 @@ test("commits and resumes a versioned project, with rollback and guest isolation
       expectedProjectVersion: 0,
       idempotencyKey: "intro",
     } as const;
-    const first = await service.submit(issuedSecret, conversationId, intro);
+    const first = await service.submit(guest(issuedSecret), conversationId, intro);
     assert.equal(first.status, "processed");
     assert.equal(first.projectVersion, 0);
 
@@ -147,12 +149,12 @@ test("commits and resumes a versioned project, with rollback and guest isolation
       expectedProjectVersion: 0,
       idempotencyKey: "ask",
     } as const;
-    assert.deepEqual(await service.submit(other.issuedSecret, conversationId, ask), { status: "not_found" });
-    const accepted = await service.submit(issuedSecret, conversationId, ask);
+    assert.deepEqual(await service.submit(guest(other.issuedSecret), conversationId, ask), { status: "not_found" });
+    const accepted = await service.submit(guest(issuedSecret), conversationId, ask);
     assert.equal(accepted.status, "processed");
     assert.equal(accepted.projectVersion, 1);
 
-    const correction = await service.submit(issuedSecret, conversationId, {
+    const correction = await service.submit(guest(issuedSecret), conversationId, {
       content: { kind: "text", text: "En fait non, plutôt un simple site web" },
       expectedProjectVersion: 1,
       idempotencyKey: "correction",
@@ -167,19 +169,19 @@ test("commits and resumes a versioned project, with rollback and guest isolation
     assert.equal(retired.createdInVersion, 1);
     assert.equal(retired.retiredInVersion, 2);
 
-    assert.deepEqual(await service.submit(issuedSecret, conversationId, ask), accepted);
-    assert.deepEqual(await service.submit(issuedSecret, conversationId, { ...ask, expectedProjectVersion: 2 }), {
+    assert.deepEqual(await service.submit(guest(issuedSecret), conversationId, ask), accepted);
+    assert.deepEqual(await service.submit(guest(issuedSecret), conversationId, { ...ask, expectedProjectVersion: 2 }), {
       status: "idempotency_conflict",
     });
-    assert.deepEqual(await service.submit(issuedSecret, conversationId, { ...ask, idempotencyKey: "stale" }), {
+    assert.deepEqual(await service.submit(guest(issuedSecret), conversationId, { ...ask, idempotencyKey: "stale" }), {
       status: "version_conflict", currentProjectVersion: 2,
     });
-    await assert.rejects(service.submit(issuedSecret, conversationId, {
+    await assert.rejects(service.submit(guest(issuedSecret), conversationId, {
       content: { kind: "quick_reply", actionId: "not-issued" },
       expectedProjectVersion: 2,
       idempotencyKey: "invalid-action",
     }), InvalidQuickReplyError);
-    const resumed = await service.read(issuedSecret, conversationId);
+    const resumed = await service.read(guest(issuedSecret), conversationId);
     assert.equal(resumed.status, "resumed");
     assert.deepEqual(resumed.messages.map(({ role }) => role), ["user", "assistant", "user", "assistant", "user", "assistant"]);
     assert.ok(accepted.response.display?.notes.length, "the submitted assistant reply contains a note");
@@ -188,14 +190,14 @@ test("commits and resumes a versioned project, with rollback and guest isolation
     assert.deepEqual(reply.display, accepted.response.display);
     assert.ok(resumed.facts.some((fact) => fact.id === replacement.fact.id &&
       fact.source.messageId === resumed.messages.at(-2)?.id));
-    const untouched = await service.read(issuedSecret, secondProject.conversationId);
+    const untouched = await service.read(guest(issuedSecret), secondProject.conversationId);
     assert.equal(untouched.status, "resumed");
     assert.deepEqual(untouched.messages, []);
 
     const history = await db.projectVersion.findMany({ where: { projectId }, orderBy: { number: "asc" } });
     assert.deepEqual(history.map(({ number, previousNumber }) => [number, previousNumber]), [[0, null], [1, 0], [2, 1]]);
     await db.conversation.update({ where: { id: conversationId }, data: { expiresAt: new Date(0) } });
-    assert.deepEqual(await service.submit(issuedSecret, conversationId, ask), { status: "expired" });
+    assert.deepEqual(await service.submit(guest(issuedSecret), conversationId, ask), { status: "expired" });
   } finally {
     await db.$disconnect();
   }
@@ -211,20 +213,20 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
   const whatsapp = { channel: "whatsapp", externalIdHash: `hash-${crypto.randomUUID()}` } as const;
   try {
     const expiresAt = new Date(Date.now() + 60_000);
-    const owner = await service.create(undefined, expiresAt);
+    const owner = await service.create(null, expiresAt);
     assert.ok(owner.issuedSecret);
     const ownerSession = await db.project.findUniqueOrThrow({
       where: { id: owner.projectId }, select: { anonymousSessionId: true },
     });
-    const sibling = await service.create(owner.issuedSecret, expiresAt);
-    const stranger = await service.create(undefined, expiresAt);
+    const sibling = await service.create(guest(owner.issuedSecret), expiresAt);
+    const stranger = await service.create(null, expiresAt);
     assert.ok(stranger.issuedSecret);
 
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       content: { kind: "text", text: "Sans consentement, ce message ne doit pas être enregistré." },
       expectedProjectVersion: 0, idempotencyKey: "wamid-without-consent",
     }, whatsapp), { status: "consent_required" });
-    const emptyBeforeConsent = await service.read(owner.issuedSecret, owner.conversationId);
+    const emptyBeforeConsent = await service.read(guest(owner.issuedSecret), owner.conversationId);
     assert.equal(emptyBeforeConsent.status, "resumed");
     if (emptyBeforeConsent.status === "resumed") assert.deepEqual(emptyBeforeConsent.messages, []);
 
@@ -236,7 +238,7 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
       assert.equal(refusal.decision, "refused");
       assert.equal(refusal.textVersion, "whatsapp-session-v1");
     }
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       content: { kind: "text", text: "Refus encore actif" },
       expectedProjectVersion: 0, idempotencyKey: "wamid-after-refusal",
     }, whatsapp), { status: "consent_required" });
@@ -245,7 +247,7 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
     );
     assert.equal(grant.status, "recorded");
 
-    const web = await service.submit(owner.issuedSecret, owner.conversationId, {
+    const web = await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       content: { kind: "text", text: "Je veux une application mobile pour commander en ligne." },
       expectedProjectVersion: 0, idempotencyKey: "web-1",
     });
@@ -254,21 +256,21 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
       content: { kind: "text", text: "Les clients appellent et je perds des commandes" },
       expectedProjectVersion: web.projectVersion, idempotencyKey: "wamid-1",
     } as const;
-    assert.deepEqual(await service.submit(stranger.issuedSecret, owner.conversationId, fromPhone, whatsapp), {
+    assert.deepEqual(await service.submit(guest(stranger.issuedSecret), owner.conversationId, fromPhone, whatsapp), {
       status: "not_found",
     });
     assert.deepEqual(await service.recordWhatsAppConsent(
       stranger.issuedSecret, owner.conversationId, whatsapp.externalIdHash, "granted",
     ), { status: "not_found" });
-    const phone = await service.submit(owner.issuedSecret, owner.conversationId, fromPhone, whatsapp);
+    const phone = await service.submit(guest(owner.issuedSecret), owner.conversationId, fromPhone, whatsapp);
     assert.equal(phone.status, "processed");
     assert.ok(phone.projectVersion > web.projectVersion);
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, fromPhone, whatsapp), phone);
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, fromPhone, whatsapp), phone);
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       ...fromPhone, idempotencyKey: "web-stale",
     }), { status: "version_conflict", currentProjectVersion: phone.projectVersion });
 
-    const resumed = await service.read(owner.issuedSecret, owner.conversationId);
+    const resumed = await service.read(guest(owner.issuedSecret), owner.conversationId);
     assert.equal(resumed.status, "resumed");
     assert.equal(resumed.lastChannel, "whatsapp");
     assert.equal(resumed.messages.length, 4);
@@ -282,16 +284,16 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
       where: { provider_externalIdHash: { provider: "whatsapp", externalIdHash: whatsapp.externalIdHash } },
     });
     assert.equal(rows[1].channelIdentityId, identity.id);
-    const untouched = await service.read(owner.issuedSecret, sibling.conversationId);
+    const untouched = await service.read(guest(owner.issuedSecret), sibling.conversationId);
     assert.equal(untouched.status, "resumed");
     assert.deepEqual(untouched.messages, []);
 
-    const corrected = await service.submit(owner.issuedSecret, owner.conversationId, {
+    const corrected = await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       content: { kind: "text", text: "En fait non, plutôt un simple site web" },
       expectedProjectVersion: phone.projectVersion, idempotencyKey: "web-2",
     });
     assert.equal(corrected.status, "processed");
-    const afterCorrection = await service.submit(owner.issuedSecret, owner.conversationId, {
+    const afterCorrection = await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       content: { kind: "text", text: "Mes clients habitués" },
       expectedProjectVersion: corrected.projectVersion, idempotencyKey: "wamid-2",
     }, whatsapp);
@@ -301,12 +303,12 @@ test("routes simulated WhatsApp turns through the same Core without granting acc
       owner.issuedSecret, owner.conversationId, whatsapp.externalIdHash, "revoked",
     );
     assert.equal(revokedConsent.status, "recorded");
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       content: { kind: "text", text: "Encore moi" },
       expectedProjectVersion: afterCorrection.projectVersion, idempotencyKey: "wamid-after-revocation",
     }, whatsapp), { status: "consent_required" });
     await db.channelIdentity.update({ where: { id: identity.id }, data: { status: "revoked" } });
-    assert.deepEqual(await service.submit(owner.issuedSecret, owner.conversationId, {
+    assert.deepEqual(await service.submit(guest(owner.issuedSecret), owner.conversationId, {
       content: { kind: "text", text: "Encore moi" },
       expectedProjectVersion: afterCorrection.projectVersion, idempotencyKey: "wamid-3",
     }, whatsapp), { status: "not_found" });

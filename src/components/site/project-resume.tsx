@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { projectHref, type ProjectSummary } from "@/lib/site/visitor";
 
-const maturityLabels = {
+export const maturityLabels = {
   exploration: "Exploration",
   need_clarified: "Besoin clarifié",
   ready_to_share: "Prêt à relire",

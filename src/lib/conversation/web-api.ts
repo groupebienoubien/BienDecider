@@ -1,8 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
+import { accountSecret } from "@/lib/auth/current";
+import { accountSessionCookie, readSession, renewSession, sessionCookieOptions } from "@/lib/auth/session";
 import { getPrisma } from "@/lib/prisma";
 import { InvalidQuickReplyError } from "./maquette-engine.mts";
-import { projectService } from "./project-service.mts";
+import { projectService, type ProjectActor } from "./project-service.mts";
 import { EngineUnavailableError } from "./engine.mts";
 import { guestCookieName, guestSecret, guestSessionLifetime } from "./guest-session.mts";
 
@@ -32,6 +34,28 @@ export function getSecret(request: NextRequest) {
   return guestSecret(request.cookies);
 }
 
+// The account cookie takes precedence over the guest cookie when its session is still valid.
+export async function resolveActor(request: NextRequest): Promise<
+  { actor: ProjectActor | null; role?: "entrepreneur" | "developer" }
+> {
+  const account = accountSecret(request.cookies);
+  if (account) {
+    const session = await readSession(getPrisma(), account, new Date());
+    if (session) return { actor: { kind: "user", userId: session.userId }, role: session.user.role };
+  }
+  const secret = getSecret(request);
+  return { actor: secret ? { kind: "guest", secret } : null };
+}
+
+// Sliding expiration: at most one database write per hour, from responses that can refresh the cookie.
+async function renewAccount(request: NextRequest, response: NextResponse, actor: ProjectActor | null) {
+  const secret = accountSecret(request.cookies);
+  if (actor?.kind !== "user" || !secret) return response;
+  const expiresAt = await renewSession(getPrisma(), secret, new Date());
+  if (expiresAt) response.cookies.set(accountSessionCookie, secret, sessionCookieOptions(expiresAt));
+  return response;
+}
+
 export function allowsWrite(request: NextRequest) {
   const origin = request.headers.get("origin");
   // Next normalizes loopback hostnames in nextUrl, unlike the browser's Origin.
@@ -51,10 +75,13 @@ export function reportFailure(operation: string, error: unknown) {
 export async function createProject(request: NextRequest) {
   if (!allowsWrite(request)) return json({ status: "forbidden" }, 403);
   try {
+    const { actor, role } = await resolveActor(request);
+    if (role === "developer") return json({ status: "not_available" }, 403);
     const { issuedSecret, expiresAt, ...project } = await projectService(getPrisma())
-      .create(getSecret(request), new Date(Date.now() + guestSessionLifetime));
+      .create(actor, new Date(Date.now() + guestSessionLifetime));
     const response = json(project, 201);
-    if (issuedSecret) {
+    await renewAccount(request, response, actor);
+    if (issuedSecret && expiresAt) {
       response.cookies.set(guestCookieName, issuedSecret, {
         httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: expiresAt,
       });
@@ -70,11 +97,12 @@ export async function createProject(request: NextRequest) {
 }
 
 export async function readConversation(request: NextRequest, id: string) {
-  const secret = getSecret(request);
-  if (!secret || !uuid.safeParse(id).success) return json({ status: "not_found" }, 404);
+  if (!uuid.safeParse(id).success) return json({ status: "not_found" }, 404);
   try {
-    const result = await projectService(getPrisma()).read(secret, id);
-    return json(result, result.status === "resumed" ? 200 : result.status === "expired" ? 410 : 404);
+    const { actor } = await resolveActor(request);
+    if (!actor) return json({ status: "not_found" }, 404);
+    const result = await projectService(getPrisma()).read(actor, id);
+    return renewAccount(request, json(result, result.status === "resumed" ? 200 : result.status === "expired" ? 410 : 404), actor);
   } catch (error) {
     return reportFailure("read", error);
   }
@@ -82,8 +110,7 @@ export async function readConversation(request: NextRequest, id: string) {
 
 export async function submitMessage(request: NextRequest, id: string) {
   if (!allowsWrite(request)) return json({ status: "forbidden" }, 403);
-  const secret = getSecret(request);
-  if (!secret || !uuid.safeParse(id).success) return json({ status: "not_found" }, 404);
+  if (!uuid.safeParse(id).success) return json({ status: "not_found" }, 404);
   let body: unknown;
   try {
     body = await request.json();
@@ -94,8 +121,10 @@ export async function submitMessage(request: NextRequest, id: string) {
   const input = submitBody.safeParse(body);
   if (!input.success) return json({ status: "invalid_input" }, 400);
   try {
-    const result = await projectService(getPrisma()).submit(secret, id, input.data);
-    return json(result, submitStatus[result.status]);
+    const { actor } = await resolveActor(request);
+    if (!actor) return json({ status: "not_found" }, 404);
+    const result = await projectService(getPrisma()).submit(actor, id, input.data);
+    return renewAccount(request, json(result, submitStatus[result.status]), actor);
   } catch (error) {
     if (error instanceof InvalidQuickReplyError) return json({ status: "invalid_action" }, 400);
     return reportFailure("submit", error);

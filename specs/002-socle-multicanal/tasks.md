@@ -61,10 +61,10 @@
 
 ## G. Travaux explicitement délégués à 004
 
-- [ ] Ajouter le modèle utilisateur retenu par la spec comptes.
+- [x] Ajouter le modèle utilisateur retenu par la spec comptes (004, lot A).
 - [ ] Créer, confirmer, expirer, annuler et révoquer un rattachement à usage unique.
 - [ ] Ajouter « Connecter mon WhatsApp » et « Continuer sur WhatsApp ».
-- [ ] Rattacher le projet invité au compte selon les droits validés.
+- [x] Rattacher le projet invité au compte selon les droits validés (004, lot A : entrepreneur uniquement, à l'inscription ou à la connexion).
 
 ## H. Chantier Meta ultérieur (bloqué)
 
