@@ -35,3 +35,7 @@
 
 - [x] Intégrer et recetter la démonstration animée en trois étapes sans modifier le parcours de démarrage ou de reprise.
 - [x] Clarifier la discussion ouverte, le relais facultatif vers un expert et le rôle de l'IA pour accélérer le prototypage.
+
+## G. Information publique
+
+- [x] Aligner `/a-propos` sur le partage et la mise en relation livrés, sans modifier le traitement des données ; rendu HTTP vérifié.

@@ -29,11 +29,11 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 |---|---|---|
 | `#/` | `/` | Livrée ; saisie directe et exemple fictif animé (discussion ouverte, fiche, aide facultative d'un développeur pour prototyper avec l'IA), mis en pause à la demande ou désactivé en mouvement réduit |
 | `#/conversation` | `/projets/[id]?conversation=…` (espace de travail) | Livrée (002) |
-| `#/partager` | `/projets/[id]/partager` | 005 : aperçu, compte sur place, contrôle des coordonnées, consentement, visibilité et gestion des versions. Recettée en local, non livrée. |
-| lien privé | `/fiches/[jeton]` | 005 : lecture sans compte du brief figé ; `noindex`, `no-referrer`, sans cache partagé. Régénération et retrait rendent le lien invalide. Recettée en local, non livrée. |
+| `#/partager` | `/projets/[id]/partager` | Livrée (005) : aperçu, compte sur place, contrôle des coordonnées, consentement, visibilité et gestion des versions. |
+| lien privé | `/fiches/[jeton]` | Livré (005) : lecture sans compte du brief figé ; `noindex`, `no-referrer`, sans cache partagé. Régénération et retrait rendent le lien invalide. |
 | mes projets, compte | `/projets`, `/compte`, `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser`, `/non-disponible` | 004 : comptes, rattachement invité, « Mes projets », suppression. « Nouveau projet » renvoie à l'accueil (D22). Lot B livré en simulation locale : consentement, code annulable à usage unique, liaison et révocation ; aucun canal Meta réel. |
 | espace développeurs | `/developpeurs`, `/developpeurs/echanges`, `/projets/[id]/developpeurs` | Livré (006) |
-| `#/a-propos` | `/a-propos` | Livrée (001) : moteur à règles, accès invité de sept jours, limites du POC. L'expiration de l'accès ne supprime pas les données. |
+| `#/a-propos` | `/a-propos` | Livrée (001) : moteur configuré pour les nouveaux projets, accès invité, partage et mise en relation disponibles ; WhatsApp simulé et aucun paiement. L'expiration de l'accès ne supprime pas les données. |
 
 API invité (002) : `POST /api/conversations`, `GET /api/conversations/[id]`, `POST /api/conversations/[id]/messages`.
 
@@ -45,7 +45,7 @@ Notes et cartes : lorsqu'elles accompagnent un message assistant, le Core les ex
 
 Compagnon 003 : le Core contrôle et versionne les informations proposées, y compris les blocs spécialisés. Une indisponibilité donne `engine_unavailable` (HTTP 503), sans enregistrer le tour. L'accueil et la conversation montrent « Le compagnon écrit… » et conservent le texte en cas d'échec ; l'accueil conserve aussi le projet et la clé de retransmission. Migrations appliquées à la main. Le banc fictif v5 atteint 57/57 règles formelles et 44/44 critères de compréhension ; l'activation LLM reste manuelle, `rules` est conservé.
 
-L'espace Web sépare la maturité du projet des métadonnées de session : version, statut descriptif du canal, dernier canal et date du dernier message conservé. « WhatsApp (simulé) » ne signifie pas connexion Meta. La liaison de compte est explicite et locale ; le bouton de continuation réelle reste indisponible. Sur mobile, « Voir ma fiche » ouvre un dialogue natif, fermable par le bouton de fermeture ou Échap, avec retour du focus au déclencheur. Publication et espace développeurs restent hors périmètre.
+L'espace Web sépare la maturité du projet des métadonnées de session : version, statut descriptif du canal, dernier canal et date du dernier message conservé. « WhatsApp (simulé) » ne signifie pas connexion Meta. La liaison de compte est explicite et locale ; le bouton de continuation réelle reste indisponible. Sur mobile, « Voir ma fiche » ouvre un dialogue natif, fermable par le bouton de fermeture ou Échap, avec retour du focus au déclencheur.
 
 ## Pas pour la première livraison
 Selon `maquette/docs/PROJECT_STATUS.md` : WhatsApp réel, pièces jointes, paiement, modération. Comptes, autorisations et LLM sont des lots à part entière : une spec chacun. 002 prépare le contrat multicanal avec un WhatsApp simulé, sans connecter Meta.

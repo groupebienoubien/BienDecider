@@ -36,12 +36,12 @@ src/lib/site/visitor.ts       statut du visiteur (invité, plus tard compte) et 
 
 ## Page « Ce qui est réel » (US-004)
 
-Composant serveur statique, sauf deux valeurs lues à l'exécution :
+Composant serveur qui affiche notamment deux valeurs issues de la configuration :
 
-- moteur actif : lu via `configuredEngine()` (`COMPANION_ENGINE`) pour la page et le pied de page ; l'espace de travail affiche le moteur fixé sur chaque conversation (« Conversation simulée » ou « Réponses générées par IA ») ;
-- accès : durée de la session invitée (7 jours, constante exportée de `web-api.ts`). La page distingue la fin d'accès de la suppression des données. Ne pas annoncer la purge WhatsApp de la spec 002 tant qu'elle n'est pas livrée.
+- moteur des nouveaux projets : lu via `configuredEngine()` (`COMPANION_ENGINE`) pour la page et le pied de page ; l'espace de travail affiche le moteur fixé sur chaque conversation (« Conversation simulée » ou « Réponses générées par IA ») ;
+- accès : durée de la session invitée (7 jours, constante exportée de `web-api.ts`). La page distingue la fin d'accès de la suppression des données.
 
-Sections : ce que fait BienAIder ; qui vous répond ; ce que deviennent vos messages ; ce qui est simulé aujourd'hui ; ce qui n'existe pas encore. Mention « Texte provisoire, en cours de relecture » tant que US-061 n'est pas close.
+La page présente aussi le partage volontaire de la fiche (005) et l'ouverture d'un échange sur accord du porteur (006), sans promettre de rencontre. WhatsApp reste simulé et le paiement n'est pas proposé. Mention « Texte provisoire, en cours de relecture » tant que US-061 n'est pas close.
 
 ## Responsive et accessibilité (US-005)
 

@@ -26,7 +26,7 @@ Un entrepreneur arrive avec une idée ou un problème flou et repart avec une fi
 - [ ] Les trois amorces remplissent la saisie, placent le curseur à la fin et n'envoient rien.
 - [ ] Un invité qui a un projet en cours voit sur l'accueil une carte « Reprendre » (titre, stade de maturité, date du dernier échange) ; sans projet, rien ne s'affiche.
 - [ ] Commencer un nouveau projet alors qu'un projet est en cours ne l'efface pas : les deux restent dans la même session invitée.
-- [ ] La page `/a-propos` décrit le moteur réellement disponible (moteur à règles jusqu'à 003), la durée d'accès des invités et ce qui est connu de la conservation ; elle ne promet pas de suppression non mise en œuvre.
+- [ ] La page `/a-propos` décrit le moteur réellement disponible, la durée d'accès des invités et ce qui est connu de la conservation ; elle ne promet pas de suppression non mise en œuvre. Elle distingue le partage de fiche et la mise en relation déjà disponibles (005, 006) de WhatsApp réel et des paiements, non proposés.
 - [ ] Le pied de page mentionne en permanence ce qui est simulé (WhatsApp simulé, moteur à règles le cas échéant) avec un lien vers `/a-propos`.
 - [ ] Aucun débordement horizontal à 320, 390 et 1366 px sur l'accueil et `/a-propos` ; navigation au clavier complète ; contrastes AA ; `prefers-reduced-motion` respecté.
 - [ ] Aucune donnée personnelle dans les journaux ; aucun secret dans le dépôt.
