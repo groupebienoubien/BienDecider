@@ -36,12 +36,14 @@ enum ChannelProvider {
 
 enum ChannelIdentityStatus {
   unlinked
+  linked
   revoked
 }
 
 enum ConsentType {
   whatsapp_session
   terms
+  channel_link
 }
 
 enum ConsentDecision {
@@ -77,6 +79,7 @@ enum ProjectFieldStatus {
 enum ProjectFieldSource {
   user
   ai
+  sheet
 }
 
 model AnonymousSession {
@@ -125,6 +128,7 @@ model Conversation {
   status         ConversationStatus @default(active)
   version        Int                @default(0)
   dialogue       Json?
+  undo           Json?
   createdAt      DateTime           @default(now())
   lastActivityAt DateTime           @default(now())
   expiresAt      DateTime?
@@ -154,6 +158,7 @@ model ConversationMessage {
   receivedAt         DateTime?
   processedAt        DateTime?
   sentAt             DateTime?
+  undoneAt           DateTime?
 
   conversation    Conversation     @relation(fields: [conversationId, projectId], references: [id, projectId], onDelete: Cascade)
   channelIdentity ChannelIdentity? @relation(fields: [channelIdentityId], references: [id], onDelete: SetNull)
@@ -171,13 +176,16 @@ model ChannelIdentity {
   provider       ChannelProvider
   externalIdHash String
   status         ChannelIdentityStatus @default(unlinked)
+  userId         String?
   firstSeenAt    DateTime              @default(now())
   lastSeenAt     DateTime              @default(now())
 
   messages ConversationMessage[]
   consents Consent[]
+  user     User?                 @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([provider, externalIdHash])
+  @@index([userId])
 }
 
 model Consent {
@@ -193,10 +201,26 @@ model Consent {
   anonymousSession AnonymousSession? @relation(fields: [anonymousSessionId], references: [id], onDelete: Cascade)
   channelIdentity  ChannelIdentity?  @relation(fields: [channelIdentityId], references: [id], onDelete: Cascade)
   user             User?             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  channelLinkCodes ChannelLinkCode[]
 
   @@index([anonymousSessionId, type, recordedAt])
   @@index([channelIdentityId, type, recordedAt])
   @@index([userId, type, recordedAt])
+}
+
+model ChannelLinkCode {
+  id        String    @id @default(uuid())
+  userId    String
+  consentId String
+  codeHash  String    @unique
+  createdAt DateTime  @default(now())
+  expiresAt DateTime
+  usedAt    DateTime?
+
+  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  consent Consent @relation(fields: [consentId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 model InboundEvent {
@@ -239,16 +263,16 @@ model ProjectField {
   value            Json
   status           ProjectFieldStatus
   source           ProjectFieldSource
-  sourceMessageId  String
+  sourceMessageId  String?
   createdInVersion Int
   retiredInVersion Int?
   createdAt        DateTime           @default(now())
 
-  project        Project             @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  block          ProjectBlock?       @relation(fields: [projectId, blockId], references: [projectId, id], onDelete: NoAction)
-  sourceMessage  ConversationMessage @relation(fields: [projectId, sourceMessageId], references: [projectId, id], onDelete: NoAction)
-  createdVersion ProjectVersion      @relation("FieldCreated", fields: [projectId, createdInVersion], references: [projectId, number], onDelete: NoAction)
-  retiredVersion ProjectVersion?     @relation("FieldRetired", fields: [projectId, retiredInVersion], references: [projectId, number], onDelete: NoAction)
+  project        Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  block          ProjectBlock?        @relation(fields: [projectId, blockId], references: [projectId, id], onDelete: NoAction)
+  sourceMessage  ConversationMessage? @relation(fields: [projectId, sourceMessageId], references: [projectId, id], onDelete: NoAction)
+  createdVersion ProjectVersion       @relation("FieldCreated", fields: [projectId, createdInVersion], references: [projectId, number], onDelete: NoAction)
+  retiredVersion ProjectVersion?      @relation("FieldRetired", fields: [projectId, retiredInVersion], references: [projectId, number], onDelete: NoAction)
 
   @@index([projectId, blockId, key, retiredInVersion])
   @@index([projectId, sourceMessageId])
@@ -281,20 +305,22 @@ enum UserRole {
 }
 
 model User {
-  id            String               @id @default(uuid())
-  role          UserRole
-  name          String
-  email         String               @unique
-  passwordHash  String
-  notifyByEmail Boolean              @default(true)
-  headline      String?
-  skills        String[]             @default([])
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
-  sessions      UserSession[]
-  resetTokens   PasswordResetToken[]
-  consents      Consent[]
-  projects      Project[]
+  id                String               @id @default(uuid())
+  role              UserRole
+  name              String
+  email             String               @unique
+  passwordHash      String
+  notifyByEmail     Boolean              @default(true)
+  headline          String?
+  skills            String[]             @default([])
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
+  sessions          UserSession[]
+  resetTokens       PasswordResetToken[]
+  consents          Consent[]
+  projects          Project[]
+  channelIdentities ChannelIdentity[]
+  channelLinkCodes  ChannelLinkCode[]
 }
 
 model UserSession {
@@ -324,6 +350,6 @@ model PasswordResetToken {
 model AuthThrottle {
   keyHash      String    @id
   failures     Int
-  windowStart DateTime
+  windowStart  DateTime
   blockedUntil DateTime?
 }
