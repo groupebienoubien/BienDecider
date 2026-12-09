@@ -15,8 +15,13 @@ Règles :
 - `specs/constitution.md` fixe les principes non négociables.
 - Livrer par petites tranches : un commit par tâche cochée.
 
+## Livraison des lots (POC)
+- Travailler et committer directement sur `main`, sans branche de livraison ni PR. Si plusieurs agents interviennent, un seul intègre et pousse sur `main`.
+- À la fin de chaque lot, exécuter `npm run lint`, `npm test` puis `npm run build`. Si les vérifications passent, terminer les commits du lot et lancer `git push origin main`, sans demander de validation supplémentaire pour la livraison.
+- Le push déclenche le déploiement Vercel. Vérifier le statut du déploiement pour le commit poussé et l'accès à la production. Signaler tout échec ou blocage sans annoncer un déploiement réussi.
+
 ## Conventions
-- Pas de CI/CD : on vérifie en local avant de pousser (`npm run lint`, `npm test` puis `npm run build`). Carte du dépôt : `README.md` ; index des specs : `specs/README.md`.
+- Les vérifications se font en local, sans pipeline CI distinct. Carte du dépôt : `README.md` ; index des specs : `specs/README.md`.
 - Migrations Prisma : jamais lancées automatiquement au déploiement. Les appliquer à la main (`npx prisma migrate deploy`) après relecture.
 - Secrets uniquement en variables d'environnement (`.env.example` liste les noms).
 - Ne pas ajouter de dépendance sans la justifier dans le `plan.md`.

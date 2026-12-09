@@ -48,9 +48,9 @@ Copy-Item .env.example .env     # renseigner DATABASE_URL (jamais commitée)
 npm run dev
 ```
 
-## Vérifier avant de pousser
+## Livrer un lot depuis `main`
 
-Il n'y a pas de CI : ces commandes sont obligatoires en local.
+Pour le POC, travailler directement sur `main`, sans branche de livraison ni PR. À la fin de chaque lot, exécuter ces vérifications locales :
 
 ```powershell
 npm run lint
@@ -59,6 +59,8 @@ npm run build
 ```
 
 Les tests d'intégration Prisma et la recette HTTP A à E (Web et WhatsApp simulé) sont ignorés par défaut. Pour les exécuter, faire `npm run build`, puis relancer `npm test` avec `CONVERSATION_TEST_DATABASE_URL` pointant vers une base PostgreSQL locale jetable et migrée. La recette démarre son propre serveur Next sur un port local libre. Ne jamais utiliser la base de production.
+
+Si les vérifications passent, terminer les commits (un par tâche cochée), pousser avec `git push origin main` et vérifier le déploiement Vercel du commit poussé. Pas de validation supplémentaire avant la livraison d'un lot couvert par une spec validée.
 
 ## Tester le WhatsApp simulé (local)
 
@@ -82,7 +84,7 @@ POST /api/simulators/whatsapp/consent
 
 ## Déployer et migrer
 
-1. Fusionner dans `main` : Vercel déploie automatiquement. Les autres branches n'ont pas de déploiement (`vercel.json`).
+1. Un push sur `main` déclenche le déploiement automatique. Les autres branches n'ont pas de déploiement ([vercel.json](vercel.json)).
 2. Une nouvelle migration n'est jamais appliquée au déploiement. Après relecture du SQL : `npx prisma migrate status`, puis `npx prisma migrate deploy`.
 3. Les secrets vivent dans `.env` en local et dans Vercel en production. La liste des noms est dans [.env.example](.env.example).
 
@@ -92,7 +94,7 @@ POST /api/simulators/whatsapp/consent
 |---|---|---|
 | 000 | Socle | Terminée |
 | 001 | Parcours entrepreneur | Brouillon |
-| 002 | Socle multicanal | En cours : consentement MVP simulé versionné livré ; restent l'expiration à 7 jours, des recettes complémentaires, l'alignement visuel et la revue DPO/Legal |
+| 002 | Socle multicanal | En cours : adaptateur Web et consentement MVP simulé versionné intégrés ; restent notamment l'expiration à 7 jours, la recette multicanale et la revue DPO/Legal |
 | 003 | Compagnon LLM | Brouillon |
 
 Le détail case par case est dans [specs/002-socle-multicanal/tasks.md](specs/002-socle-multicanal/tasks.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.
