@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/components/account/form";
 import { accountService } from "@/lib/auth/account-service";
+import { channelLinkService } from "@/lib/auth/channel-link";
 import { accountSecret, currentAccount, homeFor } from "@/lib/auth/current";
 import { internalReturnPath } from "@/lib/auth/return-to";
 import { accountSessionCookie, revokeSession, sessionCookieOptions } from "@/lib/auth/session";
@@ -124,6 +125,44 @@ async function signedIn() {
   const account = await currentAccount();
   if (!account) redirect("/connexion?motif=session_expiree&retour=%2Fcompte");
   return account;
+}
+
+export async function generateWhatsAppLinkCodeAction(previous: FormState, formData: FormData): Promise<FormState> {
+  const account = await signedIn();
+  if (formData.get("intent") === "cancel") {
+    await channelLinkService(getPrisma()).cancelCode(account.userId);
+    return answer(previous, {}, { saved: true });
+  }
+  if (process.env.WHATSAPP_SIMULATOR_ENABLED !== "1" || process.env.VERCEL_ENV === "production") {
+    return answer(previous, {}, { message: "La liaison WhatsApp simulée est indisponible dans cet environnement." });
+  }
+  const result = await channelLinkService(getPrisma()).issueCode(
+    account.userId, formData.get("consent") === "on",
+  );
+  if (result.status === "consent_required") {
+    return answer(previous, {}, { errors: { consent: "Confirmez votre accord pour associer ce numéro." } });
+  }
+  if (result.status === "unavailable") {
+    return answer(previous, {}, { message: "La liaison WhatsApp simulée est indisponible dans cet environnement." });
+  }
+  if (result.status === "not_found") {
+    return answer(previous, {}, { message: "Votre compte n’est plus disponible. Rechargez la page." });
+  }
+  return answer(previous, { consent: "on", code: result.code }, { saved: true });
+}
+
+export async function revokeWhatsAppLinkAction(previous: FormState, formData: FormData): Promise<FormState> {
+  const account = await signedIn();
+  const identityId = text(formData, "identityId");
+  if (!identityId || identityId.length > 64) {
+    return answer(previous, {}, { message: "Ce rattachement n’est plus disponible." });
+  }
+  const result = await channelLinkService(getPrisma()).revoke(account.userId, identityId);
+  if (result.status === "not_found") {
+    return answer(previous, {}, { message: "Ce rattachement n’est plus actif." });
+  }
+  revalidatePath("/compte");
+  return answer(previous, {}, { saved: true });
 }
 
 export async function updateProfileAction(previous: FormState, formData: FormData): Promise<FormState> {

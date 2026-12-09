@@ -5,6 +5,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { projectService } from "../conversation/project-service.mts";
 import type { EmailMessage } from "../email/transport.ts";
+import { channelLinkAttemptHash, channelLinkService, hashChannelIdentity } from "./channel-link.ts";
 import { accountService } from "./account-service.ts";
 import { digestAccountSecret, readSession, renewSession, revokeSession } from "./session.ts";
 
@@ -205,6 +206,91 @@ test("attaches guest projects to an entrepreneur only, isolates owners and delet
   } finally {
     try {
       await db.user.deleteMany({ where: { email: { in: emails } } });
+    } finally {
+      await db.$disconnect();
+    }
+  }
+});
+
+test("links, resumes, rate-limits, and revokes a WhatsApp identity", {
+  skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database.",
+}, async () => {
+  assert.ok(databaseUrl);
+  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(databaseUrl).hostname));
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  const email = `channel-link-${randomUUID()}@example.org`;
+  const key = "test-channel-link-hmac-key-with-at-least-32-characters";
+  const env: NodeJS.ProcessEnv = { ...process.env, CHANNEL_IDENTITY_HASH_KEY: key };
+  const accounts = accountService(db);
+  const links = channelLinkService(db, env);
+  const projects = projectService(db, { env: { COMPANION_ENGINE: "rules" } });
+  const phone1 = "+12025550101";
+  const phone2 = "+12025550102";
+  const externalHash1 = hashChannelIdentity(phone1, key);
+  const externalHash2 = hashChannelIdentity(phone2, key);
+  try {
+    const registration = await accounts.register({
+      email, password: "Mot de passe initial", name: "Compte test", role: "entrepreneur", termsAccepted: true,
+    });
+    if (registration.status !== "authenticated") assert.fail();
+    const actor = { kind: "user", userId: registration.user.id } as const;
+    const project = await projects.create(actor, new Date(Date.now() + 60_000));
+
+    assert.deepEqual(await links.issueCode(registration.user.id, false), { status: "consent_required" });
+    const cancelled = await links.issueCode(registration.user.id, true);
+    if (cancelled.status !== "issued") assert.fail();
+    assert.deepEqual(await links.cancelCode(registration.user.id), { status: "cancelled" });
+    assert.deepEqual(await links.confirmCode(externalHash1, cancelled.code), { status: "invalid_code" });
+    const expired = await links.issueCode(registration.user.id, true);
+    assert.equal(expired.status, "issued");
+    if (expired.status !== "issued") assert.fail();
+    await db.channelLinkCode.updateMany({
+      where: { userId: registration.user.id, usedAt: null },
+      data: { expiresAt: new Date(0) },
+    });
+    assert.deepEqual(await links.confirmCode(externalHash1, expired.code), { status: "invalid_code" });
+    await db.authThrottle.deleteMany({ where: { keyHash: channelLinkAttemptHash(externalHash1, key) } });
+
+    const throttled = await links.issueCode(registration.user.id, true);
+    assert.equal(throttled.status, "issued");
+    if (throttled.status !== "issued") assert.fail();
+    const wrongCode = throttled.code === "000000" ? "000001" : "000000";
+    for (let attempt = 1; attempt <= 5; attempt++) {
+      const result = await links.confirmCode(externalHash1, wrongCode);
+      assert.equal(result.status, attempt === 5 ? "blocked" : "invalid_code");
+    }
+    assert.deepEqual(await links.confirmCode(externalHash1, throttled.code), { status: "blocked" });
+
+    const issued = await links.issueCode(registration.user.id, true);
+    assert.equal(issued.status, "issued");
+    if (issued.status !== "issued") assert.fail();
+    assert.deepEqual(await links.confirmCode(externalHash2, issued.code), { status: "linked" });
+    assert.deepEqual(await links.confirmCode(externalHash2, issued.code), { status: "invalid_code" });
+    assert.deepEqual(await links.linkedUser(externalHash2), { status: "linked", userId: registration.user.id });
+
+    const sent = await projects.submit(actor, project.conversationId, {
+      content: { kind: "text", text: "Bonjour" }, expectedProjectVersion: 0, idempotencyKey: "linked-whatsapp",
+    }, { channel: "whatsapp", externalIdHash: externalHash2 });
+    assert.equal(sent.status, "processed");
+    assert.equal(await db.conversationMessage.count({
+      where: { conversationId: project.conversationId, channel: "whatsapp", role: "user" },
+    }), 1);
+
+    const [identity] = await links.listLinked(registration.user.id);
+    assert.ok(identity);
+    assert.deepEqual(await links.revoke(registration.user.id, identity.id), { status: "revoked" });
+    assert.deepEqual(await links.linkedUser(externalHash2), { status: "revoked", userId: null });
+    assert.deepEqual(await projects.submit(actor, project.conversationId, {
+      content: { kind: "text", text: "Accès après révocation" },
+      expectedProjectVersion: 0, idempotencyKey: "revoked-whatsapp",
+    }, { channel: "whatsapp", externalIdHash: externalHash2 }), { status: "not_found" });
+  } finally {
+    try {
+      await db.user.deleteMany({ where: { email } });
+      await db.channelIdentity.deleteMany({
+        where: { externalIdHash: { in: [externalHash1, externalHash2] } },
+      });
+      await db.authThrottle.deleteMany({ where: { keyHash: channelLinkAttemptHash(externalHash1, key) } });
     } finally {
       await db.$disconnect();
     }

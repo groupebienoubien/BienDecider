@@ -7,8 +7,11 @@ import { fileURLToPath } from "node:url";
 import { z } from "zod";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { accountService } from "../auth/account-service.ts";
+import { channelLinkService } from "../auth/channel-link.ts";
 import { recordedResult } from "./storage.mts";
 import { createEngineDialogue } from "./engine.mts";
+import { projectService } from "./project-service.mts";
 
 type Channel = "web" | "whatsapp";
 type Turn = { kind: "text"; text: string } | { kind: "quick_reply"; actionId: string };
@@ -445,5 +448,67 @@ test("Web and simulated WhatsApp preserve the same project through recipes A to 
     }
   } finally {
     await stop();
+  }
+});
+
+test("a linked WhatsApp identity resumes the account's latest project without a guest cookie", {
+  skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database.",
+}, async () => {
+  assert.ok(databaseUrl);
+  assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(new URL(databaseUrl).hostname));
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString: databaseUrl }) });
+  const key = "local-only-channel-recipes-test-key";
+  const email = `linked-whatsapp-${crypto.randomUUID()}@example.org`;
+  const phone = "+12025550123";
+  const app = await startApp(databaseUrl);
+  try {
+    const registration = await accountService(db).register({
+      email, password: "Mot de passe initial", name: "Compte test", role: "entrepreneur", termsAccepted: true,
+    });
+    if (registration.status !== "authenticated") assert.fail();
+    const actor = { kind: "user", userId: registration.user.id } as const;
+    const project = await projectService(db, { env: { COMPANION_ENGINE: "rules" } })
+      .create(actor, new Date(Date.now() + 60_000));
+    const code = await channelLinkService(db, { ...process.env, CHANNEL_IDENTITY_HASH_KEY: key })
+      .issueCode(registration.user.id, true);
+    assert.equal(code.status, "issued");
+    if (code.status !== "issued") assert.fail();
+
+    const linked = await request(`${app.origin}/api/simulators/whatsapp/link`, {
+      method: "POST",
+      headers: { origin: app.origin, "content-type": "application/json" },
+      body: JSON.stringify({ from: phone, text: `LIER ${code.code}` }),
+    });
+    assert.equal(linked.status, 200);
+    assert.equal((await linked.json()).status, "linked");
+
+    const submission = {
+      from: phone, idempotencyKey: "linked-first-turn",
+      content: { kind: "text", text: "Je suis plombier et je perds du temps sur mes devis." },
+    };
+    const send = () => request(`${app.origin}/api/simulators/whatsapp/messages`, {
+      method: "POST",
+      headers: { origin: app.origin, "content-type": "application/json" },
+      body: JSON.stringify(submission),
+    });
+    const resumed = await send();
+    assert.equal(resumed.status, 200);
+    const result = await resumed.json();
+    assert.equal(result.status, "processed");
+    assert.equal(result.channel, "whatsapp");
+    assert.ok(result.projectVersion > project.projectVersion);
+    const replay = await send();
+    assert.equal(replay.status, 200);
+    assert.deepEqual(await replay.json(), result, "omitted version must not break linked retransmissions");
+    assert.equal(await db.conversationMessage.count({
+      where: { conversationId: project.conversationId, channel: "whatsapp", role: "user" },
+    }), 1);
+  } finally {
+    try {
+      await db.user.deleteMany({ where: { email } });
+    } finally {
+      await app.stop();
+      await db.$disconnect();
+    }
   }
 });

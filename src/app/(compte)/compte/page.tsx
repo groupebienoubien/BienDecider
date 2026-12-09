@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import { logoutAction } from "@/app/(compte)/actions";
-import { DeleteAccountForm, NotificationsForm, PasswordForm, ProfileForm } from "@/components/account/forms";
+import {
+  DeleteAccountForm, NotificationsForm, PasswordForm, ProfileForm, WhatsAppLinkSection,
+} from "@/components/account/forms";
+import { CHANNEL_LINK_CONSENT, channelHashKey, channelLinkService } from "@/lib/auth/channel-link";
 import { requireUser } from "@/lib/auth/current";
+import { simulatorEnabled } from "@/lib/conversation/whatsapp-simulator";
+import { getPrisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "Mon compte · BienAIder" };
 
@@ -9,6 +14,7 @@ const roles = { entrepreneur: "Entrepreneur", developer: "Développeur" } as con
 
 export default async function AccountPage() {
   const { user } = await requireUser({ retour: "/compte" });
+  const linkedChannels = await channelLinkService(getPrisma()).listLinked(user.id);
   return (
     <>
       <p className="web-eyebrow">Mon compte</p>
@@ -19,6 +25,11 @@ export default async function AccountPage() {
       <ProfileForm user={{ name: user.name, email: user.email, role: user.role, headline: user.headline, skills: user.skills }} />
       <NotificationsForm notifyByEmail={user.notifyByEmail} role={user.role} />
       <PasswordForm />
+      <WhatsAppLinkSection
+        consentText={CHANNEL_LINK_CONSENT.text}
+        enabled={simulatorEnabled() && Boolean(channelHashKey())}
+        linkedChannels={linkedChannels}
+      />
       <section className="mt-6 rounded-lg border border-line-2 bg-surface p-5 sm:p-8">
         <h2 className="font-serif text-xl font-semibold text-forest">Session</h2>
         <form action={logoutAction} className="mt-4">

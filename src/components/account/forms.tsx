@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import {
-  changePasswordAction, deleteAccountAction, forgotPasswordAction, loginAction, notificationsAction,
-  registerAction, resetPasswordAction, updateProfileAction,
+  changePasswordAction, deleteAccountAction, forgotPasswordAction, generateWhatsAppLinkCodeAction,
+  loginAction, notificationsAction, registerAction, resetPasswordAction, revokeWhatsAppLinkAction,
+  updateProfileAction,
 } from "@/app/(compte)/actions";
 import { AccountForm, Field, initialFormState, Submit } from "./form";
 
@@ -186,5 +187,77 @@ export function PasswordForm() {
       />
       <Submit variant="secondary">Modifier le mot de passe</Submit>
     </AccountForm>
+  );
+}
+
+function RevokeWhatsAppLinkForm({ identityId }: { identityId: string }) {
+  const [state, action] = useActionState(revokeWhatsAppLinkAction, initialFormState);
+  return (
+    <AccountForm action={action} label="Révoquer le rattachement WhatsApp" state={state}>
+      <input name="identityId" type="hidden" value={identityId} />
+      <Submit variant="secondary">Révoquer</Submit>
+    </AccountForm>
+  );
+}
+
+export function WhatsAppLinkSection({ enabled, consentText, linkedChannels }: {
+  enabled: boolean;
+  consentText: string;
+  linkedChannels: { id: string }[];
+}) {
+  const [state, action] = useActionState(generateWhatsAppLinkCodeAction, initialFormState);
+  return (
+    <section className="mt-6 rounded-lg border border-line-2 bg-surface p-5 sm:p-8">
+      <h2 className="font-serif text-xl font-semibold text-forest">WhatsApp simulé</h2>
+      {enabled ? (
+        <AccountForm action={action} label="Connecter mon WhatsApp" state={state}>
+          <p className="text-ink-2">
+            Générez un code valable dix minutes, puis envoyez <code>LIER &lt;code&gt;</code> depuis le numéro
+            à associer dans le simulateur local. Aucun message WhatsApp réel n’est envoyé.
+          </p>
+          <div className="grid gap-1">
+            <label className="flex items-start gap-2">
+              <input
+                aria-describedby={state.errors?.consent ? "channel-link-consent-error" : undefined}
+                aria-invalid={state.errors?.consent ? true : undefined}
+                className="mt-1.5"
+                defaultChecked={state.values?.consent === "on"}
+                name="consent"
+                type="checkbox"
+              />
+              <span>{consentText}</span>
+            </label>
+            {state.errors?.consent && (
+              <small className="text-danger" id="channel-link-consent-error">{state.errors.consent}</small>
+            )}
+          </div>
+          <Submit>Générer un code</Submit>
+          {state.values?.code && (
+            <p className="rounded-md border border-line-2 bg-white p-4" role="status">
+              Code de liaison : <output className="font-mono text-lg font-bold">{state.values.code}</output>
+              <span className="block text-sm text-ink-2">Ce code n’est affiché qu’à sa création.</span>
+            </p>
+          )}
+        </AccountForm>
+      ) : (
+        <p className="mt-4 text-ink-2">La liaison WhatsApp simulée est disponible uniquement dans l’environnement local.</p>
+      )}
+      {enabled && state.values?.code && (
+        <form action={action} className="mt-3">
+          <input name="intent" type="hidden" value="cancel" />
+          <Submit variant="secondary">Annuler le code de liaison</Submit>
+        </form>
+      )}
+      {linkedChannels.length > 0 && (
+        <ul className="mt-5 divide-y divide-line-2">
+          {linkedChannels.map((channel) => (
+            <li className="flex flex-wrap items-center justify-between gap-3 py-3" key={channel.id}>
+              <span>Un numéro WhatsApp est associé à votre compte.</span>
+              <RevokeWhatsAppLinkForm identityId={channel.id} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
