@@ -333,8 +333,52 @@ model Publication {
   firstPublishedAt DateTime              @default(now())
   updatedAt        DateTime              @updatedAt
 
-  project  Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  versions PublicationVersion[]
+  project   Project              @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  versions  PublicationVersion[]
+  interests Interest[]
+}
+
+enum InterestStatus {
+  pending
+  accepted
+  declined
+}
+
+enum ThreadAuthor {
+  owner
+  developer
+}
+
+// At most one selected interest per publication: partial unique index in the 006 migration.
+model Interest {
+  id             String         @id @default(uuid())
+  publicationId  String
+  developerId    String
+  status         InterestStatus @default(pending)
+  selected       Boolean        @default(false)
+  message        String
+  createdAt      DateTime       @default(now())
+  decidedAt      DateTime?
+  lastNotifiedAt DateTime?
+
+  publication Publication     @relation(fields: [publicationId], references: [id], onDelete: Cascade)
+  developer   User            @relation(fields: [developerId], references: [id], onDelete: Cascade)
+  messages    ThreadMessage[]
+
+  @@unique([publicationId, developerId])
+  @@index([developerId, createdAt])
+}
+
+model ThreadMessage {
+  id         String       @id @default(uuid())
+  interestId String
+  author     ThreadAuthor
+  text       String
+  createdAt  DateTime     @default(now())
+
+  interest Interest @relation(fields: [interestId], references: [id], onDelete: Cascade)
+
+  @@index([interestId, createdAt])
 }
 
 model PublicationVersion {
@@ -360,6 +404,10 @@ model User {
   notifyByEmail     Boolean              @default(true)
   headline          String?
   skills            String[]             @default([])
+  location          String?
+  experience        String?
+  availability      String?
+  approach          String?
   createdAt         DateTime             @default(now())
   updatedAt         DateTime             @updatedAt
   sessions          UserSession[]
@@ -368,6 +416,7 @@ model User {
   projects          Project[]
   channelIdentities ChannelIdentity[]
   channelLinkCodes  ChannelLinkCode[]
+  interests         Interest[]
 }
 
 model UserSession {
