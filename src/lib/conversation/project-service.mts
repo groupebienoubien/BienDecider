@@ -95,7 +95,7 @@ const summarySelect = {
   } } },
 } satisfies Prisma.ConversationSelect;
 
-function automaticTitle(dialogue: Prisma.JsonValue, fields: Parameters<typeof restoreDialogue>[2]) {
+export function automaticTitle(dialogue: Prisma.JsonValue, fields: Parameters<typeof restoreDialogue>[2]) {
   const metadata = conversationEngine(dialogue) === "rules" ? dialogue : encodeDialogue(createConversationState());
   return getProjectTitle(restoreDialogue(metadata, [], fields));
 }

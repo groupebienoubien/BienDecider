@@ -109,6 +109,7 @@ export interface MaquetteRuntime {
   create(): ConversationState;
   maturity(state: ConversationState): Maturity;
   title(state: ConversationState): string;
+  sectorLabel(state: ConversationState): string | null;
   fieldOwner(key: string): string | undefined;
   fieldRequiresConfirmation(key: string): boolean;
   confirmationChoice(text: string): "confirm" | "reject" | null;
@@ -437,6 +438,10 @@ export function getMaturity(state: ConversationState): Maturity {
 
 export function getProjectTitle(state: ConversationState): string {
   return runtime.title(state);
+}
+
+export function getSectorLabel(state: ConversationState): string | null {
+  return runtime.sectorLabel(state);
 }
 
 export class InvalidQuickReplyError extends Error {}

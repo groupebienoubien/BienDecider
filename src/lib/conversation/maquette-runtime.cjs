@@ -25,6 +25,7 @@ module.exports = {
   create: () => globalThis.BA.model.conversationState(),
   maturity: (state) => globalThis.BA.model.maturity(state),
   title: (state) => globalThis.BA.model.title(state),
+  sectorLabel: (state) => globalThis.BA.lexicon.SECTORS.find((sector) => sector.id === state.sector)?.label || null,
   fieldOwner: (key) => globalThis.BA.model.field(key)?.owner,
   fieldRequiresConfirmation: (key) => !!globalThis.BA.model.field(key)?.essential,
   confirmationChoice: (text) => {

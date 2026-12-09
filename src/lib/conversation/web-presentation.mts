@@ -22,6 +22,19 @@ export const universalLabels = {
   hypotheses: "À vérifier ensemble",
 };
 
+export const developerLabels = {
+  activite: "Contexte de l’entreprise",
+  probleme: "Problème à résoudre",
+  utilisateurs: "Utilisateurs",
+  objectif: "Objectifs métier",
+  actuel: "Fonctionnement et outils actuels",
+  perimetre: "Périmètre de la première version",
+  contraintes: "Contraintes",
+  reussite: "Critères de réussite",
+  exclusions: "Hors périmètre",
+  hypotheses: "Hypothèses et questions ouvertes",
+};
+
 export const factStatusLabels: Record<ProjectFieldStatus, string> = {
   confirmed: "Confirmé",
   inferred: "Suggestion",

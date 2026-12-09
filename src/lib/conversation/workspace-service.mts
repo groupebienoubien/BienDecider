@@ -31,6 +31,7 @@ export const editSchema = z.object({
 }).strict();
 export const renameSchema = z.object({
   title: z.string().transform((value) => value.trim().replace(/\s+/g, " ")).pipe(z.string().max(90)).nullable(),
+  blockId: z.uuid().optional(),
   expectedProjectVersion: z.int().nonnegative(),
 }).strict();
 export const versionSchema = z.object({ expectedProjectVersion: z.int().nonnegative() }).strict();
@@ -140,6 +141,21 @@ export function workspaceService(db: PrismaClient) {
           return { status: "version_conflict", currentProjectVersion: row.project.version } as const;
         }
         const title = parsed.data.title || null;
+        if (parsed.data.blockId) {
+          if (!title) return { status: "invalid_input" } as const;
+          const block = await tx.projectBlock.findFirst({
+            where: { projectId, id: parsed.data.blockId, active: true },
+          });
+          if (!block) return { status: "not_found" } as const;
+          if (block.title === title) return { status: "unchanged" } as const;
+          await newVersion(tx, projectId, row.project.version, session.id, "rename_block");
+          await tx.projectBlock.update({
+            where: { projectId_id: { projectId, id: block.id } }, data: { title, schemaVersion: { increment: 1 } },
+          });
+          await tx.project.update({ where: { id: projectId }, data: { version: { increment: 1 } } });
+          await tx.conversation.update({ where: { id: row.id }, data: { undo: Prisma.DbNull } });
+          return { status: "updated", projectVersion: row.project.version + 1 } as const;
+        }
         if (title === row.project.title) return { status: "unchanged" } as const;
         await newVersion(tx, projectId, row.project.version, session.id, "rename");
         await tx.project.update({ where: { id: projectId }, data: { title, version: { increment: 1 } } });
