@@ -95,6 +95,6 @@ POST /api/simulators/whatsapp/consent
 | 000 | Socle | Terminée |
 | 001 | Parcours entrepreneur | Brouillon |
 | 002 | Socle multicanal | En cours : adaptateur Web et consentement MVP simulé versionné intégrés ; restent notamment l'expiration à 7 jours, la recette multicanale et la revue DPO/Legal |
-| 003 | Compagnon LLM | Spec, plan et tâches à valider |
+| 003 | Compagnon LLM | Validée, en développement |
 
 Le détail case par case est dans [specs/002-socle-multicanal/tasks.md](specs/002-socle-multicanal/tasks.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.

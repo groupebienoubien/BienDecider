@@ -10,7 +10,7 @@ Principe directeur : **le comportement et l'aspect de la maquette font foi.** Le
 |---|---|---|---|
 | 001 | Parcours entrepreneur (accueil, espace de travail, fiche) | Brouillon, découpé en 001-A et 001-B ci-dessous | — |
 | 002 | Socle multicanal (contrat Core, persistance, canaux) | Rédigée, arbitrages validés le 8 décembre | — |
-| 003 | Compagnon LLM | Spec, plan et tâches à valider (`specs/003-compagnon-llm/`) | 002 |
+| 003 | Compagnon LLM | Validée, en développement (`specs/003-compagnon-llm/`) | 002 |
 | 004 | Comptes et « Mes projets » | À rédiger | 002 |
 | 005 | Partage et publication | À rédiger | 001-B, 004 |
 | 006 | Développeurs et mise en relation | À rédiger | 004, 005 |

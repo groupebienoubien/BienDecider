@@ -1,6 +1,6 @@
 # 003 — Plan du compagnon LLM
 
-> Statut : en attente de validation, avec la spec.
+> Statut : validé.
 
 ## Vue d'ensemble
 

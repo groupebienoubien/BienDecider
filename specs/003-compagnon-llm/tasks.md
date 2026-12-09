@@ -1,6 +1,6 @@
 # 003 — Tâches du compagnon LLM
 
-> Statut : en attente de validation, avec la spec et le plan.
+> Statut : validées, développement en cours.
 
 ## A. Sélection du moteur
 
