@@ -59,6 +59,7 @@ Sections : ce que fait BienAIder ; qui vous répond ; ce que deviennent vos mess
 
 - `home-experience.tsx` garde la saisie et la reprise ; la démonstration remplace la fiche statique et les cartes de mode d'emploi. Sur mobile, la saisie précède la démonstration.
 - `home-demo.tsx` est un composant de présentation client, sans accès aux données, avec trois étapes et des boutons natifs. Chaque étape reste affichée huit secondes en lecture automatique. La lecture n'avance que lorsque la carte est visible, hors survol, et s'arrête dès une sélection ou à l'entrée du focus clavier. Aucun défilement automatique avec `prefers-reduced-motion`.
+- Le texte d'accueil explique la discussion ouverte puis l'aide d'un développeur spécialisé. La dernière étape de la démonstration prolonge l'exemple des devis avec une piste de prototype, sans profil fictif ni modification du parcours de mise en relation.
 - Réutiliser les jetons visuels et la transition d'entrée existante ; garder la hauteur de la carte stable entre les étapes. Aucune dépendance ni migration.
 - Recette Playwright : lecture, pause et reprise, navigation clavier et mouvement réduit, pas d'effet sur la saisie. Vérifier à 320, 390 et 1366 px.
 

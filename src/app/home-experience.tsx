@@ -106,8 +106,11 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
             <em>Faites-en un projet clair.</em>
           </h1>
           <p className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
-            Racontez votre idée ou votre problème. BienAIder vous pose quelques questions
-            et construit avec vous une fiche projet, à garder privée ou à partager.
+            Discutez librement avec BienAIder pour affiner votre idée ou votre besoin et en faire une fiche projet.
+          </p>
+          <p className="mt-2 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
+            Ensuite, si vous le souhaitez, échangez avec un <strong className="font-semibold text-forest">développeur spécialisé</strong>
+            {" "}qui s’appuie sur l’IA pour prototyper plus vite.
           </p>
 
           {resume}

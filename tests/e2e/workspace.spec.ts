@@ -139,7 +139,7 @@ test("Accueil : la démonstration avance, se met en pause et reprend", async ({ 
   await demo.getByRole("button", { name: "Reprendre la démonstration" }).click();
   await page.mouse.move(0, 0);
   await page.clock.runFor(8_500);
-  await expect(demo.getByRole("button", { name: "Partager", pressed: true })).toBeVisible();
+  await expect(demo.getByRole("button", { name: "Avancer", pressed: true })).toBeVisible();
 
   await demo.getByRole("button", { name: "Échanger" }).click();
   await page.mouse.move(0, 0);
@@ -158,8 +158,9 @@ test("Accueil : étapes au clavier sans défilement en mouvement réduit", async
   await page.clock.runFor(8_500);
   await expect(demo.getByRole("button", { name: /la démonstration/ })).toHaveCount(0);
   await expect(demo.getByRole("button", { name: "Échanger", pressed: true })).toBeVisible();
-  await demo.getByRole("button", { name: "Partager" }).press("Enter");
-  await expect(demo.getByText("Des développeurs intéressés peuvent se manifester.")).toBeVisible();
+  await demo.getByRole("button", { name: "Avancer" }).press("Enter");
+  await expect(demo.getByRole("heading", { name: "Un expert peut vous aider" })).toBeVisible();
+  await expect(demo.getByText(/utiliser l’IA pour créer plus vite un modèle de devis/)).toBeVisible();
   await expect(demo.getByRole("heading", { name: "Tout part d’une conversation" })).toHaveCount(0);
   await expect(idea).toHaveValue("Mon idée à garder");
   await expect(page).toHaveURL(/\/$/);

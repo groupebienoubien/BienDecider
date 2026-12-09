@@ -34,3 +34,4 @@
 ## F. Évolution de l'accroche
 
 - [x] Intégrer et recetter la démonstration animée en trois étapes sans modifier le parcours de démarrage ou de reprise.
+- [x] Clarifier la discussion ouverte, le relais facultatif vers un expert et le rôle de l'IA pour accélérer le prototypage.

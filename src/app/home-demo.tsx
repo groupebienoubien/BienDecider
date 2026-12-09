@@ -38,21 +38,17 @@ const steps = [
     ),
   },
   {
-    label: "Partager",
-    title: "Vous choisissez la suite",
+    label: "Avancer",
+    title: "Un expert peut vous aider",
     content: (
       <>
-        <p className="text-sm leading-5 text-ink-2">Gardez votre fiche privée ou partagez-la, après l’avoir relue.</p>
-        <dl className="mt-3 grid gap-2 text-sm leading-5 text-ink-2">
-          <div className="rounded-sm bg-sage-100 px-3 py-2">
-            <dt className="font-semibold text-forest">Lien privé</dt>
-            <dd>Envoyez votre fiche aux personnes de votre choix.</dd>
-          </div>
-          <div className="rounded-sm bg-sage-100 px-3 py-2">
-            <dt className="font-semibold text-forest">Publication</dt>
-            <dd>Des développeurs intéressés peuvent se manifester.</dd>
-          </div>
-        </dl>
+        <p className="text-sm leading-5 text-ink-2">
+          Gardez votre fiche privée ou partagez-la. Si un développeur se manifeste, vous décidez d’échanger ou non.
+        </p>
+        <div className="mt-3 rounded-sm bg-sage-100 px-3 py-2 text-sm leading-5 text-ink-2">
+          <p className="font-semibold text-forest">Concrètement, pour vos devis</p>
+          <p>Le développeur peut affiner la piste avec vous et utiliser l’IA pour créer plus vite un modèle de devis à tester.</p>
+        </div>
       </>
     ),
   },
