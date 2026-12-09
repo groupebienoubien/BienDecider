@@ -5,6 +5,7 @@ import { ExpressPanel } from "@/components/matching/panels";
 import { BriefView } from "@/components/publication/brief-view";
 import { currentAccount } from "@/lib/auth/current";
 import { matchingService } from "@/lib/matching/matching-service";
+import { attachmentService } from "@/lib/attachments/attachment-service";
 import { getPrisma } from "@/lib/prisma";
 
 export const metadata: Metadata = {
@@ -20,6 +21,7 @@ export default async function PrivateBriefPage({ params }: { params: Promise<{ j
   const developerId = account?.user.role === "developer" ? account.userId : null;
   const publication = await matchingService(getPrisma()).readPublication({ token: jeton }, developerId);
   if (!publication) notFound();
+  const profileDocuments = developerId ? await attachmentService(getPrisma()).profileDocumentCount(developerId) : 0;
   const visitorKind = account ? account.user.role : "guest";
   return (
     <main className="web-home max-w-3xl py-10 sm:py-16" id="contenu" tabIndex={-1}>
@@ -29,7 +31,7 @@ export default async function PrivateBriefPage({ params }: { params: Promise<{ j
       <p className="mt-6 text-sm text-ink-2">Fiche partagée par son porteur. Les formulations lui appartiennent ; les points à préciser ne sont pas des engagements.</p>
       <div className="mt-8">
         <ExpressPanel
-          interest={publication.interest} retour={`/fiches/${jeton}`} target={{ token: jeton }}
+          interest={publication.interest} profileDocuments={profileDocuments} retour={`/fiches/${jeton}`} target={{ token: jeton }}
           visitorKind={visitorKind} withdrawn={false}
         />
       </div>

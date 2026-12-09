@@ -3,6 +3,7 @@ import { logoutAction } from "@/app/(compte)/actions";
 import {
   DeleteAccountForm, NotificationsForm, PasswordForm, ProfileForm, WhatsAppLinkSection,
 } from "@/components/account/forms";
+import { DocumentManager } from "@/components/attachments/documents";
 import { CHANNEL_LINK_CONSENT, channelHashKey, channelLinkService } from "@/lib/auth/channel-link";
 import { requireUser } from "@/lib/auth/current";
 import { simulatorEnabled } from "@/lib/conversation/whatsapp-simulator";
@@ -23,6 +24,15 @@ export default async function AccountPage() {
         <span className="web-tag">{roles[user.role]}</span> <span className="break-all">{user.email}</span>
       </p>
       <ProfileForm user={user} />
+      {user.role === "developer" && (
+        <div id="documents-profil">
+          <DocumentManager
+            intro="CV, références ou autres documents utiles. Ils ne sont pas publics : seuls vous et les entrepreneurs auprès desquels vous vous manifestez pouvez les télécharger, même avant leur réponse. Retirer un intérêt coupe l’accès de cet entrepreneur."
+            scope={{ context: "profile" }}
+            title="Documents du profil"
+          />
+        </div>
+      )}
       <NotificationsForm notifyByEmail={user.notifyByEmail} role={user.role} />
       <PasswordForm />
       <WhatsAppLinkSection

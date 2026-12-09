@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { ProjectDocuments } from "@/components/attachments/documents";
 import { useAnnounce } from "@/components/site/live-region";
 import type { CoreResult, ProjectBlock, ProjectFact, ProjectFieldRef, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
 import {
@@ -448,6 +449,9 @@ export function ConversationWorkspace({
           <button className="min-h-11 text-sm text-forest underline">Ajouter</button>
         </form>
       ))}
+      {conversation && (
+        <ProjectDocuments projectId={projectId} />
+      )}
       {conversation && (
         <dl aria-label="Informations de session et de canal" className="mt-6 space-y-2 border-t border-line pt-4 text-xs leading-5 text-ink-3">
           <div><dt className="inline">Version du projet : </dt><dd className="inline">{conversation.projectVersion}</dd></div>

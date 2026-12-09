@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { deleteThreadAttachmentAction } from "@/app/developpeurs/actions";
+import { deletionLimit, FileLink } from "@/components/attachments/file-link";
 import type { InterestStatus } from "@/lib/matching/transitions";
 import { ExpressForm } from "./forms";
 
@@ -25,12 +27,13 @@ export function StatusTag({ state, viewer }: { state: { status: InterestStatus; 
 
 const panel = "rounded-lg border border-line-2 bg-surface p-5";
 
-export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn }: {
+export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn, profileDocuments = 0 }: {
   visitorKind: "guest" | "entrepreneur" | "developer";
   target: { publicationId: string } | { token: string };
   retour: string;
   interest: { id: string; status: InterestStatus; selected: boolean } | null;
   withdrawn: boolean;
+  profileDocuments?: number;
 }) {
   if (interest) {
     return (
@@ -67,15 +70,25 @@ export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn 
     <section aria-label="Se manifester">
       <h2 className="font-serif text-xl text-forest">Se manifester</h2>
       <p className="mt-2 text-sm text-ink-2">Votre profil public sera visible du porteur, qui décidera d’ouvrir un échange ou non.</p>
+      <p className="mt-1 text-sm text-ink-2">
+        {profileDocuments > 0
+          ? `Les ${profileDocuments === 1 ? "document" : `${profileDocuments} documents`} de votre profil (CV, références) ${profileDocuments === 1 ? "sera accessible" : "seront accessibles"} à ce porteur, même avant sa réponse.`
+          : "Aucun document n’est joint à votre profil."}{" "}
+        <Link className="text-forest underline" href="/compte#documents-profil">Gérer mes documents</Link>
+      </p>
       <ExpressForm retour={retour} target={target} />
     </section>
   );
 }
 
-export function ThreadMessages({ messages, viewer, otherLabel }: {
-  messages: { id: string; author: "owner" | "developer"; text: string; createdAt: Date }[];
+export function ThreadMessages({ messages, viewer, otherLabel, retour }: {
+  messages: {
+    id: string; author: "owner" | "developer"; text: string; createdAt: Date;
+    attachments: { id: string; name: string; size: number; status: "uploading" | "ready" | "deleted" }[];
+  }[];
   viewer: "owner" | "developer";
   otherLabel: string;
+  retour: string;
 }) {
   if (!messages.length) return <p className="mt-4 text-ink-2">Aucun message pour l’instant. Écrivez le premier.</p>;
   return (
@@ -83,13 +96,51 @@ export function ThreadMessages({ messages, viewer, otherLabel }: {
       {messages.map((message) => {
         const mine = message.author === viewer;
         return (
-          <li className={`rounded-lg border border-line-2 p-4 ${mine ? "ml-6 bg-forest-50" : "mr-6 bg-surface"}`} key={message.id}>
+          <li className={`min-w-0 rounded-lg border border-line-2 p-4 ${mine ? "ml-6 bg-forest-50" : "mr-6 bg-surface"}`} key={message.id}>
             <p className="text-sm text-ink-2"><b>{mine ? "Vous" : otherLabel}</b> · {formatDate(message.createdAt)}</p>
-            <p className="mt-1 whitespace-pre-wrap break-words">{message.text}</p>
+            {message.text && <p className="mt-1 whitespace-pre-wrap break-words">{message.text}</p>}
+            {message.attachments.length > 0 && (
+              <ul aria-label="Pièces jointes" className="mt-2 grid gap-1">
+                {message.attachments.map((file) => (
+                  <li className="flex min-w-0 flex-wrap items-center gap-x-3" key={file.id}>
+                    {file.status === "ready" ? <FileLink file={file} /> : (
+                      <span className="inline-flex min-h-11 items-center text-ink-2 [overflow-wrap:anywhere]">
+                        Pièce jointe supprimée{mine ? ` : ${file.name}` : ""}
+                      </span>
+                    )}
+                    {mine && file.status === "ready" && (
+                      <details>
+                        <summary className="inline-flex min-h-11 cursor-pointer items-center text-sm text-danger">Supprimer</summary>
+                        <form action={deleteThreadAttachmentAction} className="mt-1 grid gap-2 rounded-md bg-danger-100 p-3 text-sm">
+                          <input name="attachmentId" type="hidden" value={file.id} />
+                          <input name="retour" type="hidden" value={retour} />
+                          <p>{deletionLimit}</p>
+                          <button aria-label={`Confirmer la suppression de ${file.name}`} className="min-h-11 justify-self-start rounded-full bg-danger px-5 font-semibold text-white" type="submit">
+                            Confirmer la suppression
+                          </button>
+                        </form>
+                      </details>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         );
       })}
     </ol>
+  );
+}
+
+export function DeveloperDocuments({ documents }: { documents: { id: string; name: string; size: number }[] }) {
+  return (
+    <section aria-label="Documents du développeur" className={panel}>
+      <h2 className="font-semibold">Documents du profil</h2>
+      <p className="mt-1 text-sm text-ink-2">CV ou références partagés par le développeur avec les porteurs qu’il sollicite. Non vérifiés.</p>
+      {documents.length ? (
+        <ul className="mt-2 grid gap-1">{documents.map((document) => <li key={document.id}><FileLink file={document} /></li>)}</ul>
+      ) : <p className="mt-2 text-sm text-ink-2">Aucun document joint au profil.</p>}
+    </section>
   );
 }
 

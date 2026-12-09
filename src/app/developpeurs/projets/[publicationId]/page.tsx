@@ -7,6 +7,7 @@ import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { currentAccount } from "@/lib/auth/current";
 import { matchingService } from "@/lib/matching/matching-service";
+import { attachmentService } from "@/lib/attachments/attachment-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
@@ -19,6 +20,7 @@ export default async function PublishedBriefPage({ params }: PageProps<"/develop
   const developerId = account?.user.role === "developer" ? account.userId : null;
   const publication = await matchingService(getPrisma()).readPublication({ publicationId }, developerId);
   if (!publication) notFound();
+  const profileDocuments = developerId ? await attachmentService(getPrisma()).profileDocumentCount(developerId) : 0;
   const retour = `/developpeurs/projets/${publicationId}`;
   return (
     <>
@@ -35,7 +37,7 @@ export default async function PublishedBriefPage({ params }: PageProps<"/develop
           </div>
           <aside aria-label="Votre intérêt" className="min-w-0">
             <ExpressPanel
-              interest={publication.interest} retour={retour} target={{ publicationId }}
+              interest={publication.interest} profileDocuments={profileDocuments} retour={retour} target={{ publicationId }}
               visitorKind={visitor.kind} withdrawn={publication.status === "withdrawn"}
             />
           </aside>

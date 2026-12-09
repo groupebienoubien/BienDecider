@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { decideInterestAction } from "@/app/developpeurs/actions";
 import { MessageForm } from "@/components/matching/forms";
-import { DeclarativeProfile, formatDate, StatusTag, ThreadMessages } from "@/components/matching/panels";
+import { DeclarativeProfile, DeveloperDocuments, formatDate, StatusTag, ThreadMessages } from "@/components/matching/panels";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { requireUser } from "@/lib/auth/current";
@@ -40,6 +40,7 @@ export default async function InterestPage({ params, searchParams }: PageProps<"
         {erreur && <p className="mt-4 rounded-md bg-danger-100 p-3 text-danger" role="alert">Cette décision n’est plus possible.</p>}
         <div className="mt-6 grid gap-6">
           <DeclarativeProfile developer={thread.developer} />
+          <DeveloperDocuments documents={thread.developerDocuments} />
           <section aria-label="Message de présentation" className="rounded-lg border border-line-2 bg-surface p-5">
             <h2 className="font-semibold">Son message</h2>
             <p className="mt-1 text-sm text-ink-2">Reçu le {formatDate(thread.createdAt)}</p>
@@ -69,8 +70,8 @@ export default async function InterestPage({ params, searchParams }: PageProps<"
         {thread.open ? (
           <section aria-label="Fil d’échange" className="mt-8">
             <h2 className="font-serif text-xl text-forest">Échange avec {thread.developer.name}</h2>
-            <ThreadMessages messages={thread.messages} otherLabel={thread.developer.name} viewer="owner" />
-            <MessageForm interestId={thread.id} retour={path} />
+            <ThreadMessages messages={thread.messages} otherLabel={thread.developer.name} retour={path} viewer="owner" />
+            <MessageForm interestId={thread.id} projectDocuments={thread.projectDocuments} retour={path} />
           </section>
         ) : thread.status === "declined" && (
           <p className="mt-8 text-ink-2">L’échange est fermé.</p>

@@ -6,6 +6,7 @@ import type { FormState } from "@/components/account/form";
 import { currentAccount } from "@/lib/auth/current";
 import { internalReturnPath } from "@/lib/auth/return-to";
 import { accountEmailBaseUrl, accountEmailTransport } from "@/lib/email/transport";
+import { attachmentService } from "@/lib/attachments/attachment-service";
 import { matchingService } from "@/lib/matching/matching-service";
 import { getPrisma } from "@/lib/prisma";
 
@@ -81,18 +82,37 @@ export async function decideInterestAction(formData: FormData) {
   redirect(result.status === "decided" ? `${path}?decision=${decision}` : `${path}?erreur=decision`);
 }
 
-export async function postMessageAction(previous: FormState, formData: FormData): Promise<FormState> {
-  const interestId = text(formData, "interestId");
-  const retour = internalReturnPath(text(formData, "retour"));
+export type SendMessageResult = { ok: true } | { ok: false; error: string; closed?: boolean };
+
+export async function sendThreadMessageAction(input: {
+  interestId: string;
+  retour: string;
+  text: string;
+  attachmentIds: string[];
+  projectDocumentIds: string[];
+  clientKey: string;
+}): Promise<SendMessageResult> {
+  const retour = internalReturnPath(input.retour);
   const account = await signedIn(retour ?? "/");
-  const message = text(formData, "message");
-  const result = await service().post(account.userId, interestId, message);
-  const version = previous.version + 1;
+  const result = await service().post(account.userId, input.interestId, {
+    text: input.text, attachmentIds: input.attachmentIds, projectDocumentIds: input.projectDocumentIds, clientKey: input.clientKey,
+  });
   if (result.status === "invalid_input") {
-    return { version, values: { message }, errors: { message: "Écrivez un message de 1 à 2 000 caractères." } };
+    return { ok: false, error: "Écrivez un message de 1 à 2 000 caractères ou joignez au moins un fichier (10 au plus)." };
   }
-  if (result.status === "thread_closed") return { version, values: { message }, message: "Cet échange est fermé." };
-  if (result.status === "not_found") return { version, message: "Échange introuvable." };
+  if (result.status === "attachment_unavailable") {
+    return { ok: false, error: "Un fichier joint n’est plus disponible. Retirez-le puis réessayez." };
+  }
+  if (result.status === "thread_closed") return { ok: false, error: "Cet échange est fermé.", closed: true };
+  if (result.status === "not_found") return { ok: false, error: "Échange introuvable.", closed: true };
   if (retour) revalidatePath(retour);
-  return { version, statusMessage: "Message envoyé" };
+  return { ok: true };
+}
+
+export async function deleteThreadAttachmentAction(formData: FormData) {
+  const retour = internalReturnPath(text(formData, "retour")) ?? "/";
+  const account = await signedIn(retour);
+  await attachmentService(getPrisma()).remove({ kind: "user", userId: account.userId }, text(formData, "attachmentId"));
+  revalidatePath(retour);
+  redirect(retour);
 }

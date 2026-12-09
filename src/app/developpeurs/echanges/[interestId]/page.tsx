@@ -51,7 +51,7 @@ export default async function DeveloperThreadPage({ params, searchParams }: Page
         {thread.open && (
           <section aria-label="Fil d’échange" className="mt-8">
             <h2 className="font-serif text-xl text-forest">Échange avec {owner}</h2>
-            <ThreadMessages messages={thread.messages} otherLabel={owner} viewer="developer" />
+            <ThreadMessages messages={thread.messages} otherLabel={owner} retour={path} viewer="developer" />
             <MessageForm interestId={thread.id} retour={path} />
           </section>
         )}
