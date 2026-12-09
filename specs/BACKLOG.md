@@ -13,7 +13,7 @@ Principe directeur : **le comportement et l'aspect de la maquette font foi.** Le
 | 002 | Socle multicanal (contrat Core, persistance, canaux) | Rédigée, arbitrages validés le 8 décembre | — |
 | 003 | Compagnon LLM | Validée, en développement (`specs/003-compagnon-llm/`) | 002 |
 | 004 | Comptes et « Mes projets » (`specs/004-comptes/`) | Validée, à développer | 002, 001b |
-| 005 | Partage et publication (`specs/005-partage-publication/`) | Validée, à développer | 001b, 004 |
+| 005 | Partage et publication (`specs/005-partage-publication/`) | Poussée sur main ; migration de production à appliquer à la main | 001b, 004 |
 | 006 | Développeurs et mise en relation (`specs/006-developpeurs-mise-en-relation/`) | Validée, à développer | 004, 005 |
 | 007 | Qualité transverse | À rédiger | toutes |
 

@@ -20,7 +20,7 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | `js/state/store.js` (localStorage) | `prisma/schema.prisma` + `src/lib/conversation/project-service.mts` | Fait (002) : projet, conversation, messages, faits, versions, session invitée. |
 | `js/ui/views-owner.js` (accueil, conversation) | `src/app/home-experience.tsx`, `src/app/projets/[id]/workspace.tsx` | Core, composition papier/forêt, bulles, notes et cartes (002-D). Édition/retrait des rubriques et champs spécialisés, origine, titre automatique/renommage, annulation auditée, reprise et conflit entre onglets livrés en 001b. Comptes en 004 ; partage et espace développeurs restent en 005–006. |
 | `js/state/auth.js` (comptes simulés, hash non cryptographique) | Authentification réelle | Solution maison retenue (spec 004) : `scrypt` de Node, sessions en base, relais SMTP existant. Ne jamais reprendre `hash()`. |
-| `js/state/matching.js`, `data/demo.js` (profils fictifs) | Modèles Prisma + vraies publications | Les profils fictifs ne vont pas en production. |
+| `js/state/matching.js`, `data/demo.js` (profils fictifs) | `src/lib/publication/` + modèles Prisma `Publication` et `PublicationVersion` | 005 implémentée et recettée en local ; migration et livraison de production en attente. Aucun profil fictif. |
 | `js/ui/*.js` | `src/app/**` (App Router) + `src/components/` | Navigation par ancre `#/...` → routes réelles. |
 
 ## Routes
@@ -29,7 +29,8 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 |---|---|---|
 | `#/` | `/` | Livrée |
 | `#/conversation` | `/projets/[id]?conversation=…` (espace de travail) | Livrée (002) |
-| `#/partager` | `/projets/[id]/partager` | Spécifiée (005), à développer |
+| `#/partager` | `/projets/[id]/partager` | 005 : aperçu, compte sur place, contrôle des coordonnées, consentement, visibilité et gestion des versions. Recettée en local, non livrée. |
+| lien privé | `/fiches/[jeton]` | 005 : lecture sans compte du brief figé ; `noindex`, `no-referrer`, sans cache partagé. Régénération et retrait rendent le lien invalide. Recettée en local, non livrée. |
 | mes projets, compte | `/projets`, `/compte`, `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser`, `/non-disponible` | 004 : comptes, rattachement invité, « Mes projets », suppression. « Nouveau projet » renvoie à l'accueil (D22). Lot B livré en simulation locale : consentement, code annulable à usage unique, liaison et révocation ; aucun canal Meta réel. |
 | espace développeurs | `/developpeurs` | Spécifiée (006), à développer |
 | `#/a-propos` | `/a-propos` | Livrée (001) : moteur à règles, accès invité de sept jours, limites du POC. L'expiration de l'accès ne supprime pas les données. |
@@ -37,6 +38,8 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 API invité (002) : `POST /api/conversations`, `GET /api/conversations/[id]`, `POST /api/conversations/[id]/messages`.
 
 Actions 001b (invité ou propriétaire connecté) : `POST /api/projects/[id]/edits`, `PATCH /api/projects/[id]`, `POST /api/conversations/[id]/undo`, `POST /api/conversations/[id]/resume`. Une correction de fiche conserve la validation du récapitulatif ; le prochain tour relit les faits actifs. Les tours annulés sont exclus de la lecture et du contexte moteur, conservés pour audit. Les titres automatiques viennent du modèle de la maquette ; les titres choisis sont stockés séparément. La session invitée glisse de sept jours, avec au plus une mise à jour par heure.
+
+Partage 005 : les Server Actions revérifient le propriétaire entrepreneur, la maturité, les coordonnées, le consentement et la version de l'aperçu sous verrou du projet. `buildBrief` et `BriefView` sont communs à l'aperçu et à la lecture par lien. Les versions et consentements restent auditables ; modifier le projet ne modifie jamais la version publiée. Changer la visibilité conserve le brief publié. « Mes projets » distingue brouillon privé, lien privé, public et modification non republiée. Les liens de correction ouvrent directement l'éditeur de la rubrique ou du titre, volet mobile compris ; `PATCH /api/projects/[id]` accepte un `blockId` optionnel pour renommer un bloc. L'espace développeurs reste le lot 006.
 
 Notes et cartes : lorsqu'elles accompagnent un message assistant, le Core les expose dans `response.display` (optionnel, `contracts.ts`), enregistré avec le résultat du tour, et `GET /api/conversations/[id]` les rattache aux messages. Le texte reste complet seul (WhatsApp simulé l'utilise sans `display`) ; les tours enregistrés avant cet ajout s'affichent en texte simple. Les libellés des rubriques Web reprennent `FIELDS[].owner` de `js/engine/model.js`.
 

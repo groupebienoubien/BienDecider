@@ -7,6 +7,7 @@
 ```
 src/lib/publication/
   brief.ts            buildBrief(projet) : aperçu et version publiée, fonction pure
+  consent.ts          texte du consentement partagé par l'interface et sa version d'audit
   contacts.ts         détection des coordonnées (formats de la maquette, étendus)
   publication-service.ts  canPublish, publish, republish, changeVisibility, regenerateLink, withdraw
 src/app/projets/[id]/partager/page.tsx    aperçu, liste de contrôle, compte sur place, choix, consentement
@@ -38,13 +39,14 @@ model PublicationVersion {
   number         Int
   projectVersion Int        // version de projet figée
   brief          Json       // brief complet, immuable
-  consentId      String
+  consentId      String     @unique
   publishedAt    DateTime @default(now())
   @@id([publicationId, number])
 }
 ```
 
 - `Consent.projectId String?` et `ConsentType.publication` ; `textVersion` du texte de consentement (`PUBLICATION_CONSENT_VERSION`).
+- Le consentement conserve aussi `publicationVisibility` et `publicationVersion`. Chaque version de brief référence son consentement unique ; un changement de visibilité ajoute un événement sans modifier le brief figé.
 - `Project` → `Publication` en cascade (suppression d'un projet ou d'un compte, 004).
 - `shareToken` est stocké en clair : c'est une adresse non listée, réaffichable à l'entrepreneur, pas un mot de passe. Régénérer remplace la valeur.
 
@@ -67,13 +69,19 @@ Exclus : messages, identifiants de message, source, session, propriétaire, date
 
 Composant `BriefView` partagé par l'aperçu, la page de lien privé et l'espace développeurs (006).
 
+Le titre automatique réutilise le calcul existant de la fiche. Le secteur est le libellé de la maquette pour le moteur à règles, sinon la rubrique activité ; la piste reste absente si aucune piste structurée n'est disponible. Les faits et blocs sont lus dans un ordre stable pour comparer les versions.
+
 ## Coordonnées (US-041)
 
 `contacts.ts` reprend l'expression de `maquette/js/state/matching.js` (e-mail, téléphone français, lien `http(s)`, adresse postale) et l'étend : `www.` sans schéma, téléphone international `+NN`, identifiants de messagerie (`@pseudo` isolé). Retour : liste `{ fieldKey | "title", blockId?, excerpt }` (extrait de 60 caractères) affichée avec un lien qui ouvre l'éditeur de la rubrique (001b). Ce n'est pas une anonymisation, et l'interface le dit.
 
+Les titres des blocs et les noms des rubriques spécialisées sont également contrôlés. Les liens `corriger`, `bloc` et `titreBloc` ouvrent l'éditeur ciblé dans l'espace de travail (volet ouvert sur mobile). Le renommage existant accepte un `blockId` optionnel pour corriger un titre de bloc, avec les mêmes droits et contrôles de version que le titre du projet. Un nom de rubrique contenant une coordonnée impose de retirer cette rubrique puis de la recréer sous un nom neutre.
+
 ## Conditions (US-043)
 
 `canPublish(actor, projectId)` → `{ ok, maturity, missing[], leaks[], needsAccount }`, calculé côté serveur à l'affichage et revérifié dans `publish` sous verrou de version du projet.
+
+Publier, republier et changer de visibilité transmettent la version du projet correspondant à l'aperçu. Une modification concurrente impose de recharger et relire la fiche, sans enregistrer le consentement ni publier une version non prévisualisée.
 
 ## Publication et cycle de vie (US-042, US-044)
 
@@ -93,6 +101,7 @@ Composant `BriefView` partagé par l'aperçu, la page de lien privé et l'espace
 - Non mûr : titre « Votre projet n'est pas encore prêt à être partagé » et liste de contrôle (critères de maturité de `UX_SPEC.md`).
 - Mûr sans compte : aperçu + formulaires de connexion et d'inscription entrepreneur sur place.
 - Mûr avec compte : aperçu, colonne « Partagé / Privé », alerte de coordonnée, choix de visibilité (radios), consentement, bouton « Publier ». Publié : lien privé avec « Copier » et « Régénérer », changement de visibilité, « Retirer la publication ».
+- Si le brouillon a changé, l'ancienne version reste consultable dans un détail « Version actuellement lue » ; le changement de visibilité indique explicitement qu'il concerne cette ancienne version, pas le brouillon.
 - Libellé de consentement : « J'ai relu cette fiche et j'accepte de la partager avec ce public. »
 
 ## Page de lien privé

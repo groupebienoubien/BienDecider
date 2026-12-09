@@ -121,7 +121,7 @@ Le code est à usage unique, valable dix minutes et limité à cinq échecs par 
 | 002 | Socle multicanal | Simulation livrée, cron vérifié ; Meta et revue DPO/Legal hors livraison |
 | 003 | Compagnon LLM | Livré, seuils du banc atteints ; activation LLM manuelle, `rules` conservé |
 | 004 | Comptes et « Mes projets » | Lots A et B simulé livrés et recettés ; migrations appliquées |
-| 005 | Partage et publication | Validée, à développer |
+| 005 | Partage et publication | Poussée sur main ; migration de production à appliquer à la main |
 | 006 | Développeurs et mise en relation | Validée, à développer |
 
 Livraison du 9 décembre 2026 : lot applicatif `e065ca6` déployé en production sur Vercel (`Ready`) et accès à `https://www.biendecider.com` vérifié. Les migrations ont été appliquées à la main ; le cron quotidien est actif. Recette : lint, build, 86 tests sans aucun ignoré et 14 scénarios navigateur réussis.
