@@ -5,14 +5,8 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAnnounce } from "@/components/site/live-region";
-import { companionUnavailableMessage, companionWritingLabel } from "@/lib/conversation/web-presentation.mts";
+import { applyStarter, companionUnavailableMessage, companionWritingLabel, homeStarters } from "@/lib/conversation/web-presentation.mts";
 import { HomeDemo } from "./home-demo";
-
-const starters = [
-  "J’ai un problème à régler",
-  "J’ai une idée à explorer",
-  "J’ai déjà un projet précis",
-];
 
 type FirstProject = { projectId: string; conversationId: string; projectVersion: number };
 const projectLink = ({ projectId, conversationId }: FirstProject) => `/projets/${projectId}?conversation=${conversationId}`;
@@ -29,7 +23,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
   const ideaInput = useRef<HTMLTextAreaElement>(null);
 
   function fillStarter(starter: string) {
-    const value = `${starter} : `;
+    const value = applyStarter(text, starter);
     flushSync(() => setText(value));
     ideaInput.current?.focus();
     ideaInput.current?.setSelectionRange(value.length, value.length);
@@ -143,7 +137,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
           <div className="mt-5">
             <p className="text-sm text-ink-2">Ou commencez par une amorce, modifiable avant l’envoi :</p>
             <div className="mt-3 flex flex-wrap gap-2">
-              {starters.map((starter) => (
+              {homeStarters.map((starter) => (
                 <button
                   className="min-h-11 rounded-full border border-line-2 bg-surface px-4 py-2 text-sm text-ink-2 hover:border-forest hover:text-forest"
                   disabled={loading}

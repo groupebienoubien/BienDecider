@@ -2,7 +2,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { ProjectFact } from "./contracts.ts";
 import maquetteRuntime from "./maquette-runtime.cjs";
-import { activeIdeasMessageId, channelMetadata, displayValue, groupFacts, recapText, universalLabels } from "./web-presentation.mts";
+import { activeIdeasMessageId, applyStarter, channelMetadata, displayValue, groupFacts, homeStarters, recapText, universalLabels } from "./web-presentation.mts";
+
+test("home starters prefix the typed idea without erasing it and replace a previous starter", () => {
+  const [problem, idea] = homeStarters;
+  assert.equal(applyStarter("", problem), `${problem} : `);
+  assert.equal(applyStarter("Je ressaisis tout", idea), `${idea} : Je ressaisis tout`);
+  assert.equal(applyStarter(`${idea} : Je ressaisis tout`, problem), `${problem} : Je ressaisis tout`);
+  assert.equal(applyStarter(`${idea} : `, problem), `${problem} : `);
+});
 
 test("sheet rubric labels match the maquette owner labels used by notes and recap cards", () => {
   for (const [key, label] of Object.entries(universalLabels)) {

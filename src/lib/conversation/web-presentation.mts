@@ -2,6 +2,19 @@ import type { CoreResult, ProjectBlock, ProjectFact, ProjectFieldStatus, Project
 
 export const companionWritingLabel = "Le compagnon écrit…";
 
+export const homeStarters = [
+  "J’ai un problème à régler",
+  "J’ai une idée à explorer",
+  "J’ai déjà un projet précis",
+] as const;
+
+// Prefixes the starter without erasing what the visitor already typed; a previous starter is replaced.
+export function applyStarter(text: string, starter: string) {
+  const previous = homeStarters.find((candidate) => text.startsWith(`${candidate} :`));
+  const rest = (previous ? text.slice(previous.length + 2) : text).trimStart();
+  return `${starter} : ${rest}`;
+}
+
 export function companionUnavailableMessage(reason?: Extract<CoreResult, { status: "engine_unavailable" }>["reason"]) {
   return reason === "turn_limit"
     ? "Cette conversation a atteint la limite de 80 tours du compagnon. Votre fiche reste accessible."
