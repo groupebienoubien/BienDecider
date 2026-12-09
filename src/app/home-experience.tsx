@@ -6,6 +6,7 @@ import { type FormEvent, type ReactNode, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { useAnnounce } from "@/components/site/live-region";
 import { companionUnavailableMessage, companionWritingLabel } from "@/lib/conversation/web-presentation.mts";
+import { HomeDemo } from "./home-demo";
 
 const starters = [
   "J’ai un problème à régler",
@@ -93,20 +94,20 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
   }
 
   return (
-    <main className="overflow-hidden bg-paper" id="contenu" tabIndex={-1}>
+    <main className="overflow-hidden bg-paper bg-[radial-gradient(ellipse_at_90%_45%,var(--color-sage-100),transparent_55%)]" id="contenu" tabIndex={-1}>
       <section className="web-home web-hero">
         <div>
           <p className="web-eyebrow">
             POUR LES ENTREPRENEURS ET LES PETITES ENTREPRISES
           </p>
-          <h1 className="web-hero-title">
-            Décrivez votre idée.
+          <h1 className="web-hero-title text-balance">
+            Une idée en tête ?
             <br />
-            <em className="text-forest">Repartez avec un projet clair.</em>
+            <em>Faites-en un projet clair.</em>
           </h1>
-          <p className="mt-6 max-w-2xl text-lg leading-8 text-ink-2">
-            Racontez votre besoin avec vos mots. BienAIder pose les bonnes questions et construit la fiche de votre projet,
-            que vous relirez avant toute décision de partage.
+          <p className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
+            Racontez votre idée ou votre problème. BienAIder vous pose quelques questions
+            et construit avec vous une fiche projet, à garder privée ou à partager.
           </p>
 
           {resume}
@@ -126,12 +127,12 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
             <div className="flex flex-col justify-between gap-3 pt-2 sm:flex-row sm:items-center">
               <span className="text-sm text-ink-2">Quelques mots suffisent. Vous pourrez tout corriger.</span>
               <button
-                className="min-h-11 rounded-full bg-forest px-5 py-2.5 font-semibold text-white transition-colors hover:bg-forest-700 disabled:cursor-wait disabled:opacity-70"
+                className="min-h-11 rounded-full bg-forest px-5 py-2.5 font-semibold text-white transition-colors hover:bg-forest-700 disabled:cursor-wait disabled:opacity-70 sm:shrink-0"
                 disabled={loading || !text.trim()}
                 type="submit"
               >
                 {phase === "sending" ? companionWritingLabel
-                  : phase === "creating" ? "Préparation…" : project ? "Renvoyer le message" : "Commencer →"}
+                  : phase === "creating" ? "Préparation…" : project ? "Renvoyer le message" : "Commencer mon projet"}
               </button>
             </div>
           </form>
@@ -166,53 +167,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
           </ul>
         </div>
 
-        <figure className="web-sample-wrap">
-          <div aria-label="Exemple de fiche obtenue" className="web-sample">
-            <div className="flex items-center justify-between">
-              <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber">EXEMPLE FICTIF</span>
-              <span className="rounded-full bg-sage-100 px-3 py-1 text-xs font-semibold text-forest">Besoin clarifié</span>
-            </div>
-            <h2 className="mt-5 font-serif text-2xl text-ink">Préparer les devis plus vite</h2>
-            <div className="mt-6 space-y-5">
-              <section className="border-t border-line pt-4">
-                <h3 className="font-semibold text-ink">Ce qui vous freine</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-2">
-                  La préparation manuelle des devis prend du temps en fin de journée.
-                </p>
-              </section>
-              <section className="border-t border-line pt-4">
-                <h3 className="font-semibold text-ink">Pour commencer</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-2">
-                  Rassembler les informations d’un chantier dans un modèle de devis réutilisable.
-                </p>
-              </section>
-              <section className="border-t border-line pt-4">
-                <h3 className="font-semibold text-ink">Comment saurez-vous que ça marche ?</h3>
-                <p className="mt-2 text-sm leading-6 text-ink-2">
-                  Passer moins de temps sur chaque devis, sans perdre les détails importants.
-                </p>
-              </section>
-            </div>
-          </div>
-          <figcaption className="mt-4 text-sm leading-6 text-ink-3">
-            Une fiche claire, construite pendant la conversation et relue avant tout partage.
-          </figcaption>
-        </figure>
-      </section>
-
-      <section className="web-home">
-        <div className="web-steps">
-          {[
-            ["Vous racontez", "Une idée, un problème ou une intuition floue : écrivez comme vous parlez."],
-            ["Nous clarifions ensemble", "Des questions utiles et votre fiche qui se construit au fil de l’échange."],
-            ["Vous décidez de la suite", "Vous relisez votre projet. Rien n’est partagé sans votre accord."],
-          ].map(([title, description]) => (
-            <article key={title}>
-              <h2 className="font-serif text-xl text-forest">{title}</h2>
-              <p className="mt-2 leading-7 text-ink-2">{description}</p>
-            </article>
-          ))}
-        </div>
+        <HomeDemo />
       </section>
     </main>
   );

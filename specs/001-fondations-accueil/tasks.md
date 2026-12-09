@@ -30,3 +30,7 @@
 - [x] `npm run lint`, `npm test` et `npm run build` ; recette sur PostgreSQL local jetable.
 - [x] Pousser sur `main` et vérifier le déploiement Vercel (`7ff4253`, accueil et `/a-propos`).
 - [x] Mettre à jour `docs/maquette-vers-production.md` (route `/a-propos`) et l'index `specs/README.md`.
+
+## F. Évolution de l'accroche
+
+- [x] Intégrer et recetter la démonstration animée en trois étapes sans modifier le parcours de démarrage ou de reprise.

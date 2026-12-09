@@ -55,6 +55,13 @@ Sections : ce que fait BienAIder ; qui vous répond ; ce que deviennent vos mess
 - `latestForSession` : test d'intégration dans `project-service.test.mts` (session vide, deux projets, session expirée, session d'un autre).
 - `visitor.ts` : test unitaire du choix du libellé moteur et de l'absence de projet sans cookie valide.
 
+## Évolution de l'accroche (US-003)
+
+- `home-experience.tsx` garde la saisie et la reprise ; la démonstration remplace la fiche statique et les cartes de mode d'emploi. Sur mobile, la saisie précède la démonstration.
+- `home-demo.tsx` est un composant de présentation client, sans accès aux données, avec trois étapes et des boutons natifs. Chaque étape reste affichée huit secondes en lecture automatique. La lecture n'avance que lorsque la carte est visible, hors survol, et s'arrête dès une sélection ou à l'entrée du focus clavier. Aucun défilement automatique avec `prefers-reduced-motion`.
+- Réutiliser les jetons visuels et la transition d'entrée existante ; garder la hauteur de la carte stable entre les étapes. Aucune dépendance ni migration.
+- Recette Playwright : lecture, pause et reprise, navigation clavier et mouvement réduit, pas d'effet sur la saisie. Vérifier à 320, 390 et 1366 px.
+
 ## Risques
 
 | Risque | Parade |

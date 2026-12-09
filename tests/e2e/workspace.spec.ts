@@ -121,6 +121,50 @@ test("E : reprise, édition clavier, origine, renommage, conflit et annulation",
   await other.close();
 });
 
+test("Accueil : la démonstration avance, se met en pause et reprend", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install();
+  await page.goto("/");
+  const demo = page.getByRole("region", { name: "De l’idée à la fiche" });
+  await demo.scrollIntoViewIfNeeded();
+  await expect(demo.getByRole("heading", { name: "Tout part d’une conversation" })).toBeVisible();
+  await page.clock.runFor(8_500);
+  await expect(demo.getByRole("button", { name: "Clarifier", pressed: true })).toBeVisible();
+
+  await demo.getByRole("button", { name: "Pause de la démonstration" }).click();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(8_500);
+  await expect(demo.getByRole("heading", { name: "Votre fiche prend forme" })).toBeVisible();
+
+  await demo.getByRole("button", { name: "Reprendre la démonstration" }).click();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(8_500);
+  await expect(demo.getByRole("button", { name: "Partager", pressed: true })).toBeVisible();
+
+  await demo.getByRole("button", { name: "Échanger" }).click();
+  await page.mouse.move(0, 0);
+  await page.clock.runFor(8_500);
+  await expect(demo.getByRole("button", { name: "Échanger", pressed: true })).toBeVisible();
+});
+
+test("Accueil : étapes au clavier sans défilement en mouvement réduit", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.clock.install();
+  await page.goto("/");
+  const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
+  const demo = page.getByRole("region", { name: "De l’idée à la fiche" });
+  await idea.fill("Mon idée à garder");
+  await demo.scrollIntoViewIfNeeded();
+  await page.clock.runFor(8_500);
+  await expect(demo.getByRole("button", { name: /la démonstration/ })).toHaveCount(0);
+  await expect(demo.getByRole("button", { name: "Échanger", pressed: true })).toBeVisible();
+  await demo.getByRole("button", { name: "Partager" }).press("Enter");
+  await expect(demo.getByText("Des développeurs intéressés peuvent se manifester.")).toBeVisible();
+  await expect(demo.getByRole("heading", { name: "Tout part d’une conversation" })).toHaveCount(0);
+  await expect(idea).toHaveValue("Mon idée à garder");
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test("320 px : pas de débordement, lien d’évitement et volet clavier", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 780 });
   for (const route of ["/", "/a-propos", "/connexion"]) {

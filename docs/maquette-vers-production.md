@@ -27,7 +27,7 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 
 | Ancre maquette | Route | État |
 |---|---|---|
-| `#/` | `/` | Livrée |
+| `#/` | `/` | Livrée ; saisie directe et exemple fictif animé (échange, fiche, partage), mis en pause à la demande ou désactivé en mouvement réduit |
 | `#/conversation` | `/projets/[id]?conversation=…` (espace de travail) | Livrée (002) |
 | `#/partager` | `/projets/[id]/partager` | 005 : aperçu, compte sur place, contrôle des coordonnées, consentement, visibilité et gestion des versions. Recettée en local, non livrée. |
 | lien privé | `/fiches/[jeton]` | 005 : lecture sans compte du brief figé ; `noindex`, `no-referrer`, sans cache partagé. Régénération et retrait rendent le lien invalide. Recettée en local, non livrée. |

@@ -36,3 +36,14 @@ Conversation et fiche (001b), comptes et menu de compte (004), partage (005), es
 
 ## Questions ouvertes
 - Texte final de `/a-propos` (conservation, fournisseur du LLM) : relecture Legal et DPO (US-061) avant tout usage par de vrais entrepreneurs ; une version provisoire, signalée comme telle, est acceptée pour le POC.
+
+## Évolution de l'accroche
+
+> Direction validée par le porteur : démonstration animée, avec pause.
+
+L'accueil montre le résultat à partir d'un même exemple : une personne qui passe ses soirées à préparer ses devis. L'accroche « Une idée en tête ? Faites-en un projet clair. » donne le résultat attendu, sans supposer que la personne a déjà formulé une solution.
+
+- La saisie réelle reste immédiatement accessible, avant la démonstration sur mobile. Les trois amorces, la reprise d'un projet et la possibilité de commencer sans inscription sont conservées.
+- Une démonstration signalée « Exemple fictif » tient lieu de mode d'emploi. En trois étapes, elle montre un échange, un extrait de la fiche obtenue et le choix de la garder privée ou de la partager. La publication peut permettre à des développeurs intéressés de se manifester ; elle ne garantit aucune mise en relation.
+- L'échange est visible dès le départ. Les étapes défilent quand la démonstration est à l'écran. Le visiteur peut mettre en pause, reprendre ou choisir directement une étape au clavier ou à la souris. Choisir une étape suspend le défilement. Si les mouvements sont réduits, les étapes ne défilent pas et restent toutes accessibles manuellement.
+- Consulter la démonstration ne remplit pas la saisie, ne crée aucun projet et ne partage rien. L'identité papier et vert forêt est conservée, sans débordement aux trois largeurs de référence.
