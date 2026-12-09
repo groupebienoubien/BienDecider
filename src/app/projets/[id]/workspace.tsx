@@ -38,10 +38,12 @@ type Conversation = {
 export function ConversationWorkspace({
   access,
   conversationId,
+  correction,
   projectId,
 }: {
   access: ProjectAccess;
   conversationId: string;
+  correction?: { fieldKey: string; blockId?: string; blockTitle?: boolean };
   projectId: string;
 }) {
   const announce = useAnnounce();
@@ -52,10 +54,11 @@ export function ConversationWorkspace({
   const [error, setError] = useState("");
   const [welcome, setWelcome] = useState("");
   const [editing, setEditing] = useState<{ field: ProjectFieldRef; label: string; value: string } | null>(null);
-  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const [titleDraft, setTitleDraft] = useState<{ value: string; blockId?: string } | null>(null);
   const [editError, setEditError] = useState("");
   const stream = useRef<HTMLDivElement>(null);
   const sheetDialog = useRef<HTMLDialogElement>(null);
+  const correctionPending = useRef(false);
   const scrolled = useRef(false);
   const [animateFrom, setAnimateFrom] = useState<number | null>(null);
   const [copied, setCopied] = useState(false);
@@ -79,6 +82,29 @@ export function ConversationWorkspace({
         if (active) {
           setConversation(result);
           setAnimateFrom(result.messages.length);
+          if (correction) {
+            if (correction.fieldKey === "title" && (!correction.blockId || correction.blockTitle)) {
+              const block = result.blocks.find(({ id, active }) => active && id === correction.blockId);
+              if (!correction.blockId || block) {
+                setTitleDraft({ value: block?.title ?? result.title ?? "", blockId: block?.id });
+                correctionPending.current = true;
+              }
+            } else {
+              const fact = result.facts.find(({ field }) => field.key === correction.fieldKey &&
+                (correction.blockId ? field.scope === "specialized" && field.blockId === correction.blockId : field.scope === "universal"));
+              if (fact) {
+                const field = fact.field;
+                const facts = result.facts.filter((item) => item.field.key === field.key && item.field.scope === field.scope &&
+                  (field.scope === "universal" || item.field.scope === "specialized" && item.field.blockId === field.blockId));
+                setEditing({
+                  field,
+                  label: field.scope === "universal" ? universalLabels[field.key] : field.key,
+                  value: facts.map(({ value }) => displayValue(value)).join("\n"),
+                });
+                correctionPending.current = true;
+              }
+            }
+          }
           const key = `bienaider-welcome:${conversationId}`;
           if (result.messages.length && !sessionStorage.getItem(key)) {
             void fetch(`/api/conversations/${conversationId}/resume`, { method: "POST" })
@@ -105,7 +131,13 @@ export function ConversationWorkspace({
         if (active) setLoading(false);
       });
     return () => { active = false; };
-  }, [conversationId, readConversation]);
+  }, [conversationId, readConversation, correction]);
+
+  useEffect(() => {
+    if (!conversation || !correctionPending.current) return;
+    correctionPending.current = false;
+    if (matchMedia("(max-width: 1023px)").matches) sheetDialog.current?.showModal();
+  }, [conversation]);
 
   useEffect(() => {
     const element = stream.current;
@@ -276,14 +308,14 @@ export function ConversationWorkspace({
       <h2 className="break-words font-serif text-[1.3rem] font-semibold text-ink">{conversation?.title || "Votre fiche se remplit au fil de l’échange"}</h2>
       {conversation && (
         titleDraft === null ? (
-          <button className="min-h-11 text-sm font-semibold text-forest underline" onClick={() => setTitleDraft(conversation.title ?? "")} type="button">Renommer le projet</button>
+          <button className="min-h-11 text-sm font-semibold text-forest underline" onClick={() => setTitleDraft({ value: conversation.title ?? "" })} type="button">Renommer le projet</button>
         ) : (
           <form className="mt-3 grid gap-2" onSubmit={(event) => {
             event.preventDefault();
-            void mutate(`/api/projects/${projectId}`, "PATCH", { title: titleDraft });
+            void mutate(`/api/projects/${projectId}`, "PATCH", { title: titleDraft.value, blockId: titleDraft.blockId });
           }}>
-            <label className="text-sm font-semibold">Titre du projet
-              <input autoFocus className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-white p-2" maxLength={90} onChange={(event) => setTitleDraft(event.target.value)} value={titleDraft} />
+            <label className="text-sm font-semibold">{titleDraft.blockId ? "Titre du bloc" : "Titre du projet"}
+              <input autoFocus className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-white p-2" maxLength={90} onChange={(event) => setTitleDraft({ ...titleDraft, value: event.target.value })} value={titleDraft.value} />
             </label>
             <div className="flex flex-wrap gap-3">
               <button className="min-h-11 font-semibold text-forest" disabled={sending}>Enregistrer le titre</button>
@@ -301,6 +333,12 @@ export function ConversationWorkspace({
             </div>
           ))}
         </div>
+      )}
+      {conversation && (
+        <Link className="mt-3 inline-flex min-h-11 items-center font-semibold text-forest underline"
+          href={`/projets/${projectId}/partager?conversation=${conversationId}`}>
+          Proposer à des développeurs
+        </Link>
       )}
       {conversation && maturityIndex < 2 && (
         <p className="mt-3 text-sm text-ink-2">
@@ -332,7 +370,7 @@ export function ConversationWorkspace({
           {factGroups.map(({ id, label, facts }) => {
             const confirmed = facts.length > 0 && facts.every((fact) => fact.status === "confirmed");
             return (
-              <section aria-label={label} className="web-fact-group" key={id}>
+              <section aria-label={label} className="web-fact-group" id={`rubrique-${id.replaceAll(":", "-")}`} key={id}>
                 <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
                   <span aria-hidden="true" className={`web-fact-mark ${confirmed ? "confirmed" : ""}`}>
                     {confirmed ? "✓" : "?"}

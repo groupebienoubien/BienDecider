@@ -8,6 +8,7 @@ import { requireUser } from "@/lib/auth/current";
 import { projectService } from "@/lib/conversation/project-service.mts";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor, projectHref, type ProjectSummary } from "@/lib/site/visitor";
+import { publicationService } from "@/lib/publication/publication-service";
 
 export const metadata: Metadata = { title: "Mes projets · BienAIder" };
 
@@ -19,13 +20,17 @@ function NewProject({ children }: { children: string }) {
   return <Link className={primary} href="/">{children}</Link>;
 }
 
-function ProjectCard({ project }: { project: ProjectSummary }) {
+function ProjectCard({ project, publication }: {
+  project: ProjectSummary;
+  publication?: { visibility: "link" | "public"; changedSincePublication: boolean };
+}) {
   const title = project.title ?? "Projet sans titre";
   return (
     <article className="rounded-lg border border-line-2 bg-surface p-5">
       <p className="flex flex-wrap gap-2">
         <span className="web-tag">{maturityLabels[project.maturity]}</span>
-        <span className="web-tag">Brouillon privé</span>
+        <span className="web-tag">{publication ? `Publié · ${publication.visibility === "link" ? "lien privé" : "public"}` : "Brouillon privé"}</span>
+        {publication?.changedSincePublication && <span className="web-tag">Modifié depuis la publication</span>}
       </p>
       <h2 className="mt-3 font-serif text-xl [overflow-wrap:anywhere]">{title}</h2>
       <p className="mt-1 text-sm text-ink-2">
@@ -59,6 +64,8 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
   // Sequential: the local `prisma dev` server mixes up concurrent queries.
   const visitor = await getSiteVisitor();
   const projects = await projectService(getPrisma()).listOwned(account.userId);
+  const publications = new Map((await publicationService(getPrisma()).listOwnedPublications(account.userId))
+    .map((publication) => [publication.projectId, publication]));
   const { supprime } = await searchParams;
   return (
     <>
@@ -71,7 +78,7 @@ export default async function ProjectsPage({ searchParams }: { searchParams: Pro
         </div>
         {supprime && <p className="web-tag ok mt-6" role="status">Projet supprimé.</p>}
         <div className="mt-8 grid gap-4">
-          {projects.length ? projects.map((project) => <ProjectCard key={project.projectId} project={project} />) : (
+          {projects.length ? projects.map((project) => <ProjectCard key={project.projectId} project={project} publication={publications.get(project.projectId)} />) : (
             <section className="rounded-lg border border-line-2 bg-surface p-6">
               <h2 className="font-serif text-xl">Aucun projet pour l’instant</h2>
               <p className="mt-2 mb-4 text-ink-2">

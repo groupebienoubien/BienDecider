@@ -26,9 +26,17 @@ export function LoginForm({ retour }: { retour?: string }) {
   );
 }
 
-export function RegisterForm({ retour, initialRole }: { retour?: string; initialRole: "entrepreneur" | "developer" }) {
+export function RegisterForm({
+  retour,
+  initialRole,
+  entrepreneurOnly = false,
+}: {
+  retour?: string;
+  initialRole: "entrepreneur" | "developer";
+  entrepreneurOnly?: boolean;
+}) {
   const [state, action] = useActionState(registerAction, initialFormState);
-  const [role, setRole] = useState(state.values?.role || initialRole);
+  const [role, setRole] = useState(entrepreneurOnly ? "entrepreneur" : state.values?.role || initialRole);
   const termsError = state.errors?.terms;
   const roleChoice = (value: string, title: string, description: string) => (
     <label className="flex min-h-11 cursor-pointer gap-3 rounded-md border border-line-2 p-3 has-checked:border-forest has-checked:bg-forest-50">
@@ -39,12 +47,19 @@ export function RegisterForm({ retour, initialRole }: { retour?: string; initial
   return (
     <AccountForm action={action} label="Créer un compte" state={state}>
       {retour && <input name="retour" type="hidden" value={retour} />}
-      <fieldset className="grid gap-2">
-        <legend className="mb-2 font-semibold">Vous êtes</legend>
-        {roleChoice("entrepreneur", "Entrepreneur", "Je veux clarifier et confier un projet.")}
-        {roleChoice("developer", "Développeur", "Je veux proposer mes services.")}
-        {state.errors?.role && <small className="text-danger">{state.errors.role}</small>}
-      </fieldset>
+      {entrepreneurOnly ? (
+        <>
+          <input name="role" type="hidden" value="entrepreneur" />
+          <p className="font-semibold">Compte entrepreneur</p>
+        </>
+      ) : (
+        <fieldset className="grid gap-2">
+          <legend className="mb-2 font-semibold">Vous êtes</legend>
+          {roleChoice("entrepreneur", "Entrepreneur", "Je veux clarifier et confier un projet.")}
+          {roleChoice("developer", "Développeur", "Je veux proposer mes services.")}
+          {state.errors?.role && <small className="text-danger">{state.errors.role}</small>}
+        </fieldset>
+      )}
       <Field autoComplete="name" label="Nom ou pseudonyme" name="name" state={state} />
       <Field autoComplete="email" label="Adresse e-mail" name="email" state={state} type="email" />
       <Field

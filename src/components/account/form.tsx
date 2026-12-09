@@ -8,6 +8,7 @@ export type FormState = {
   values?: Record<string, string>;
   errors?: Record<string, string>;
   message?: string;
+  statusMessage?: string;
   saved?: boolean;
 };
 
@@ -40,7 +41,8 @@ export function AccountForm({ action, state, children, label }: {
           {state.message}
         </p>
       )}
-      {state.saved && <p className="web-tag ok" role="status">Enregistré</p>}
+      {state.saved && !state.statusMessage && <p className="web-tag ok" role="status">Enregistré</p>}
+      {state.statusMessage && <p className="web-tag ok" role="status">{state.statusMessage}</p>}
       {children}
     </form>
   );
@@ -79,9 +81,10 @@ export function Field({ name, label, state, type = "text", autoComplete, hint, r
   );
 }
 
-export function Submit({ children, variant = "primary" }: {
+export function Submit({ children, variant = "primary", disabled = false }: {
   children: ReactNode;
   variant?: "primary" | "secondary" | "danger";
+  disabled?: boolean;
 }) {
   const { pending } = useFormStatus();
   const styles = {
@@ -90,7 +93,7 @@ export function Submit({ children, variant = "primary" }: {
     danger: "bg-danger text-white",
   }[variant];
   return (
-    <button className={`min-h-11 rounded-full px-5 font-semibold disabled:opacity-60 ${styles}`} disabled={pending}>
+    <button className={`min-h-11 rounded-full px-5 font-semibold disabled:opacity-60 ${styles}`} disabled={pending || disabled}>
       {children}
     </button>
   );
