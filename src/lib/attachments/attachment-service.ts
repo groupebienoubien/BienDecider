@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
+import { developerEligibility } from "../auth/developer-dossier.ts";
 import type { ProjectActor } from "../conversation/project-service.mts";
 import {
   abandonedAfterMs, checkDeclaration, chunkBytes, chunkCount, contentMatches, expectedChunkSize, extensionOf, formats,
@@ -55,7 +56,7 @@ async function participant(tx: Prisma.TransactionClient, userId: string, interes
   if (!interest) return null;
   const author = interest.publication.project.ownerId === userId ? "owner" as const
     : interest.developerId === userId ? "developer" as const : null;
-  return author && { author, open: interest.status === "accepted" };
+  return author && { author, open: interest.status === "accepted", developerId: interest.developerId };
 }
 
 // Serializes concurrent additions to the same context so the limit holds.
@@ -68,7 +69,8 @@ async function canWrite(tx: Prisma.TransactionClient, actor: ProjectActor, row: 
   if (actor.kind !== "user") return false;
   if (row.context === "profile") return row.userId === actor.userId;
   const access = await participant(tx, actor.userId, row.interestId!);
-  return Boolean(access && access.author === row.author && (!requireOpen || access.open));
+  return Boolean(access && access.author === row.author && (!requireOpen ||
+    access.open && await developerEligibility(tx, access.developerId) === "eligible"));
 }
 
 async function canRead(tx: Prisma.TransactionClient, actor: ProjectActor, row: Row, now: Date) {
@@ -133,7 +135,7 @@ export function attachmentService(db: PrismaClient, now = () => new Date()) {
           if (actor.kind !== "user") return failure("not_found");
           const access = await participant(tx, actor.userId, data.interestId);
           if (!access) return failure("not_found");
-          if (!access.open) return failure("thread_closed");
+          if (!access.open || await developerEligibility(tx, access.developerId) !== "eligible") return failure("thread_closed");
           await lockContext(tx, `attachment:thread:${data.interestId}:${access.author}`);
           context = { context: "thread", interestId: data.interestId, author: access.author };
           // Unsent drafts only; sent attachments are limited per message.

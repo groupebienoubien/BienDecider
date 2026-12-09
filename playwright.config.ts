@@ -1,4 +1,5 @@
 import { defineConfig } from "@playwright/test";
+import { developerTestEnv } from "./tests/fixtures/developer-dossier";
 
 const databaseUrl = process.env.E2E_DATABASE_URL;
 if (!databaseUrl || !["localhost", "127.0.0.1", "[::1]"].includes(new URL(databaseUrl).hostname)) {
@@ -29,6 +30,7 @@ export default defineConfig({
     reuseExistingServer: false,
     timeout: 120_000,
     env: {
+      ...developerTestEnv,
       DATABASE_URL: databaseUrl,
       DATABASE_POOL_MAX: "1",
       NEXT_DIST_DIR: ".next-e2e",

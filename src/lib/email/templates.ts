@@ -19,6 +19,17 @@ function escapeHtml(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 }
 
+export function developerConfirmationEmail(to: string, link: URL): EmailMessage {
+  const action = "Confirmer mon adresse e-mail";
+  const details = "Le lien expire dans une heure et ne peut être utilisé qu’une fois. Si vous n’avez pas demandé cette confirmation, ignorez cet e-mail.";
+  return {
+    to,
+    subject: `${action} · BienDecider`,
+    text: `${action} : ${link.href}\n\n${details}`,
+    html: `<p><a href="${escapeHtml(link.href)}">${action}</a></p><p>${details}</p>`,
+  };
+}
+
 export type MatchingEmailKind = "interest_created" | "interest_accepted" | "message_posted";
 
 const matchingTexts = {

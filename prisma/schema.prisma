@@ -480,6 +480,84 @@ model User {
   channelLinkCodes  ChannelLinkCode[]
   interests         Interest[]
   attachments       Attachment[]
+  developerDossier  DeveloperDossier?
+  developerReviews  DeveloperReview[]
+}
+
+enum DeveloperDossierState {
+  draft
+  pending
+  approved
+  needs_changes
+  restricted
+}
+
+enum DeveloperProfessionalStatus {
+  none
+  independent
+  company
+  foreign
+}
+
+enum DeveloperInsurance {
+  yes
+  no
+  pending
+}
+
+model DeveloperDossier {
+  userId               String                      @id
+  revision             Int                         @default(0)
+  state                DeveloperDossierState       @default(draft)
+  country              String                      @default("")
+  professionalStatus   DeveloperProfessionalStatus @default(none)
+  businessIdentifier   String?
+  businessName         String?
+  legalForm            String?
+  representsCompany    Boolean                     @default(false)
+  employmentCompatible Boolean?
+  insurance            DeveloperInsurance?
+  emailConfirmedAt     DateTime?
+  submittedAt          DateTime?
+  updatedAt            DateTime                    @updatedAt
+  user                 User                        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  acceptances          DeveloperAcceptance[]
+  emailChallenge       DeveloperEmailChallenge?
+  reviews              DeveloperReview[]
+}
+
+model DeveloperAcceptance {
+  userId     String
+  document   String
+  version    String
+  acceptedAt DateTime         @default(now())
+  dossier    DeveloperDossier @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@id([userId, document, version])
+}
+
+model DeveloperEmailChallenge {
+  userId      String           @id
+  tokenHash   String           @unique
+  requestedAt DateTime
+  expiresAt   DateTime
+  dossier     DeveloperDossier @relation(fields: [userId], references: [userId], onDelete: Cascade)
+}
+
+model DeveloperReview {
+  id         String                @id @default(uuid())
+  userId     String
+  reviewerId String?
+  revision   Int
+  decision   DeveloperDossierState
+  reason     String
+  source     String?
+  reference  String?
+  reviewedAt DateTime              @default(now())
+  dossier    DeveloperDossier      @relation(fields: [userId], references: [userId], onDelete: Cascade)
+  reviewer   User?                 @relation(fields: [reviewerId], references: [id], onDelete: SetNull)
+
+  @@index([userId, reviewedAt])
 }
 
 model UserSession {

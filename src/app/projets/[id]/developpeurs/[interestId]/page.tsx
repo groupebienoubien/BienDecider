@@ -37,7 +37,12 @@ export default async function InterestPage({ params, searchParams }: PageProps<"
         <h1 className="web-hero-title [overflow-wrap:anywhere]">{thread.developer.name}</h1>
         <p className="mt-3"><StatusTag state={thread} viewer="owner" /></p>
         {done && <p className="web-tag ok mt-4" role="status">{done}</p>}
-        {erreur && <p className="mt-4 rounded-md bg-danger-100 p-3 text-danger" role="alert">Cette décision n’est plus possible.</p>}
+        {erreur && <p className="mt-4 rounded-md bg-danger-100 p-3 text-danger" role="alert">
+          {erreur === "dossier" ? "Le dossier du développeur ne permet pas cette décision." : "Cette décision n’est plus possible."}
+        </p>}
+        {!thread.developerEligible && thread.status !== "declined" && (
+          <p className="mt-4 text-ink-2">Le dossier du développeur ne permet pas de poursuivre la mise en relation pour le moment.</p>
+        )}
         <div className="mt-6 grid gap-6">
           <DeclarativeProfile developer={thread.developer} />
           <DeveloperDocuments documents={thread.developerDocuments} />
@@ -71,7 +76,8 @@ export default async function InterestPage({ params, searchParams }: PageProps<"
           <section aria-label="Fil d’échange" className="mt-8">
             <h2 className="font-serif text-xl text-forest">Échange avec {thread.developer.name}</h2>
             <ThreadMessages messages={thread.messages} otherLabel={thread.developer.name} retour={path} viewer="owner" />
-            <MessageForm interestId={thread.id} projectDocuments={thread.projectDocuments} retour={path} />
+            {thread.developerEligible ? <MessageForm interestId={thread.id} projectDocuments={thread.projectDocuments} retour={path} />
+              : <p className="mt-4 text-ink-2">Cet échange est en lecture seule.</p>}
           </section>
         ) : thread.status === "declined" && (
           <p className="mt-8 text-ink-2">L’échange est fermé.</p>

@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@prisma/client";
+import { seedApprovedDeveloper } from "../fixtures/developer-dossier";
 
 async function say(page: Page, text: string) {
   const count = await page.locator(".web-message.assistant").count();
@@ -10,12 +13,14 @@ async function say(page: Page, text: string) {
 
 async function register(page: Page, name: string, developer: boolean) {
   const form = page.getByRole("form", { name: "Créer un compte", exact: true });
+  const email = `matching-${randomUUID()}@example.test`;
   await form.getByLabel("Nom ou pseudonyme").fill(name);
-  await form.getByLabel("Adresse e-mail").fill(`matching-${randomUUID()}@example.test`);
+  await form.getByLabel("Adresse e-mail").fill(email);
   await form.getByLabel("Mot de passe", { exact: true }).fill("matching-test-123");
   if (developer) await form.getByLabel("Compétences").fill("React, Node");
   await form.getByRole("checkbox").check();
   await form.getByRole("button", { name: "Créer mon compte" }).click();
+  return email;
 }
 
 async function express(page: Page, message: string) {
@@ -32,12 +37,26 @@ async function developer(browser: Browser, origin: string, link: string, name: s
     await page.goto(link);
     await page.getByRole("link", { name: "Créer un compte développeur" }).click();
   } else await page.goto("/inscription?role=developpeur");
-  await register(page, name, true);
+  const email = await register(page, name, true);
   if (!viaReturn) {
     await expect(page).not.toHaveURL(/\/inscription/);
     await page.goto(link);
   }
   await expect(page).toHaveURL(new RegExp(link));
+  await expect(page.getByRole("link", { name: "Voir mon dossier" })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Se manifester" })).toHaveCount(0);
+  const connectionString = process.env.E2E_DATABASE_URL;
+  if (!connectionString || !["localhost", "127.0.0.1", "[::1]"].includes(new URL(connectionString).hostname)) {
+    throw new Error("La recette requiert une base jetable locale.");
+  }
+  const db = new PrismaClient({ adapter: new PrismaPg({ connectionString, max: 1 }) });
+  try {
+    const user = await db.user.findUniqueOrThrow({ where: { email }, select: { id: true } });
+    await seedApprovedDeveloper(db, user.id);
+  } finally {
+    await db.$disconnect();
+  }
+  await page.reload();
   return { context, page };
 }
 

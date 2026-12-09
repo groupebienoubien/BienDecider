@@ -20,7 +20,8 @@ export default async function PublishedBriefPage({ params }: PageProps<"/develop
   const developerId = account?.user.role === "developer" ? account.userId : null;
   const publication = await matchingService(getPrisma()).readPublication({ publicationId }, developerId);
   if (!publication) notFound();
-  const profileDocuments = developerId ? await attachmentService(getPrisma()).profileDocumentCount(developerId) : 0;
+  const profileDocuments = developerId && publication.eligibility === "eligible"
+    ? await attachmentService(getPrisma()).profileDocumentCount(developerId) : 0;
   const retour = `/developpeurs/projets/${publicationId}`;
   return (
     <>
@@ -38,7 +39,7 @@ export default async function PublishedBriefPage({ params }: PageProps<"/develop
           <aside aria-label="Votre intérêt" className="min-w-0">
             <ExpressPanel
               interest={publication.interest} profileDocuments={profileDocuments} retour={retour} target={{ publicationId }}
-              visitorKind={visitor.kind} withdrawn={publication.status === "withdrawn"}
+              visitorKind={visitor.kind} withdrawn={publication.status === "withdrawn"} eligibility={publication.eligibility}
             />
           </aside>
         </div>

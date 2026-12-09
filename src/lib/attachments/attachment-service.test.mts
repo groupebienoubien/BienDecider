@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { developerTestEnv, seedApprovedDeveloper } from "../../../tests/fixtures/developer-dossier.ts";
 import { deleteProjects, projectService, type ProjectActor } from "../conversation/project-service.mts";
 import { matchingService } from "../matching/matching-service.ts";
 import { publicationService } from "../publication/publication-service.ts";
@@ -10,6 +11,7 @@ import { attachmentService, purgeAbandonedAttachments } from "./attachment-servi
 
 const databaseUrl = process.env.CONVERSATION_TEST_DATABASE_URL;
 const integration = { skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database." };
+Object.assign(process.env, developerTestEnv);
 const pdf = Buffer.from("%PDF-1.7 CV fictif");
 const values = {
   activite: "Commerce de fleurs", probleme: "Les commandes sont oubliées", utilisateurs: "L’équipe du magasin",
@@ -30,6 +32,7 @@ async function fixture() {
       data: { name: "Camille Test", email: `${randomUUID()}@example.test`, passwordHash: "unused-test-hash", role },
     });
     users.push(row.id);
+    if (role === "developer") await seedApprovedDeveloper(db, row.id);
     return { kind: "user", userId: row.id } as const;
   }
   async function project(owner: ProjectActor | null) {

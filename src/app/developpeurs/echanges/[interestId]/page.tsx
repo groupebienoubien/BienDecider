@@ -7,6 +7,7 @@ import { declinedNotice, formatDate, StatusTag, ThreadMessages } from "@/compone
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
 import { requireUser } from "@/lib/auth/current";
+import { developerDossierPath } from "@/lib/auth/developer-policy";
 import { matchingService } from "@/lib/matching/matching-service";
 import { getPrisma } from "@/lib/prisma";
 import { getSiteVisitor } from "@/lib/site/visitor";
@@ -37,7 +38,12 @@ export default async function DeveloperThreadPage({ params, searchParams }: Page
         {envoye && <p className="web-tag ok mt-4" role="status">Votre intérêt a été transmis au porteur.</p>}
         {erreur && <p className="mt-4 rounded-md bg-danger-100 p-3 text-danger" role="alert">Cette action n’est plus possible.</p>}
         {thread.status === "declined" && <p className="mt-4 rounded-lg border border-line-2 bg-surface p-4">{declinedNotice}</p>}
-        {thread.status === "pending" && (
+        {!thread.developerEligible && thread.status !== "declined" && (
+          <p className="mt-4 text-ink-2">Votre dossier ne permet pas de poursuivre la mise en relation.{" "}
+            <Link className="text-forest underline" href={developerDossierPath}>Voir mon dossier</Link>
+          </p>
+        )}
+        {thread.status === "pending" && thread.developerEligible && (
           <p className="mt-4 text-ink-2">Le porteur n’a pas encore répondu. L’échange s’ouvrira s’il accepte.</p>
         )}
         <section aria-label="Votre message de présentation" className="mt-6 rounded-lg border border-line-2 bg-surface p-5">
@@ -52,7 +58,8 @@ export default async function DeveloperThreadPage({ params, searchParams }: Page
           <section aria-label="Fil d’échange" className="mt-8">
             <h2 className="font-serif text-xl text-forest">Échange avec {owner}</h2>
             <ThreadMessages messages={thread.messages} otherLabel={owner} retour={path} viewer="developer" />
-            <MessageForm interestId={thread.id} retour={path} />
+            {thread.developerEligible ? <MessageForm interestId={thread.id} retour={path} />
+              : <p className="mt-4 text-ink-2">Cet échange est en lecture seule.</p>}
           </section>
         )}
         {thread.actions.includes("withdraw") && (

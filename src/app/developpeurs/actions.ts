@@ -37,6 +37,8 @@ const expressErrors = {
   not_found: "Cette fiche n’est plus disponible.",
   withdrawn: "Le porteur a retiré cette fiche : il n’est plus possible de se manifester.",
   not_developer: "Se manifester n’est pas disponible avec ce compte.",
+  incomplete: "Votre dossier professionnel doit être complet et vérifié avant de vous manifester. Consultez Mon compte → Dossier développeur.",
+  unavailable: "Les nouvelles mises en relation ne sont pas ouvertes pour le moment.",
   already_expressed: "Vous vous êtes déjà manifesté pour ce projet.",
   rate_limited: "Vous avez atteint la limite de 20 manifestations par jour. Réessayez demain.",
 } as const;
@@ -79,6 +81,7 @@ export async function decideInterestAction(formData: FormData) {
   if (result.status === "not_found") redirect(`/projets/${projectId}/developpeurs`);
   revalidatePath(`/projets/${projectId}/developpeurs`);
   revalidatePath("/projets");
+  if (result.status === "developer_ineligible") redirect(`${path}?erreur=dossier`);
   redirect(result.status === "decided" ? `${path}?decision=${decision}` : `${path}?erreur=decision`);
 }
 
@@ -104,6 +107,9 @@ export async function sendThreadMessageAction(input: {
     return { ok: false, error: "Un fichier joint n’est plus disponible. Retirez-le puis réessayez." };
   }
   if (result.status === "thread_closed") return { ok: false, error: "Cet échange est fermé.", closed: true };
+  if (result.status === "developer_ineligible") return {
+    ok: false, error: "Cet échange est en lecture seule tant que le dossier du développeur n’est pas éligible.", closed: true,
+  };
   if (result.status === "not_found") return { ok: false, error: "Échange introuvable.", closed: true };
   if (retour) revalidatePath(retour);
   return { ok: true };

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
+import { developerTestEnv, seedApprovedDeveloper } from "../../../tests/fixtures/developer-dossier.ts";
 import { deleteProjects, projectService, type ProjectActor } from "../conversation/project-service.mts";
 import type { EmailMessage } from "../email/transport.ts";
 import { publicationService } from "../publication/publication-service.ts";
@@ -10,6 +11,7 @@ import { matchingService } from "./matching-service.ts";
 
 const databaseUrl = process.env.CONVERSATION_TEST_DATABASE_URL;
 const integration = { skip: databaseUrl ? false : "Requires a disposable, migrated PostgreSQL database." };
+Object.assign(process.env, developerTestEnv);
 const values = {
   activite: "Commerce de fleurs", probleme: "Les commandes sont oubliées", utilisateurs: "L’équipe du magasin",
   objectif: "Ne plus oublier de commandes", actuel: "Un cahier", perimetre: "Un registre partagé",
@@ -26,11 +28,12 @@ async function fixture() {
   const publications = publicationService(db);
   const sent: EmailMessage[] = [];
   const notifier = { transport: { async send(message: EmailMessage) { sent.push(message); } }, appUrl: new URL("https://app.test") };
-  async function user(role: "entrepreneur" | "developer", name = "Camille Secrète") {
+  async function user(role: "entrepreneur" | "developer", name = "Camille Secrète", approved = role === "developer") {
     const row = await db.user.create({
       data: { name, email: `${randomUUID()}@example.test`, passwordHash: "unused-test-hash", role, skills: ["React"] },
     });
     users.push(row.id);
+    if (approved) await seedApprovedDeveloper(db, row.id);
     return row;
   }
   async function published(owner: ProjectActor, visibility: "link" | "public", title: string) {
@@ -56,6 +59,42 @@ async function fixture() {
     },
   };
 }
+
+test("matching: an incomplete dossier cannot express interest, open an exchange, send or be selected", integration, async () => {
+  const f = await fixture();
+  try {
+    const owner = await f.user("entrepreneur");
+    const dev = await f.user("developer", "Profil non éligible", false);
+    const actor = { kind: "user", userId: owner.id } as const;
+    const project = await f.published(actor, "link", "Projet privé");
+    const target = { token: project.token! };
+    assert.equal((await f.matching.readPublication(target, dev.id))?.eligibility, "incomplete");
+    assert.equal((await f.matching.express(dev.id, target, "Mon intérêt")).status, "incomplete");
+    assert.equal(await f.db.interest.count({ where: { developerId: dev.id } }), 0);
+    assert.equal(f.sent.length, 0);
+    await seedApprovedDeveloper(f.db, dev.id);
+    const result = await f.matching.express(dev.id, target, "Mon intérêt");
+    assert.ok(result.status === "expressed");
+    const id = result.interestId;
+    const state = (value: "restricted" | "approved") => f.db.developerDossier.update({ where: { userId: dev.id }, data: { state: value } });
+    await state("restricted");
+    assert.equal((await f.matching.decide(owner.id, id, "accept")).status, "developer_ineligible");
+    assert.equal((await f.matching.thread(dev.id, id))?.ownerFirstName, null);
+    await state("approved");
+    assert.equal((await f.matching.decide(owner.id, id, "accept")).status, "decided");
+    assert.equal((await f.matching.post(dev.id, id, "Échange à conserver")).status, "posted");
+    await state("restricted");
+    assert.equal((await f.matching.decide(owner.id, id, "select")).status, "developer_ineligible");
+    assert.equal((await f.matching.post(owner.id, id, "Ne doit pas partir")).status, "developer_ineligible");
+    const thread = await f.matching.thread(owner.id, id);
+    assert.equal(thread?.developerEligible, false);
+    assert.deepEqual(thread?.actions, ["decline"]);
+    assert.deepEqual(thread?.messages.map(({ text }) => text), ["Échange à conserver"]);
+    assert.equal((await f.matching.decide(owner.id, id, "decline")).status, "decided");
+  } finally {
+    await f.close();
+  }
+});
 
 test("matching: public feed, interest rules, decisions, thread rights, name reveal and e-mails", integration, async () => {
   const f = await fixture();

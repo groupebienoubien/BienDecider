@@ -203,6 +203,12 @@ export function accountService(db: PrismaClient) {
             await tx.passwordResetToken.updateMany({
               where: { userId, usedAt: null }, data: { usedAt: new Date() },
             });
+            if (user.role === "developer") {
+              await tx.developerEmailChallenge.deleteMany({ where: { userId } });
+              await tx.developerDossier.updateMany({
+                where: { userId }, data: { emailConfirmedAt: null, revision: { increment: 1 } },
+              });
+            }
           }
           return { status: "updated" } as const;
         });

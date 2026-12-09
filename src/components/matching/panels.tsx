@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { deleteThreadAttachmentAction } from "@/app/developpeurs/actions";
 import { deletionLimit, FileLink } from "@/components/attachments/file-link";
+import { developerDossierPath, type DeveloperEligibility } from "@/lib/auth/developer-policy";
 import type { InterestStatus } from "@/lib/matching/transitions";
 import { ExpressForm } from "./forms";
 
@@ -27,12 +28,13 @@ export function StatusTag({ state, viewer }: { state: { status: InterestStatus; 
 
 const panel = "rounded-lg border border-line-2 bg-surface p-5";
 
-export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn, profileDocuments = 0 }: {
+export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn, eligibility, profileDocuments = 0 }: {
   visitorKind: "guest" | "entrepreneur" | "developer";
   target: { publicationId: string } | { token: string };
   retour: string;
   interest: { id: string; status: InterestStatus; selected: boolean } | null;
   withdrawn: boolean;
+  eligibility: DeveloperEligibility | null;
   profileDocuments?: number;
 }) {
   if (interest) {
@@ -57,7 +59,7 @@ export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn,
     return (
       <section aria-label="Se manifester" className={panel}>
         <h2 className="font-serif text-xl text-forest">Ce projet vous intéresse ?</h2>
-        <p className="mt-2">Un compte développeur gratuit est nécessaire pour vous manifester. Vous reviendrez ensuite sur cette fiche.</p>
+        <p className="mt-2">Un compte développeur gratuit et un dossier professionnel validé sont nécessaires pour vous manifester. Vous reviendrez ensuite sur cette fiche.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Link className="inline-flex min-h-11 items-center rounded-full bg-forest px-5 font-semibold text-white"
             href={`/inscription?role=developpeur&${query}`}>Créer un compte développeur</Link>
@@ -66,6 +68,19 @@ export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn,
       </section>
     );
   }
+  if (eligibility !== "eligible") return (
+    <section aria-label="Se manifester" className={panel}>
+      <h2 className="font-serif text-xl text-forest">Votre dossier développeur</h2>
+      {eligibility === "incomplete" ? (
+        <>
+          <p className="mt-2">Pour vous manifester, votre dossier professionnel doit être complet et vérifié.</p>
+          <Link className="mt-3 inline-flex min-h-11 items-center font-semibold text-forest underline" href={developerDossierPath}>
+            Voir mon dossier
+          </Link>
+        </>
+      ) : <p className="mt-2">Les nouvelles mises en relation ne sont pas ouvertes pour le moment.</p>}
+    </section>
+  );
   return (
     <section aria-label="Se manifester">
       <h2 className="font-serif text-xl text-forest">Se manifester</h2>

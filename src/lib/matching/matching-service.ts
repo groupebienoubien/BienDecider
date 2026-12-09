@@ -2,6 +2,8 @@ import { Prisma, type PrismaClient } from "@prisma/client";
 import { z } from "zod";
 import { profileDocuments } from "../attachments/attachment-service.ts";
 import { maxFilesPerContext } from "../attachments/rules.ts";
+import { developerEligibility, lockDeveloper } from "../auth/developer-dossier.ts";
+import type { DeveloperEligibility } from "../auth/developer-policy.ts";
 import { projectBriefSchema, type ProjectBrief } from "../publication/brief.ts";
 import { messageEmailDue, notify, type MatchingNotifier, type Notification } from "./notifications.ts";
 import { allowedActions, firstName, threadOpen, transition, type InterestAction, type InterestState } from "./transitions.ts";
@@ -82,13 +84,6 @@ async function lockInterest(tx: Prisma.TransactionClient, interestId: string) {
   return tx.interest.findUnique({ where: { id: interestId }, select: interestSelect });
 }
 
-async function isDeveloper(tx: Prisma.TransactionClient, userId: string, lock = false) {
-  const rows = lock
-    ? await tx.$queryRaw<{ role: string }[]>`SELECT role::text AS role FROM "User" WHERE id = ${userId} FOR UPDATE`
-    : await tx.user.findMany({ where: { id: userId }, select: { role: true } });
-  return rows[0]?.role === "developer";
-}
-
 function isUniqueViolation(error: unknown) {
   return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002";
 }
@@ -151,6 +146,7 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
         brief: briefOf(publication.versions),
         publishedAt: publication.versions[0]!.publishedAt,
         interest: interest && { ...interest, actions: allowedActions(stateOf(interest), "developer") },
+        eligibility: viewerId ? await developerEligibility(db, viewerId) : null,
       };
     },
 
@@ -163,11 +159,11 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
           await db.publication.count({ where: { id: target.publicationId, visibility: "public", status: "withdrawn" } });
         return { status: withdrawn ? "withdrawn" as const : "not_found" as const };
       }
-      type Refusal = "not_developer" | "withdrawn" | "already_expressed" | "rate_limited";
+      type Refusal = "not_developer" | "withdrawn" | "already_expressed" | "rate_limited" | Exclude<DeveloperEligibility, "eligible">;
       let created: { notification: Notification; interestId: string } | { status: Refusal };
       try {
         created = await db.$transaction(async (tx): Promise<typeof created> => {
-          if (!await isDeveloper(tx, developerId, true)) return { status: "not_developer" };
+          if (!await lockDeveloper(tx, developerId)) return { status: "not_developer" };
           const [current] = await tx.$queryRaw<{ status: string }[]>`
             SELECT status::text AS status FROM "Publication" WHERE id = ${publication.id} FOR SHARE
           `;
@@ -176,6 +172,8 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
             where: { publicationId_developerId: { publicationId: publication.id, developerId } }, select: { id: true },
           });
           if (existing) return { status: "already_expressed" };
+          const eligibility = await developerEligibility(tx, developerId);
+          if (eligibility !== "eligible") return { status: eligibility };
           const recent = await tx.interest.count({
             where: { developerId, createdAt: { gt: new Date(now().getTime() - day) } },
           });
@@ -223,6 +221,10 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
         if (!row || row.publication.project.ownerId !== ownerId) return { result: { status: "not_found" as const }, notification: null };
         const next = transition(stateOf(row), action);
         if (!next.ok || !next.next) return { result: { status: "invalid_transition" as const }, notification: null };
+        if (action !== "decline" && (!await lockDeveloper(tx, row.developerId) ||
+          await developerEligibility(tx, row.developerId) !== "eligible")) {
+          return { result: { status: "developer_ineligible" as const }, notification: null };
+        }
         if (action === "select") {
           await tx.$queryRaw`SELECT id FROM "Publication" WHERE id = ${row.publication.id} FOR UPDATE`;
           await tx.interest.updateMany({
@@ -263,6 +265,9 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
           // A retry after an incident returns the first result instead of a duplicate.
           if (clientKey && await tx.threadMessage.count({ where: { interestId, clientKey } })) {
             return { result: { status: "posted" as const }, notification: null };
+          }
+          if (!await lockDeveloper(tx, row.developerId) || await developerEligibility(tx, row.developerId) !== "eligible") {
+            return { result: { status: "developer_ineligible" as const }, notification: null };
           }
           if (documents.length && viewer !== "owner") return { result: { status: "attachment_unavailable" as const }, notification: null };
           const drafts = files.length ? await tx.attachment.findMany({
@@ -340,8 +345,9 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
       if (!row || !viewer) return null;
       const state = stateOf(row);
       const open = threadOpen(state);
+      const developerEligible = row.status !== "declined" && await developerEligibility(db, row.developerId) === "eligible";
       const { name, headline, skills, location, experience, availability, approach } = row.developer;
-      const projectDocuments = viewer === "owner" && open ? await db.attachment.findMany({
+      const projectDocuments = viewer === "owner" && open && developerEligible ? await db.attachment.findMany({
         where: { context: "project", projectId: row.publication.projectId, status: "ready" },
         orderBy: [{ createdAt: "asc" }, { id: "asc" }],
         select: { id: true, name: true, size: true },
@@ -364,7 +370,8 @@ export function matchingService(db: PrismaClient, notifier: MatchingNotifier | n
         developerDocuments: viewer === "owner" ? await profileDocuments(db, row.developerId) : [],
         projectDocuments,
         open,
-        actions: allowedActions(state, viewer),
+        developerEligible,
+        actions: allowedActions(state, viewer).filter((action) => developerEligible || action !== "accept" && action !== "select"),
         messages: open ? row.messages : [],
       };
     },

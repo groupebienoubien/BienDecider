@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { logoutAction } from "@/app/(compte)/actions";
 import {
   DeleteAccountForm, NotificationsForm, PasswordForm, ProfileForm, WhatsAppLinkSection,
@@ -6,6 +7,8 @@ import {
 import { DocumentManager } from "@/components/attachments/documents";
 import { CHANNEL_LINK_CONSENT, channelHashKey, channelLinkService } from "@/lib/auth/channel-link";
 import { requireUser } from "@/lib/auth/current";
+import { isDeveloperReviewer } from "@/lib/auth/developer-dossier";
+import { developerDossierPath, developerPolicy } from "@/lib/auth/developer-policy";
 import { simulatorEnabled } from "@/lib/conversation/whatsapp-simulator";
 import { getPrisma } from "@/lib/prisma";
 
@@ -23,6 +26,12 @@ export default async function AccountPage() {
       <p className="mt-3 flex flex-wrap items-center gap-2 text-ink-2">
         <span className="web-tag">{roles[user.role]}</span> <span className="break-all">{user.email}</span>
       </p>
+      {user.role === "developer" && (
+        <Link className="mt-3 inline-flex min-h-11 items-center font-semibold text-forest underline" href={developerDossierPath}>Dossier développeur</Link>
+      )}
+      {developerPolicy() && isDeveloperReviewer(user.id) && (
+        <Link className="mt-3 block w-fit py-3 font-semibold text-forest underline" href="/compte/revue-developpeurs">Revue des dossiers développeurs</Link>
+      )}
       <ProfileForm user={user} />
       {user.role === "developer" && (
         <div id="documents-profil">
