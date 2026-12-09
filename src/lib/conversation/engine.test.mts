@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import Anthropic from "@anthropic-ai/sdk";
 import { applyOperations, projectMaturity } from "../companion/apply.ts";
 import { buildContext } from "../companion/context.ts";
 import { requestCompanion, type CompanionTransport } from "../companion/client.ts";
@@ -17,10 +18,10 @@ import { encodeDialogue } from "./storage.mts";
 const env = { COMPANION_ENGINE: "llm", ANTHROPIC_API_KEY: "test-placeholder-never-used" };
 const initial = () => createEngineDialogue(env);
 const answer: CompanionOutput = { reply: "Qui est concerné ?", intent: "ask", operations: [], quickReplies: [] };
-const fact: ProjectFact = {
+const fact = {
   id: "fact", field: { scope: "universal", key: "activite" }, value: "Pizzeria",
   status: "confirmed", source: { kind: "user", messageId: "source-message" },
-};
+} satisfies ProjectFact;
 const block: ProjectBlock = {
   id: "block", type: "other", title: "Atelier", active: true, position: 0, schemaVersion: 1,
 };
@@ -28,14 +29,15 @@ function stored(facts: readonly ProjectFact[]) {
   return facts.map((fact) => ({
     id: fact.id, key: fact.field.key, blockId: fact.field.scope === "specialized" ? fact.field.blockId : null,
     status: fact.status, value: fact.value, source: fact.source.kind,
-    sourceMessageId: fact.source.messageId, createdAt: new Date(0),
+    sourceMessageId: fact.source.messageId ?? null, createdAt: new Date(0),
   }));
 }
-function simulate(...outputs: (unknown | Error)[]) {
+function simulate(...outputs: unknown[]) {
   const calls: { request: Parameters<CompanionTransport["create"]>[0]; timeout: number; signal: AbortSignal }[] = [];
   const transport: CompanionTransport = {
     async create(request, options) {
       calls.push({ request, ...options });
+      assert.ok(outputs.length, "unexpected provider call");
       const next = outputs.shift();
       if (next instanceof Error) throw next;
       return {
@@ -158,9 +160,12 @@ test("retries text guardrails only once and returns a typed failure after a seco
 });
 
 test("rejects provider, timeout, malformed JSON, truncated and out-of-contract output without rules fallback", async () => {
-  for (const output of [new Error("do not log this payload"), "{invalid", { ...answer, operations: [{ op: "unknown" }] }]) {
-    await assert.rejects(send(output), EngineUnavailableError);
-  }
+  await assert.rejects(send(new Error("do not log this payload")), EngineUnavailableError);
+  const malformed = { ...answer, operations: [{ op: "unknown" }] };
+  const invalid = simulate("{invalid", malformed);
+  await assert.rejects(sendEngineTurn(initial(), [], [], [], { kind: "text", text: "Bonjour" },
+    { env, transport: invalid.transport }),
+  (error: unknown) => error instanceof EngineUnavailableError && error.code === "invalid_output");
   const metadata = llmDialogueSchema.parse(initial());
   const context = buildContext([], [], [], metadata.memory, "Bonjour");
   await assert.rejects(requestCompanion(simulate(answer).transport, context, "model", Date.now() - 1),
@@ -168,12 +173,42 @@ test("rejects provider, timeout, malformed JSON, truncated and out-of-contract o
   await assert.rejects(sendEngineTurn(initial(), [], [], [], { kind: "text", text: "Bonjour" }, {
     env, transport: { async create() { throw new DOMException("do not log this payload", "TimeoutError"); } },
   }), (error: unknown) => error instanceof EngineUnavailableError && error.code === "timeout");
+  await assert.rejects(send(new Anthropic.APIUserAbortError()),
+    (error: unknown) => error instanceof EngineUnavailableError && error.code === "timeout");
+  let refusals = 0;
   await assert.rejects(sendEngineTurn(initial(), [], [], [], { kind: "text", text: "Bonjour" }, {
     env, transport: { async create() {
-      return { content: [], model: "model", usage: { input_tokens: 1, output_tokens: 1500 }, stop_reason: "max_tokens" };
+      refusals++;
+      return { content: [], model: "model", usage: { input_tokens: 1, output_tokens: 10 }, stop_reason: "refusal" };
     } },
   }), (error: unknown) => error instanceof EngineUnavailableError && error.code === "invalid_output");
+  assert.equal(refusals, 1);
   assert.equal(outputSchema.safeParse({ ...answer, ideas: [] }).success, false);
+});
+
+test("retries a truncated answer within the same budget and never retries a second invalid response", async () => {
+  for (const final of [answer, { ...answer, reply: "Tu veux continuer ?" }]) {
+    const next = simulate(final);
+    const transport: CompanionTransport = {
+      async create(request, options) {
+        if (request.system === SYSTEM_PROMPT) {
+          return { content: [], model: "model", usage: { input_tokens: 30, output_tokens: 1500 }, stop_reason: "max_tokens" };
+        }
+        return next.transport.create(request, options);
+      },
+    };
+    const turn = sendEngineTurn(initial(), [], [], [], { kind: "text", text: "Bonjour" }, { env, transport });
+    if (final === answer) {
+      const result = await turn;
+      assert.equal(result.response.text, answer.reply);
+      assert.equal(result.engineMetrics?.inputTokens, 70);
+      assert.equal(result.engineMetrics?.outputTokens, 1520);
+    } else {
+      await assert.rejects(turn, (error: unknown) => error instanceof EngineUnavailableError && error.code === "guardrails");
+    }
+    assert.equal(next.calls.length, 1);
+    assert.match(String(next.calls[0].request.system), /incomplète ou hors contrat/);
+  }
 });
 
 test("grounds confirmations in this user message and exposes deterministic confirmation actions", async () => {
@@ -255,6 +290,27 @@ test("arbitrates an excluded item into scope without removing unrelated facts", 
   assert.deepEqual(replacement.fact.field, scope.field);
 });
 
+test("keeps a same-field contradiction for arbitration when the model repeats its field", async () => {
+  const pending = await send({ ...answer, operations: [
+    { op: "flag_conflict", factId: fact.id, field: fact.field, value: "Traiteur" },
+    { op: "flag_conflict", factId: fact.id, field: { scope: "universal", key: "perimetre" }, value: "Traiteur" },
+  ] }, "Je suis traiteur.", [fact]);
+  assert.equal(pending.changes.length, 1);
+  const [change] = pending.changes;
+  assert.ok(change.kind === "add_fact");
+  assert.equal(change.fact.status, "conflicted");
+  assert.deepEqual(change.fact.field, fact.field);
+
+  const resolved = await sendEngineTurn(encodeEngineDialogue(pending.state), pending.state.conversation,
+    stored([fact, change.fact]), [], { kind: "text", text: "Je retiens la nouvelle" },
+    { env, transport: { create: () => assert.fail("a direct choice does not need the provider") } });
+  const replacement = resolved.changes.find((item) => item.kind === "replace_fact");
+  assert.ok(replacement?.kind === "replace_fact");
+  assert.equal(replacement.previousFactId, fact.id);
+  assert.equal(replacement.fact.value, "Traiteur");
+  assert.equal(replacement.fact.status, "confirmed");
+});
+
 test("keeps an earlier constraint when the user adds a distinct one", async () => {
   const spring = { ...fact, field: { scope: "universal", key: "contraintes" } as const, value: "avant le printemps" };
   const turn = await send({ ...answer, operations: [{
@@ -265,6 +321,31 @@ test("keeps an earlier constraint when the user adds a distinct one", async () =
   assert.ok(addition.kind === "add_fact");
   assert.equal(addition.fact.status, "confirmed");
   assert.equal(addition.fact.value, "3000 euros maximum");
+});
+
+test("accepts a grounded complement without replacing or disputing an existing fact", async () => {
+  const existing = { ...fact, field: { scope: "universal", key: "utilisateurs" } as const, value: "Les adhérents" };
+  const addition = {
+    op: "set_fact", field: existing.field, value: "l'équipe du club",
+    status: "confirmed", complementsFactId: existing.id,
+  } satisfies Operation;
+  const text = "Les adhérents et l'équipe du club.";
+  const turn = await send({ ...answer, operations: [addition] }, text, [existing]);
+  assert.equal(turn.changes.length, 1);
+  const [change] = turn.changes;
+  assert.ok(change.kind === "add_fact");
+  assert.equal(change.fact.status, "confirmed");
+  assert.equal(change.fact.value, addition.value);
+  assert.equal(change.fact.source.messageId, turn.state.conversation.at(-2)?.id);
+
+  for (const [proposal, previous, message] of [
+    [{ ...addition, complementsFactId: "foreign" }, existing, text],
+    [addition, existing, "Les adhérents seuls."],
+    [{ ...addition, field: fact.field, value: "Traiteur" }, fact, "Traiteur"],
+  ] as const) {
+    const guarded = guardOperations([proposal], [previous], [], message, () => {});
+    assert.deepEqual(guarded, [{ op: "flag_conflict", factId: previous.id, value: proposal.value }]);
+  }
 });
 
 test("ignores duplicate and foreign operations and creates, renames, soft-retires versioned blocks", async () => {

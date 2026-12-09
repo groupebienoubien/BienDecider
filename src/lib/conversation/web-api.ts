@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import { accountSecret } from "@/lib/auth/current";
 import { accountSessionCookie, readSession, renewSession, sessionCookieOptions } from "@/lib/auth/session";
@@ -7,6 +8,7 @@ import { InvalidQuickReplyError } from "./maquette-engine.mts";
 import { projectService, type ProjectActor } from "./project-service.mts";
 import { EngineUnavailableError } from "./engine.mts";
 import { guestCookieName, guestSecret, guestSessionLifetime } from "./guest-session.mts";
+import { workspaceService } from "./workspace-service.mts";
 
 export { guestSessionDays } from "./guest-session.mts";
 
@@ -49,11 +51,47 @@ export async function resolveActor(request: NextRequest): Promise<
 
 // Sliding expiration: at most one database write per hour, from responses that can refresh the cookie.
 async function renewAccount(request: NextRequest, response: NextResponse, actor: ProjectActor | null) {
+  if (actor?.kind === "guest" && response.ok) {
+    const session = await getPrisma().anonymousSession.findUnique({
+      where: { secretHash: createHash("sha256").update(actor.secret).digest("hex") },
+      select: { expiresAt: true },
+    });
+    if (session) response.cookies.set(guestCookieName, actor.secret, {
+      httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: session.expiresAt,
+    });
+    return response;
+  }
   const secret = accountSecret(request.cookies);
   if (actor?.kind !== "user" || !secret) return response;
   const expiresAt = await renewSession(getPrisma(), secret, new Date());
   if (expiresAt) response.cookies.set(accountSessionCookie, secret, sessionCookieOptions(expiresAt));
   return response;
+}
+
+export async function workspaceAction(request: NextRequest, id: string, operation: "edit" | "rename" | "undo" | "resume") {
+  if (!allowsWrite(request)) return json({ status: "forbidden" }, 403);
+  if (!uuid.safeParse(id).success) return json({ status: "not_found" }, 404);
+  let input: unknown;
+  if (operation !== "resume") {
+    try { input = await request.json(); } catch (error) {
+      if (error instanceof SyntaxError) return json({ status: "invalid_input" }, 400);
+      return reportFailure(`parse_${operation}`, error);
+    }
+  }
+  try {
+    const { actor } = await resolveActor(request);
+    if (!actor) return json({ status: "not_found" }, 404);
+    const service = workspaceService(getPrisma());
+    const result = operation === "edit" ? await service.editField(actor, id, input)
+      : operation === "rename" ? await service.rename(actor, id, input)
+      : operation === "undo" ? await service.undoLastTurn(actor, id, input)
+      : await service.welcomeBack(actor, id);
+    const status = result.status === "not_found" ? 404 : result.status === "expired" ? 410
+      : result.status === "invalid_input" ? 400 : ["version_conflict", "nothing_to_undo"].includes(result.status) ? 409 : 200;
+    return renewAccount(request, json(result, status), actor);
+  } catch (error) {
+    return reportFailure(operation, error);
+  }
 }
 
 export function allowsWrite(request: NextRequest) {

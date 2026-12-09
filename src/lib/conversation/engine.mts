@@ -51,7 +51,7 @@ export function encodeEngineDialogue(state: EngineState) {
     : { ...encodeDialogue(state), engine: "rules" as const };
 }
 
-type StoredFields = readonly (Parameters<typeof restoreDialogue>[2][number] & { source: "user" | "ai" })[];
+type StoredFields = readonly (Parameters<typeof restoreDialogue>[2][number] & { source: "user" | "ai" | "sheet" })[];
 export function canonicalStoredFacts(fields: StoredFields): ProjectFact[] {
   return fields.map((row) => ({
     id: row.id,
@@ -59,8 +59,13 @@ export function canonicalStoredFacts(fields: StoredFields): ProjectFact[] {
       ? { scope: "universal", key: universalKey.parse(row.key) }
       : { scope: "specialized", blockId: row.blockId, key: row.key },
     value: z.json().parse(row.value), status: row.status,
-    source: { kind: row.source, messageId: row.sourceMessageId },
+    source: row.source === "sheet" ? { kind: "sheet" } : messageSource(row.source, row.sourceMessageId),
   }));
+}
+
+function messageSource(kind: "user" | "ai", messageId: string | null): ProjectFact["source"] {
+  if (!messageId) throw new Error("A conversation fact has no source message.");
+  return { kind, messageId };
 }
 
 function quickOutput(
@@ -160,6 +165,12 @@ export async function sendEngineTurn(
         inputTokens += result.inputTokens;
         outputTokens += result.outputTokens;
         actualModel = result.model;
+        if (result.status === "invalid_output") {
+          if (attempt !== 0) throw new EngineUnavailableError("invalid_output");
+          feedback = "invalid_output";
+          log("retry_invalid_output");
+          continue;
+        }
         output = result.output;
       }
       const operations = localOutput ? output.operations : guardOperations(output.operations, facts, blocks, text,

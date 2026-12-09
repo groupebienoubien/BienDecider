@@ -108,6 +108,7 @@ export interface DialogueTurn {
 export interface MaquetteRuntime {
   create(): ConversationState;
   maturity(state: ConversationState): Maturity;
+  title(state: ConversationState): string;
   fieldOwner(key: string): string | undefined;
   fieldRequiresConfirmation(key: string): boolean;
   confirmationChoice(text: string): "confirm" | "reject" | null;
@@ -156,7 +157,8 @@ function mapStatus(status: DialogueFactStatus): ResponseNote["status"] {
 }
 
 function sourceFor(state: ConversationState, messageId: string | null): ProjectFact["source"] {
-  if (!messageId || !state.conversation.some((message) => message.id === messageId && message.who === "user")) {
+  if (messageId === null) return { kind: "sheet" };
+  if (!state.conversation.some((message) => message.id === messageId && message.who === "user")) {
     throw new Error("A project fact must reference its exact source user message.");
   }
   return { kind: "user", messageId };
@@ -431,6 +433,10 @@ export function createConversationState(): ConversationState {
 
 export function getMaturity(state: ConversationState): Maturity {
   return maturityWithUnconfirmedSuggestions(state);
+}
+
+export function getProjectTitle(state: ConversationState): string {
+  return runtime.title(state);
 }
 
 export class InvalidQuickReplyError extends Error {}

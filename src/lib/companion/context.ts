@@ -18,7 +18,8 @@ export function buildContext(
           ? { scope: "universal", key: fact.field.key }
           : { scope: "specialized", block: fact.field.blockId, key: fact.field.key },
         value: fact.value, status: fact.status,
-        source: { kind: fact.source.kind, messageId: fact.source.messageId },
+        source: fact.source.kind === "sheet" ? { kind: "sheet" }
+          : { kind: fact.source.kind, messageId: fact.source.messageId },
       })),
     blocks: activeBlocks.map(({ id, type, title }) => ({ id, type, title })),
     messages: messages.slice(-30).map(({ who, text }) => ({ role: who, text })),

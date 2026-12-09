@@ -48,7 +48,7 @@ test("selects the most recently active and accessible project of the guest", {
     });
     const { lastActivityAt } = await db.conversation.findUniqueOrThrow({ where: { id: first.conversationId } });
     assert.deepEqual(await service.latestFor(guest(secret)), {
-      projectId: first.projectId, conversationId: first.conversationId, title: null,
+      projectId: first.projectId, conversationId: first.conversationId, title: "Projet en cours de définition",
       maturity: "exploration", lastActivityAt, hasExchange: true,
     });
 

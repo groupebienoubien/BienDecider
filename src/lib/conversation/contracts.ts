@@ -38,7 +38,7 @@ export interface ProjectFact {
   field: ProjectFieldRef;
   value: ProjectFieldValue;
   status: ProjectFieldStatus;
-  source: { kind: "user" | "ai"; messageId: string };
+  source: { kind: "user" | "ai"; messageId: string } | { kind: "sheet"; messageId?: never };
 }
 
 export type ProjectChange =

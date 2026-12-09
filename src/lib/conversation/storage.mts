@@ -39,7 +39,10 @@ const fact = z.object({
   ]),
   value: z.json(),
   status: z.enum(["confirmed", "inferred", "to_confirm", "unknown", "conflicted"]),
-  source: z.object({ kind: z.enum(["user", "ai"]), messageId: z.string() }),
+  source: z.union([
+    z.object({ kind: z.enum(["user", "ai"]), messageId: z.string() }),
+    z.object({ kind: z.literal("sheet") }),
+  ]),
 });
 
 export const recordedResult = z.object({
@@ -125,7 +128,7 @@ export function restoreDialogue(
     blockId: string | null;
     status: ProjectFact["status"];
     value: unknown;
-    sourceMessageId: string;
+    sourceMessageId: string | null;
     createdAt: Date;
   }[],
 ): ConversationState {
@@ -134,12 +137,10 @@ export function restoreDialogue(
   const { fieldIds, ...metadata } = dialogueMetadata.parse(data);
   const facts = { ...createConversationState().facts };
   const rows = new Map(fields.map((row) => [row.id, row]));
-  for (const id of fieldIds) {
+  for (const id of [...fieldIds, ...fields.filter((row) => !fieldIds.includes(row.id)).map((row) => row.id)]) {
     const row = rows.get(id);
-    if (
-      !row || row.blockId !== null || typeof row.value !== "string" ||
-      row.status === "unknown" || row.status === "conflicted"
-    ) throw new Error("Incomplete stored dialogue facts.");
+    if (!row || row.blockId !== null || row.status === "unknown" || row.status === "conflicted") continue;
+    if (typeof row.value !== "string") throw new Error("Incomplete stored dialogue facts.");
     const key = universalKey.parse(row.key);
     facts[key] = [...facts[key], {
       id,

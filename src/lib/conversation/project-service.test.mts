@@ -4,6 +4,7 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "@prisma/client";
 import { InvalidQuickReplyError } from "./maquette-engine.mts";
 import { projectService } from "./project-service.mts";
+import { workspaceService } from "./workspace-service.mts";
 
 const guest = (secret: string) => ({ kind: "guest", secret }) as const;
 import type { CompanionTransport } from "../companion/client.ts";
@@ -113,6 +114,28 @@ test("persists LLM operations and block history atomically, isolates context, re
     assert.deepEqual(history.slice(1).map(({ blockChanges }) => blockChanges), [
       accepted.blockChanges, renamed.blockChanges, removed.blockChanges,
     ]);
+    const workspace = workspaceService(db);
+    const callsBeforeWelcome = contexts.length;
+    const welcome = await workspace.welcomeBack(guest(owner.issuedSecret), owner.conversationId);
+    assert.equal(welcome.status, "welcome");
+    if (welcome.status !== "welcome") assert.fail();
+    assert.match(welcome.text ?? "", /Bon retour/);
+    assert.equal(contexts.length, callsBeforeWelcome, "LLM welcome is deterministic without a provider call");
+    assert.equal((await workspace.undoLastTurn(guest(owner.issuedSecret), owner.conversationId, {
+      expectedProjectVersion: 3,
+    })).status, "undone");
+    const restored = await service.read(guest(owner.issuedSecret), owner.conversationId);
+    if (restored.status !== "resumed") assert.fail();
+    assert.equal(restored.blocks[0].active, true);
+    assert.equal(restored.blocks[0].title, "Fabrique");
+    assert.ok(restored.facts.some((fact) => fact.value === "12"));
+    assert.equal((await workspace.editField(guest(owner.issuedSecret), owner.projectId, {
+      field: { scope: "specialized", blockId, key: "places" }, lines: ["14"],
+      expectedProjectVersion: restored.projectVersion,
+    })).status, "updated");
+    const sheet = await service.read(guest(owner.issuedSecret), owner.conversationId);
+    if (sheet.status !== "resumed") assert.fail();
+    assert.ok(sheet.facts.some((fact) => fact.value === "14" && fact.source.kind === "sheet"));
   } finally {
     await db.$disconnect();
   }

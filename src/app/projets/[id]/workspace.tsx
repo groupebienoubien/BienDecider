@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
 import { useAnnounce } from "@/components/site/live-region";
-import type { CoreResult, ProjectBlock, ProjectFact, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
+import type { CoreResult, ProjectBlock, ProjectFact, ProjectFieldRef, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
 import {
   activeIdeasMessageId, channelMetadata, companionUnavailableMessage, companionWritingLabel,
-  displayValue, factStatusLabels, groupFacts, type ProjectAccess,
+  displayValue, factStatusLabels, groupFacts, universalLabels, type ProjectAccess,
 } from "@/lib/conversation/web-presentation.mts";
 import { BrandMark } from "../../web-brand";
 
@@ -23,6 +23,8 @@ type Conversation = {
   projectId: string;
   conversationId: string;
   projectVersion: number;
+  title: string | null;
+  canUndo: boolean;
   maturity: ProjectMaturity;
   summaryValidated: boolean;
   lastChannel: string | null;
@@ -47,6 +49,10 @@ export function ConversationWorkspace({
   const [loading, setLoading] = useState(Boolean(conversationId));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
+  const [welcome, setWelcome] = useState("");
+  const [editing, setEditing] = useState<{ field: ProjectFieldRef; label: string; value: string } | null>(null);
+  const [titleDraft, setTitleDraft] = useState<string | null>(null);
+  const [editError, setEditError] = useState("");
   const stream = useRef<HTMLDivElement>(null);
   const sheetDialog = useRef<HTMLDialogElement>(null);
 
@@ -66,7 +72,24 @@ export function ConversationWorkspace({
     let active = true;
     void readConversation()
       .then((result) => {
-        if (active) setConversation(result);
+        if (active) {
+          setConversation(result);
+          const key = `bienaider-welcome:${conversationId}`;
+          if (result.messages.length && !sessionStorage.getItem(key)) {
+            void fetch(`/api/conversations/${conversationId}/resume`, { method: "POST" })
+              .then(async (response) => {
+                if (!response.ok) throw new Error("Impossible de préparer votre reprise.");
+                const welcome = await response.json() as { text: string | null };
+                if (active) {
+                  sessionStorage.setItem(key, "1");
+                  setWelcome(welcome.text ?? "");
+                }
+              })
+              .catch((cause: unknown) => {
+                if (active) setError(cause instanceof Error ? cause.message : "Impossible de préparer votre reprise.");
+              });
+          }
+        }
       })
       .catch((cause: unknown) => {
         if (active) setError(cause instanceof Error
@@ -108,7 +131,7 @@ export function ConversationWorkspace({
       }
       if (result.status === "version_conflict") {
         setConversation(await readConversation());
-        setError("Votre projet a changé. La conversation a été actualisée ; vérifiez votre réponse avant de la renvoyer.");
+        setError("Votre projet a changé dans un autre onglet. La fiche a été actualisée ; votre saisie est conservée.");
         return;
       }
       if (!response.ok || result.status !== "processed") {
@@ -134,6 +157,53 @@ export function ConversationWorkspace({
     if (text) void submit({ kind: "text", text });
   }
 
+  async function mutate(url: string, method: "POST" | "PATCH", input: Record<string, unknown>) {
+    if (!conversation || sending) return;
+    setSending(true);
+    setEditError("");
+    setError("");
+    try {
+      const response = await fetch(url, {
+        method, headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...input, expectedProjectVersion: conversation.projectVersion }),
+      });
+      const result = await response.json() as { status: string; text?: string };
+      if (result.status === "version_conflict") {
+        setConversation(await readConversation());
+        setError("Votre projet a changé dans un autre onglet. La fiche a été actualisée ; votre saisie est conservée.");
+        return;
+      }
+      if (!response.ok) {
+        setEditError(result.status === "invalid_input"
+          ? "Vérifiez votre saisie : 20 lignes de 500 caractères au plus, titre de 90 caractères au plus."
+          : "Cette modification est impossible. Rechargez la fiche avant de réessayer.");
+        return;
+      }
+      setConversation(await readConversation());
+      setEditing(null);
+      setTitleDraft(null);
+      if (result.status === "undone" && result.text !== undefined) setDraft(result.text);
+      announce(result.status === "undone" ? "Le dernier échange a été annulé." : "Votre fiche a été enregistrée.");
+    } catch {
+      setEditError("Enregistrement impossible. Vérifiez votre connexion puis réessayez ; votre saisie est conservée.");
+    } finally { setSending(false); }
+  }
+
+  function editField(field: ProjectFieldRef, label: string) {
+    if (!conversation) return;
+    const facts = conversation.facts.filter((fact) => fact.field.scope === field.scope && fact.field.key === field.key &&
+      (field.scope === "universal" || (fact.field.scope === "specialized" && fact.field.blockId === field.blockId)));
+    setEditing({ field, label, value: facts.map((fact) => displayValue(fact.value)).join("\n") });
+    setEditError("");
+  }
+
+  function showOrigin(messageId: string) {
+    sheetDialog.current?.close();
+    const message = document.getElementById(`message-${messageId}`);
+    message?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+    message?.focus({ preventScroll: true });
+  }
+
   const displayError = error || (!conversationId ? "Le lien de cette conversation est incomplet." : "");
   const metadata = channelMetadata(conversation?.lastChannel ?? null, access);
   const maturityLevels = [
@@ -146,10 +216,37 @@ export function ConversationWorkspace({
   const activeIdeasId = conversation ? activeIdeasMessageId(conversation.messages) : null;
   const lastExchangeDate = lastMessage && new Date(lastMessage.createdAt);
   const factGroups = conversation ? groupFacts(conversation.facts, conversation.blocks) : [];
+  const missingFields = (Object.keys(universalLabels) as (keyof typeof universalLabels)[]).filter((key) =>
+    !conversation?.facts.some((fact) => fact.field.scope === "universal" && fact.field.key === key));
+  const required = maturityIndex < 1 ? ["activite", "probleme", "utilisateurs", "objectif"]
+    : ["actuel", "perimetre", "contraintes", "reussite"];
+  const maturityMissing = required.filter((key) => {
+    const items = conversation?.facts.filter((fact) => fact.field.scope === "universal" && fact.field.key === key) ?? [];
+    return !items.length || items.some((fact) => fact.status !== "confirmed" && fact.status !== "inferred" &&
+      !(fact.status === "unknown" && ["actuel", "contraintes", "reussite"].includes(key)));
+  });
   const sheet = (
     <>
       <p className="web-eyebrow">Votre projet</p>
-      <h2 className="font-serif text-[1.3rem] font-semibold text-ink">Votre fiche se remplit au fil de l’échange</h2>
+      <h2 className="break-words font-serif text-[1.3rem] font-semibold text-ink">{conversation?.title || "Votre fiche se remplit au fil de l’échange"}</h2>
+      {conversation && (
+        titleDraft === null ? (
+          <button className="min-h-11 text-sm font-semibold text-forest underline" onClick={() => setTitleDraft(conversation.title ?? "")} type="button">Renommer le projet</button>
+        ) : (
+          <form className="mt-3 grid gap-2" onSubmit={(event) => {
+            event.preventDefault();
+            void mutate(`/api/projects/${projectId}`, "PATCH", { title: titleDraft });
+          }}>
+            <label className="text-sm font-semibold">Titre du projet
+              <input autoFocus className="mt-1 min-h-11 w-full rounded-md border border-line-2 bg-white p-2" maxLength={90} onChange={(event) => setTitleDraft(event.target.value)} value={titleDraft} />
+            </label>
+            <div className="flex flex-wrap gap-3">
+              <button className="min-h-11 font-semibold text-forest" disabled={sending}>Enregistrer le titre</button>
+              <button className="min-h-11 text-ink-2" onClick={() => setTitleDraft(null)} type="button">Annuler le titre</button>
+            </div>
+          </form>
+        )
+      )}
       {conversation && (
         <div aria-label={`Maturité : ${maturityLevels[maturityIndex]?.[1] ?? "Exploration"}`} className="web-maturity" role="img">
           {maturityLevels.map(([value, label], index) => (
@@ -160,6 +257,29 @@ export function ConversationWorkspace({
           ))}
         </div>
       )}
+      {conversation && maturityIndex < 2 && (
+        <p className="mt-3 text-sm text-ink-2">
+          Pour le niveau suivant : {maturityMissing.length
+            ? maturityMissing.map((key) => universalLabels[key as keyof typeof universalLabels]).join(", ")
+            : "confirmer les points ouverts et valider le récapitulatif."}
+        </p>
+      )}
+      {editing && (
+        <form aria-label={`Modifier ${editing.label}`} className="mt-5 grid gap-2 rounded-md border border-line-2 p-3" onSubmit={(event) => {
+          event.preventDefault();
+          void mutate(`/api/projects/${projectId}/edits`, "POST", { field: editing.field, lines: editing.value.split("\n") });
+        }}>
+          <label className="text-sm font-semibold">{editing.label} — une idée par ligne
+            <textarea autoFocus aria-invalid={Boolean(editError)} className="mt-2 min-h-28 w-full rounded-md border border-line-2 bg-white p-2" onChange={(event) => setEditing({ ...editing, value: event.target.value })} value={editing.value} />
+          </label>
+          <p className="text-xs text-ink-3">Videz la rubrique pour la retirer. 20 lignes de 500 caractères au plus.</p>
+          <div className="flex flex-wrap gap-3">
+            <button className="min-h-11 font-semibold text-forest" disabled={sending}>Enregistrer la rubrique</button>
+            <button className="min-h-11 text-ink-2" onClick={() => setEditing(null)} type="button">Annuler la modification</button>
+          </div>
+        </form>
+      )}
+      {editError && <p className="mt-3 text-sm text-danger" role="alert">{editError}</p>}
       {factGroups.length === 0 ? (
         <p className="mt-5 text-sm leading-7 text-ink-3">Les informations retenues apparaîtront ici. Vous gardez la main pour les corriger dans la conversation.</p>
       ) : (
@@ -173,6 +293,9 @@ export function ConversationWorkspace({
                     {confirmed ? "✓" : "?"}
                   </span>
                   {label}
+                  {facts[0]?.field.scope === "universal" && (
+                    <button aria-label={`Modifier ${label}`} className="ml-auto min-h-11 text-xs text-forest underline" disabled={sending} onClick={() => editField(facts[0].field, label)} type="button">Modifier</button>
+                  )}
                 </h3>
                 <ul className="mt-2 space-y-2">
                   {facts.map((fact) => (
@@ -186,6 +309,14 @@ export function ConversationWorkspace({
                           {factStatusLabels[fact.status]}
                         </span>
                       )}
+                      {fact.source.kind === "sheet" ? (
+                        <span className="text-xs text-ink-3">Modifié</span>
+                      ) : (
+                        <button aria-label={`Voir l’origine : ${displayValue(fact.value)}`} className="min-h-11 min-w-11 text-xs text-forest underline" onClick={() => { if (fact.source.kind !== "sheet") showOrigin(fact.source.messageId); }} type="button">Origine</button>
+                      )}
+                      {fact.field.scope === "specialized" && (
+                        <button aria-label={`Modifier ${fact.field.key}`} className="min-h-11 text-xs text-forest underline" disabled={sending} onClick={() => editField(fact.field, fact.field.key)} type="button">Modifier</button>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -194,6 +325,26 @@ export function ConversationWorkspace({
           })}
         </div>
       )}
+      {conversation && missingFields.length > 0 && (
+        <section aria-label="Encore à aborder" className="mt-5 border-t border-line pt-4">
+          <h3 className="text-sm font-semibold">Encore à aborder</h3>
+          <ul>{missingFields.map((key) => (
+            <li key={key}><button className="min-h-11 text-left text-sm text-forest underline" disabled={sending} onClick={() => editField({ scope: "universal", key }, universalLabels[key])} type="button">{universalLabels[key]}</button></li>
+          ))}</ul>
+        </section>
+      )}
+      {conversation?.blocks.filter((block) => block.active).map((block) => (
+        <form className="mt-3 flex flex-wrap gap-2" key={block.id} onSubmit={(event) => {
+          event.preventDefault();
+          const key = new FormData(event.currentTarget).get("fieldKey");
+          if (typeof key === "string" && key.trim()) editField({ scope: "specialized", blockId: block.id, key: key.trim() }, key.trim());
+        }}>
+          <label className="min-w-0 flex-1 text-xs">Ajouter un champ à {block.title}
+            <input className="mt-1 min-h-11 w-full rounded border border-line-2 p-2" maxLength={80} name="fieldKey" required />
+          </label>
+          <button className="min-h-11 text-sm text-forest underline">Ajouter</button>
+        </form>
+      ))}
       {conversation && (
         <dl aria-label="Informations de session et de canal" className="mt-6 space-y-2 border-t border-line pt-4 text-xs leading-5 text-ink-3">
           <div><dt className="inline">Version du projet : </dt><dd className="inline">{conversation.projectVersion}</dd></div>
@@ -208,7 +359,7 @@ export function ConversationWorkspace({
           <div><dt className="inline">Accès : </dt>          <dd className="inline">{metadata.access}</dd></div>
         </dl>
       )}
-                <p className="web-sheet-note">Rien n’est publié ni partagé depuis cet espace. Le rattachement d’un canal externe n’est pas disponible dans cette tranche.</p>
+      <p className="web-sheet-note">Rien n’est publié ni partagé depuis cet espace. WhatsApp reste simulé en local uniquement.</p>
     </>
   );
 
@@ -229,6 +380,8 @@ export function ConversationWorkspace({
             {conversation?.messages.map((message) => (
               <article
                 className={`web-message ${message.role}`}
+                id={`message-${message.id}`}
+                tabIndex={-1}
                 key={message.id}
               >
                 {message.role === "assistant" && <span aria-hidden="true" className="web-avatar"><BrandMark /></span>}
@@ -259,6 +412,7 @@ export function ConversationWorkspace({
                 </div>
               </article>
             ))}
+            {welcome && <p className="my-4 rounded-lg bg-paper p-4 text-sm text-ink-2" role="status">{welcome}</p>}
             {sending && <p className="text-sm text-ink-2">{companionWritingLabel}</p>}
             </div>
           </div>
@@ -318,6 +472,7 @@ export function ConversationWorkspace({
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
                 <p>Conversation simulée<span className="hidden sm:inline"> · Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne</span></p>
                 <button className="web-sheet-toggle min-h-11 font-semibold text-forest underline" onClick={() => sheetDialog.current?.showModal()} type="button">Voir ma fiche</button>
+                <button className="min-h-11 text-forest underline disabled:opacity-40" disabled={sending || !conversation.canUndo} onClick={() => void mutate(`/api/conversations/${conversationId}/undo`, "POST", {})} type="button">Annuler mon dernier message</button>
               </div>
             </div>
           )}
