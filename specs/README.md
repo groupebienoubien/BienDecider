@@ -18,11 +18,11 @@ Pas de code sans `spec.md` validée. Si le code diverge, la spec est mise à jou
 | Spec | Sujet | Statut | Fichiers |
 |---|---|---|---|
 | 000 | Socle | Terminée | [spec](000-socle/spec.md) · [plan](000-socle/plan.md) · [tâches](000-socle/tasks.md) |
-| 001 | Fondations et accueil | Implémentée | [spec](001-fondations-accueil/spec.md) · [plan](001-fondations-accueil/plan.md) · [tâches](001-fondations-accueil/tasks.md) |
-| 001b | Espace de travail : conversation et fiche vivante | Implémentée et recettée ; migration appliquée | [spec](001b-espace-de-travail/spec.md) · [plan](001b-espace-de-travail/plan.md) · [tâches](001b-espace-de-travail/tasks.md) |
-| 002 | Socle multicanal | Simulation recettée, purge programmée ; Meta hors périmètre | [spec](002-socle-multicanal/spec.md) · [plan](002-socle-multicanal/plan.md) · [tâches](002-socle-multicanal/tasks.md) |
-| 003 | Compagnon LLM | Implémenté, banc validé ; activation LLM manuelle | [spec](003-compagnon-llm/spec.md) · [plan](003-compagnon-llm/plan.md) · [tâches](003-compagnon-llm/tasks.md) |
-| 004 | Comptes et « Mes projets » | Lots A et B simulé recettés ; migrations appliquées | [spec](004-comptes/spec.md) · [plan](004-comptes/plan.md) · [tâches](004-comptes/tasks.md) |
+| 001 | Fondations et accueil | Livrée | [spec](001-fondations-accueil/spec.md) · [plan](001-fondations-accueil/plan.md) · [tâches](001-fondations-accueil/tasks.md) |
+| 001b | Espace de travail : conversation et fiche vivante | Livrée et recettée ; migration appliquée | [spec](001b-espace-de-travail/spec.md) · [plan](001b-espace-de-travail/plan.md) · [tâches](001b-espace-de-travail/tasks.md) |
+| 002 | Socle multicanal | Simulation livrée, cron vérifié ; Meta hors périmètre | [spec](002-socle-multicanal/spec.md) · [plan](002-socle-multicanal/plan.md) · [tâches](002-socle-multicanal/tasks.md) |
+| 003 | Compagnon LLM | Livré, banc validé ; activation LLM manuelle | [spec](003-compagnon-llm/spec.md) · [plan](003-compagnon-llm/plan.md) · [tâches](003-compagnon-llm/tasks.md) |
+| 004 | Comptes et « Mes projets » | Lots A et B simulé livrés et recettés ; migrations appliquées | [spec](004-comptes/spec.md) · [plan](004-comptes/plan.md) · [tâches](004-comptes/tasks.md) |
 | 005 | Partage et publication | Validée, à développer | [spec](005-partage-publication/spec.md) · [plan](005-partage-publication/plan.md) · [tâches](005-partage-publication/tasks.md) |
 | 006 | Développeurs et mise en relation | Validée, à développer | [spec](006-developpeurs-mise-en-relation/spec.md) · [plan](006-developpeurs-mise-en-relation/plan.md) · [tâches](006-developpeurs-mise-en-relation/tasks.md) |
 | 007 | Qualité transverse | À rédiger | voir [BACKLOG.md](BACKLOG.md) |

@@ -116,12 +116,14 @@ Le code est à usage unique, valable dix minutes et limité à cinq échecs par 
 | Spec | Sujet | État |
 |---|---|---|
 | 000 | Socle | Terminée |
-| 001 | Fondations et accueil | Implémentée |
-| 001b | Espace de travail : conversation et fiche vivante | Implémentée et recettée ; migration appliquée |
-| 002 | Socle multicanal | Simulation recettée, purge programmée ; Meta et revue DPO/Legal hors livraison |
-| 003 | Compagnon LLM | Implémenté, seuils du banc atteints ; activation LLM manuelle, `rules` conservé |
-| 004 | Comptes et « Mes projets » | Lots A et B simulé implémentés et recettés ; migrations appliquées |
+| 001 | Fondations et accueil | Livrée |
+| 001b | Espace de travail : conversation et fiche vivante | Livrée et recettée ; migration appliquée |
+| 002 | Socle multicanal | Simulation livrée, cron vérifié ; Meta et revue DPO/Legal hors livraison |
+| 003 | Compagnon LLM | Livré, seuils du banc atteints ; activation LLM manuelle, `rules` conservé |
+| 004 | Comptes et « Mes projets » | Lots A et B simulé livrés et recettés ; migrations appliquées |
 | 005 | Partage et publication | Validée, à développer |
 | 006 | Développeurs et mise en relation | Validée, à développer |
 
-Le détail case par case est dans [specs/002-socle-multicanal/tasks.md](specs/002-socle-multicanal/tasks.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.
+Livraison du 9 décembre 2026 : lot applicatif `e065ca6` déployé en production sur Vercel (`Ready`) et accès à `https://www.biendecider.com` vérifié. Les migrations ont été appliquées à la main ; le cron quotidien est actif. Recette : lint, build, 86 tests sans aucun ignoré et 14 scénarios navigateur réussis.
+
+Le détail case par case est dans l'[index des specs](specs/README.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.

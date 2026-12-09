@@ -1,6 +1,6 @@
 # 004 — Tâches des comptes et de « Mes projets »
 
-> Statut : lots A et B simulé implémentés et recettés ; migrations appliquées en production, livraison en cours.
+> Statut : lots A et B simulé livrés et recettés ; migrations appliquées en production, déploiement Vercel vérifié.
 
 ## A. Données et primitives
 
@@ -42,7 +42,7 @@
 ## F. Livraison du lot A
 
 - [x] `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`.
-- [ ] Migration appliquée à la main ; configuration SMTP et domaine des liens vérifiés sur Vercel ; push sur `main` et vérification du déploiement.
+- [x] Migration appliquée à la main ; configuration SMTP et domaine des liens vérifiés sur Vercel ; push sur `main` et vérification du déploiement.
 - [x] Mettre à jour `docs/maquette-vers-production.md`, `specs/README.md` et la section G de `specs/002-socle-multicanal/tasks.md`.
 
 ## G. Lot B : rattachement WhatsApp simulé
@@ -52,4 +52,6 @@
 - [x] Migration : `ChannelIdentity.userId`, statut `linked`, `ConsentType.channel_link`, `ChannelLinkCode`.
 - [x] Génération et annulation du code dans `/compte`, commande `LIER <code>` du simulateur, consentements append-only, expiration, limitation et tests.
 - [x] Reprise d'un projet du compte depuis le simulateur rattaché ; retransmission sans doublon même sans version explicite ; révocation ; tests d'accès refusé.
-- [ ] Vérifications, migration à la main, push et déploiement.
+- [x] Vérifications, migration à la main, push et déploiement.
+
+Vérification de production du 9 décembre 2026 : pages publiques accessibles, retour de `/projets` vers la connexion, simulateur désactivé (404). Configuration SMTP et domaine public vérifiés ; aucun e-mail réel envoyé pendant cette recette.

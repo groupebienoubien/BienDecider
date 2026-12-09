@@ -1,6 +1,6 @@
 # 003 — Tâches du compagnon LLM
 
-> Statut : implémentation, banc et recette terminés ; moteur `rules` conservé, livraison en cours.
+> Statut : implémentation, banc, recette et livraison terminés ; déploiement Vercel vérifié, moteur `rules` conservé.
 
 ## A. Sélection du moteur
 

@@ -1,6 +1,6 @@
 # 001b — Tâches de l'espace de travail
 
-> Statut : implémentation et recette terminées ; migration appliquée en production, livraison en cours.
+> Statut : implémentation, recette et livraison terminées ; migration appliquée en production, déploiement Vercel vérifié.
 
 ## A. Données
 
@@ -42,7 +42,7 @@
 ## F. Livraison
 
 - [x] `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`.
-- [ ] Migration appliquée à la main en production, puis push sur `main` et vérification du déploiement Vercel.
+- [x] Migration appliquée à la main en production, puis push sur `main` et vérification du déploiement Vercel.
 - [x] Mettre à jour `docs/maquette-vers-production.md` et `specs/README.md`.
 
 Recette locale du 9 décembre 2026 : 86 tests unitaires/intégration/HTTP réussis, aucun ignoré ; 14 tests navigateur réussis sur le build de production isolé. Migration `20261209120000_workspace` appliquée à la main ; aucune différence entre base et schéma.
