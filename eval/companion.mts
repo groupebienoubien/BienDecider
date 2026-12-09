@@ -176,15 +176,26 @@ async function main() {
   const model = configuredModel(env);
   const rates = price(model, env);
   const provider = anthropicTransport(env);
-  const result = await evaluate(scenarios, env, provider);
+  // Optional filters keep targeted runs cheap: `npm run eval:companion -- F coaching`.
+  const filters = process.argv.slice(2).map((filter) => filter.toLocaleLowerCase("fr-FR"));
+  const picked = filters.length ? scenarios.filter(({ name }) => filters.some((filter) => {
+    const label = name.toLocaleLowerCase("fr-FR");
+    return filter.length === 1 ? label.startsWith(`${filter} `) : label.includes(filter);
+  })) : scenarios;
+  if (!picked.length) throw new Error(`Aucun scénario ne correspond à : ${filters.join(", ")}`);
+  const result = await evaluate(picked, env, provider);
   const date = new Date().toISOString();
-  const directory = new URL("./reports/", import.meta.url);
-  const path = new URL(`companion-${date.replace(/[:.]/g, "-")}.md`, directory);
-  await mkdir(directory, { recursive: true });
   const markdown = report(result, model, rates, date);
-  await writeFile(path, markdown, { flag: "wx" });
   console.log(markdown);
-  console.log(`Rapport : ${fileURLToPath(path)}`);
+  if (filters.length) {
+    console.log(`Exécution partielle (${picked.length}/${scenarios.length} scénarios) : aucun rapport écrit.`);
+  } else {
+    const directory = new URL("./reports/", import.meta.url);
+    const path = new URL(`companion-${date.replace(/[:.]/g, "-")}.md`, directory);
+    await mkdir(directory, { recursive: true });
+    await writeFile(path, markdown, { flag: "wx" });
+    console.log(`Rapport : ${fileURLToPath(path)}`);
+  }
   if (!meetsThresholds(result)) process.exitCode = 1;
 }
 

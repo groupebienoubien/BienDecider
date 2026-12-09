@@ -129,6 +129,7 @@ Une réponse tronquée, un JSON hors contrat ou un échec des garde-fous de text
   - un jeu de détournements (US-017) et de questions de coût, de délai ou de nature d'IA (US-016) ;
   - des cas de flexibilité : projets hors des six types de blocs.
 - Classement de chaque assertion : règle formelle ou compréhension.
+- Exécution ciblée, moins coûteuse : `npm run eval:companion -- F` (lettre du scénario) ou `-- coaching` (extrait du nom). Elle n'écrit pas de rapport ; seule une exécution complète fait foi pour les seuils.
 - Exécution locale avec `ANTHROPIC_API_KEY` dans l'environnement ou `.env`. Le banc impose le moteur `llm` pour ses seuls projets fictifs, sans base de données ni changement du moteur par défaut de l'application. Les tours non rendus et les assertions qui en dépendent comptent comme des échecs ; la commande sort en erreur si un seuil manque.
 - Rapport Markdown dans `eval/reports/` (ignoré par Git) : taux par catégorie, coût estimé sur les jetons renvoyés (nouveaux essais compris), latence par tour p50/p95. Le dernier résultat est reporté dans ce plan. Tarif Anthropic standard pour Sonnet 5.5 : [2 USD en entrée, 10 USD en sortie par million de jetons](https://platform.claude.com/docs/en/about-claude/pricing). Pour un autre modèle, renseigner `EVAL_INPUT_USD_PER_MTOK` et `EVAL_OUTPUT_USD_PER_MTOK`.
 - `npm test` couvre le moteur LLM avec un client simulé : garde-fous, application des opérations, blocs, échecs, isolement du contexte.
