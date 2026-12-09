@@ -1,4 +1,5 @@
 {
+  "crons": [{ "path": "/api/cron/purge-expired", "schedule": "0 3 * * *" }],
   "git": {
     "deploymentEnabled": {
       "**": false,
