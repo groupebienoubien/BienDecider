@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { useAnnounce } from "@/components/site/live-region";
 import { applyStarter, companionUnavailableMessage, companionWritingLabel, homeStarters } from "@/lib/conversation/web-presentation.mts";
@@ -11,10 +11,25 @@ import { HomeDemo } from "./home-demo";
 type FirstProject = { projectId: string; conversationId: string; projectVersion: number };
 const projectLink = ({ projectId, conversationId }: FirstProject) => `/projets/${projectId}?conversation=${conversationId}`;
 
+// Unsent idea kept in this tab only (spec 008); storage may be unavailable, hence the silent catches.
+const draftKey = "bienaider.home-draft";
+function readDraft() {
+  try { return sessionStorage.getItem(draftKey) ?? ""; } catch { return ""; }
+}
+function saveDraft(value: string) {
+  try {
+    if (value.trim()) sessionStorage.setItem(draftKey, value);
+    else sessionStorage.removeItem(draftKey);
+  } catch {}
+}
+const ignoreDraftChanges = () => () => {};
+
 export function HomeExperience({ resume }: { resume?: ReactNode }) {
   const announce = useAnnounce();
   const router = useRouter();
-  const [text, setText] = useState("");
+  const storedDraft = useSyncExternalStore(ignoreDraftChanges, readDraft, () => "");
+  const [editedText, setEditedText] = useState<string | null>(null);
+  const text = editedText ?? storedDraft;
   const [error, setError] = useState("");
   const [project, setProject] = useState<FirstProject | null>(null);
   const [phase, setPhase] = useState<"creating" | "sending" | null>(null);
@@ -22,9 +37,14 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
   const loading = phase !== null;
   const ideaInput = useRef<HTMLTextAreaElement>(null);
 
+  function updateText(value: string) {
+    setEditedText(value);
+    saveDraft(value);
+  }
+
   function fillStarter(starter: string) {
     const value = applyStarter(text, starter);
-    flushSync(() => setText(value));
+    flushSync(() => updateText(value));
     ideaInput.current?.focus();
     ideaInput.current?.setSelectionRange(value.length, value.length);
   }
@@ -78,6 +98,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
           : "Votre projet est créé, mais le premier message n’a pas pu être envoyé. Vous pouvez réessayer.");
         return;
       }
+      saveDraft("");
       router.push(projectLink(current));
     } catch {
       setError("Une erreur est survenue pendant l’envoi. Votre message est conservé ; vérifiez votre connexion puis réessayez.");
@@ -114,7 +135,7 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
               className="min-h-21 w-full resize-y bg-transparent px-1 py-2 text-[17px] leading-7 text-ink outline-none placeholder:text-ink-3"
               id="project-idea"
               maxLength={4000}
-              onChange={(event) => setText(event.target.value)}
+              onChange={(event) => updateText(event.target.value)}
               placeholder="Par exemple : je passe mes soirées à préparer mes devis…"
               readOnly={loading}
               ref={ideaInput}
