@@ -23,6 +23,7 @@ La fiche n'a de valeur que si un développeur peut la lire et y répondre. Mais 
 - [ ] Une coordonnée détectée désactive le bouton de publication et un message nomme la rubrique concernée ; la détection couvre le titre, les rubriques et les blocs spécialisés.
 - [ ] À la première publication, « Public » est présélectionné, mais la fiche reste privée tant que la publication n'est pas confirmée. Pour une fiche déjà publiée, sa visibilité actuelle reste sélectionnée.
 - [ ] Publier exige : maturité « Prêt à partager », compte entrepreneur propriétaire, aucune coordonnée détectée, visibilité « Lien privé » ou « Public », consentement coché. Le serveur revérifie chaque condition.
+- [ ] Après une première publication réussie, le porteur voit une page de félicitations. En mode public, elle explique que des développeurs intéressés peuvent se manifester, sans promettre de délai ni de prise de contact. En mode lien privé, elle permet de copier le lien à partager. L’aperçu et les réglages restent accessibles.
 - [ ] Le consentement est enregistré avec la version du texte, le projet, la visibilité et la version publiée.
 - [ ] Créer un compte ou se connecter depuis la page de partage rattache le projet invité au compte et revient sur la page de partage avec le consentement encore à cocher.
 - [ ] Le lien privé est imprévisible, lisible sans compte, exclu des moteurs de recherche ; le régénérer invalide l'ancien immédiatement.

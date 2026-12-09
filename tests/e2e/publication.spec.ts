@@ -25,7 +25,7 @@ async function rename(page: Page, title: string) {
   await expect(page).toHaveURL(/\/partager/);
 }
 
-test("F : compte sur place, coordonnées, lien figé, republication, régénération et retrait", async ({ page, browser }) => {
+async function preparePublication(page: Page) {
   await page.goto("/");
   await page.getByRole("textbox").fill("Je veux une application de réservation pour mon club de padel avec paiement.");
   await page.getByRole("button", { name: /Commencer/ }).click();
@@ -54,7 +54,6 @@ test("F : compte sur place, coordonnées, lien figé, republication, régénéra
   await registration.getByRole("checkbox").check();
   await registration.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page.getByRole("form", { name: "Publier la fiche" })).toBeVisible();
-  const shareUrl = page.url();
   let publication = page.getByRole("form", { name: "Publier la fiche" });
   await expect(publication.getByRole("checkbox")).not.toBeChecked();
   await expect(publication.getByRole("button", { name: "Publier", exact: true })).toBeDisabled();
@@ -69,19 +68,32 @@ test("F : compte sur place, coordonnées, lien figé, republication, régénéra
   publication = page.getByRole("form", { name: "Publier la fiche" });
   await expect(publication.getByRole("radio", { name: /^Public/ })).toBeChecked();
   await expect(publication.getByRole("checkbox")).not.toBeChecked();
+  return { publication, workspaceUrl, email };
+}
+
+test("F : compte sur place, coordonnées, lien figé, republication, régénération et retrait", async ({ page, browser }) => {
+  const { publication, workspaceUrl, email } = await preparePublication(page);
+  const shareUrl = new URL(page.url());
+  const confirmationUrl = new URL(`${shareUrl.pathname}/confirmation`, shareUrl);
   await publication.getByRole("button", { name: "Publier", exact: true }).click();
   await expect(publication.getByText("Cochez votre accord", { exact: false })).toBeVisible();
+  await expect(page).toHaveURL(shareUrl.href);
   await publication.getByRole("radio", { name: /^Lien privé/ }).check();
   await publication.getByRole("checkbox").check();
   await publication.getByRole("button", { name: "Publier", exact: true }).click();
+  await expect(page).toHaveURL(confirmationUrl.href);
+  await expect(page.getByRole("heading", { name: "Bravo, votre idée sort du brouillon !" })).toBeVisible();
+  await expect(page.getByText("Fiche publiée · Lien privé")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copier le lien" })).toBeVisible();
+  const href = await page.getByRole("link", { name: /^\/fiches\// }).getAttribute("href");
+  expect(href).toMatch(/^\/fiches\/[\w-]{43}$/);
+  await page.getByRole("link", { name: "Gérer ma publication" }).click();
   await expect(page.getByText("Publié · lien privé", { exact: true })).toBeVisible();
   await expect(page.getByRole("form", { name: "Modifier la visibilité" }).getByRole("radio", { name: /^Lien privé/ })).toBeChecked();
-  const privateLink = page.getByRole("link", { name: /^\/fiches\// });
-  const href = await privateLink.getAttribute("href");
-  expect(href).toMatch(/^\/fiches\/[\w-]{43}$/);
-  const readerContext = await browser.newContext({ baseURL: new URL(shareUrl).origin });
+  const readerContext = await browser.newContext({ baseURL: shareUrl.origin });
   const reader = await readerContext.newPage();
   try {
+    expect((await reader.goto(confirmationUrl.href))?.status()).toBe(404);
     const response = await reader.goto(href!);
     expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
     await expect(reader.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
@@ -115,6 +127,18 @@ test("F : compte sur place, coordonnées, lien figé, republication, régénéra
     await deletion.getByRole("button", { name: "Supprimer définitivement" }).click();
     await expect(page).toHaveURL(/\/\?compte=supprime/);
   } finally { await readerContext.close(); }
+});
+
+test("F : confirmation après la première publication publique", async ({ page }) => {
+  const { publication } = await preparePublication(page);
+  await publication.getByRole("checkbox").check();
+  await publication.getByRole("button", { name: "Publier", exact: true }).click();
+  await expect(page).toHaveURL(/\/partager\/confirmation$/);
+  await expect(page.getByRole("heading", { name: "Bravo, votre idée sort du brouillon !" })).toBeVisible();
+  await expect(page.getByText("Les développeurs intéressés peuvent maintenant se manifester", { exact: false })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Copier le lien" })).toHaveCount(0);
+  await page.getByRole("link", { name: "Voir les développeurs intéressés" }).click();
+  await expect(page).toHaveURL(/\/projets\/[^/]+\/developpeurs$/);
 });
 
 test("F : fiche immature, page protégée et lecture privée introuvable", async ({ page }) => {

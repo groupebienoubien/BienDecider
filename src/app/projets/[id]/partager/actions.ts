@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { FormState } from "@/components/account/form";
 import { currentAccount } from "@/lib/auth/current";
 import { getPrisma } from "@/lib/prisma";
@@ -62,10 +63,7 @@ export async function publicationAction(previous: FormState, formData: FormData)
     }
     revalidatePath(`/projets/${projectId}/partager`);
     revalidatePath("/projets");
-    return answer(previous, {
-      saved: true,
-      statusMessage: result.visibility === "link" ? "La fiche est publiée par lien privé." : "La fiche est publiée dans l’espace développeurs.",
-    });
+    redirect(`/projets/${projectId}/partager/confirmation`);
   }
 
   if (intent === "visibility") {

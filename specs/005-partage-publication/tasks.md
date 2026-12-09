@@ -22,6 +22,7 @@
 - [x] Statuts de publication dans « Mes projets » et accès « Proposer à des développeurs » depuis la fiche.
 - [x] E2E : scénario F jusqu'à la publication, lien privé, republication, retrait.
 - [x] Présélectionner « Public » à la première publication sans précocher le consentement ; couvrir ce choix dans le scénario F.
+- [x] Afficher la confirmation après une première publication, avec un prochain pas adapté à la visibilité et une recette navigateur pour les deux modes.
 
 ## D. Livraison
 

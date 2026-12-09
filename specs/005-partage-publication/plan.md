@@ -102,6 +102,7 @@ Publier, republier et changer de visibilité transmettent la version du projet c
 - Mûr sans compte : aperçu + formulaires de connexion et d'inscription entrepreneur sur place.
 - Mûr avec compte : aperçu, colonne « Partagé / Privé », alerte de coordonnée, choix de visibilité (radios), consentement, bouton « Publier ». Publié : lien privé avec « Copier » et « Régénérer », changement de visibilité, « Retirer la publication ».
 - À la première publication, le formulaire initialise les radios sur « Public » et laisse le consentement décoché. Le formulaire de modification conserve la visibilité déjà enregistrée.
+- Après une première publication réussie, l’action redirige vers `/projets/[id]/partager/confirmation`. La page réservée au porteur vérifie que la publication est active, adapte le texte à sa visibilité et réutilise le contrôle de copie pour un lien privé. Les changements de visibilité et les republications ne redirigent pas.
 - Si le brouillon a changé, l'ancienne version reste consultable dans un détail « Version actuellement lue » ; le changement de visibilité indique explicitement qu'il concerne cette ancienne version, pas le brouillon.
 - Libellé de consentement : « J'ai relu cette fiche et j'accepte de la partager avec ce public. »
 

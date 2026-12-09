@@ -112,7 +112,7 @@ function SimpleAction({ projectId, intent, label, button, variant = "secondary" 
   );
 }
 
-function PrivateLink({ token }: { token: string }) {
+export function PrivateLink({ token }: { token: string }) {
   const [message, setMessage] = useState("");
   const href = `/fiches/${token}`;
   async function copy() {
