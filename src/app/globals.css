@@ -59,6 +59,8 @@ body {
   margin: 0 auto;
 }
 .web-topbar nav { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.web-nav-link { display: inline-flex; min-height: 44px; align-items: center; border-radius: 999px; padding-inline: 12px; color: var(--color-forest); font-size: 14px; font-weight: 500; }
+.web-nav-link:hover { background: var(--color-forest-50); }
 .web-brand { display: flex; align-items: center; gap: 10px; min-height: 44px; font: 600 22px/1 var(--font-serif); letter-spacing: -.02em; color: var(--color-ink); }
 .web-brand svg { width: 32px; height: 30px; fill: none; stroke: var(--color-forest); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
 .web-brand em { font-style: normal; color: var(--color-clay); }
@@ -74,7 +76,7 @@ body {
 .web-chat { height: 100dvh; display: flex; flex-direction: column; overflow: hidden; }
 .web-workspace { display: grid; grid-template-columns: minmax(0,1fr) minmax(360px,420px); flex: 1; min-height: 0; }
 .web-conversation { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-.web-stream { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 16px; scrollbar-width: thin; }
+.web-stream { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 16px; scrollbar-width: thin; scroll-behavior: smooth; }
 .web-stream-inner { max-width: 740px; margin: 0 auto; }
 .web-message { display: flex; gap: 12px; margin: 18px 0; }
 .web-message.user { justify-content: flex-end; }
@@ -146,7 +148,11 @@ body {
   .web-avatar { width: 28px; height: 28px; }
   .web-bubble { max-width: 90%; font-size: 15.5px; }
 }
+@media (max-width: 479px) {
+  .web-brand span { display: none; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+  .web-stream { scroll-behavior: auto; }
 }

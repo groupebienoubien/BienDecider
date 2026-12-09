@@ -1,12 +1,12 @@
 # 001 — Tâches des fondations et de l'accueil
 
-> Statut : validées, développement non démarré.
+> Statut : validées, développement en cours.
 
 ## A. Composants communs
 
-- [ ] `SkipLink`, `id="contenu"` sur chaque `<main>` ; test clavier manuel.
-- [ ] `LiveRegion` et contexte `announce` montés dans le layout.
-- [ ] `SiteHeader` (variantes `home` et `workspace`, visiteur invité) et `SiteFooter` ; remplacer les en-têtes et pieds actuels de l'accueil et de l'espace de travail.
+- [x] `SkipLink`, `id="contenu"` sur chaque `<main>` ; test clavier sur l'accueil, l'espace de travail et la page introuvable.
+- [x] `LiveRegion` et contexte `announce` montés dans le layout.
+- [x] `SiteHeader` (variantes `home` et `workspace`, visiteur invité) et `SiteFooter` ; remplacer les en-têtes et pieds actuels de l'accueil et de l'espace de travail.
 
 ## B. Accueil
 

@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { LiveRegion } from "@/components/site/live-region";
+import { SkipLink } from "@/components/site/skip-link";
 import "./globals.css";
 
 const fraunces = localFont({
@@ -30,7 +32,10 @@ export const viewport: Viewport = { themeColor: "#F6F4EE" };
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="fr" className={`${fraunces.variable} ${inter.variable}`}>
-      <body>{children}</body>
+      <body>
+        <SkipLink />
+        <LiveRegion>{children}</LiveRegion>
+      </body>
     </html>
   );
 }

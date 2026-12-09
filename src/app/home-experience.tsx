@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState } from "react";
-import { WebBrand } from "./web-brand";
+import { useAnnounce } from "@/components/site/live-region";
 
 const starters = [
   "J’ai un problème à régler",
@@ -12,6 +12,7 @@ const starters = [
 ];
 
 export function HomeExperience() {
+  const announce = useAnnounce();
   const router = useRouter();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -24,6 +25,7 @@ export function HomeExperience() {
     if (!firstMessage || loading) return;
 
     setLoading(true);
+    announce("Préparation de votre projet…");
     setError("");
     setWorkspace("");
     try {
@@ -48,18 +50,12 @@ export function HomeExperience() {
       setError(cause instanceof Error ? cause.message : "Une erreur inattendue est survenue.");
     } finally {
       setLoading(false);
+      announce("");
     }
   }
 
   return (
-    <main className="min-h-screen overflow-hidden bg-paper">
-      <header className="web-topbar">
-        <nav aria-label="Navigation principale">
-          <WebBrand />
-          <span className="text-xs text-ink-2">Sans inscription pour commencer</span>
-        </nav>
-      </header>
-
+    <main className="overflow-hidden bg-paper" id="contenu" tabIndex={-1}>
       <section className="web-home web-hero">
         <div>
           <p className="web-eyebrow">
@@ -121,6 +117,7 @@ export function HomeExperience() {
           )}
 
           <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-2 text-sm text-ink-2">
+            <li>✓ Sans inscription pour commencer</li>
             <li>✓ Conversation privée</li>
             <li>✓ Rien n’est publié sans votre accord</li>
           </ul>
@@ -174,9 +171,6 @@ export function HomeExperience() {
           ))}
         </div>
       </section>
-      <footer className="px-6 py-5 text-center text-xs text-ink-3">
-        Conversation en mode démonstration · Aucun compte ni canal externe n’est connecté
-      </footer>
     </main>
   );
 }

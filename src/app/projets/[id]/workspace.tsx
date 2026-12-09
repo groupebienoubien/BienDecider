@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
+import { useAnnounce } from "@/components/site/live-region";
 import type { CoreResult, ProjectFact, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
 import {
   activeIdeasMessageId, channelMetadata, displayValue, factStatusLabels, groupFacts,
 } from "@/lib/conversation/web-presentation.mts";
-import { BrandMark, WebBrand } from "../../web-brand";
+import { BrandMark } from "../../web-brand";
 
 type Message = {
   id: string;
@@ -36,12 +37,13 @@ export function ConversationWorkspace({
   conversationId: string;
   projectId: string;
 }) {
+  const announce = useAnnounce();
   const [conversation, setConversation] = useState<Conversation | null>(null);
   const [draft, setDraft] = useState("");
   const [loading, setLoading] = useState(Boolean(conversationId));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const streamEnd = useRef<HTMLDivElement>(null);
+  const stream = useRef<HTMLDivElement>(null);
   const sheetDialog = useRef<HTMLDialogElement>(null);
 
   const readConversation = useCallback(async (): Promise<Conversation> => {
@@ -74,13 +76,16 @@ export function ConversationWorkspace({
   }, [conversationId, readConversation]);
 
   useEffect(() => {
-    streamEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+    const element = stream.current;
+    element?.scrollTo({ top: element.scrollHeight });
   }, [conversation?.messages.length, sending]);
 
   async function submit(content: { kind: "text"; text: string } | { kind: "quick_reply"; actionId: string }) {
     if (!conversation || sending) return;
     setSending(true);
+    announce("BienAIder prépare une réponse…");
     setError("");
+    let reply = "";
     try {
       const response = await fetch(`/api/conversations/${conversationId}/messages`, {
         method: "POST",
@@ -104,11 +109,13 @@ export function ConversationWorkspace({
         return;
       }
       setConversation(await readConversation());
+      reply = `BienAIder : ${result.response.text}`;
       setDraft("");
     } catch {
       setError("Une erreur est survenue pendant l’envoi. Vérifiez votre connexion puis réessayez.");
     } finally {
       setSending(false);
+      announce(reply);
     }
   }
 
@@ -190,18 +197,12 @@ export function ConversationWorkspace({
   );
 
   return (
-    <main className="web-chat bg-paper">
-      <header className="web-topbar">
-        <nav aria-label="Navigation principale">
-          <WebBrand />
-          <Link className="rounded-full px-3 py-2 text-sm font-medium text-forest hover:bg-forest-50" href="/">Accueil</Link>
-        </nav>
-      </header>
-      <div className="web-workspace">
+    <>
+      <main className="web-workspace" id="contenu" tabIndex={-1}>
         <section aria-label="Conversation avec BienAIder" className="web-conversation">
           <h1 className="sr-only">Conversation avec BienAIder</h1>
 
-          <div aria-label="Historique de la conversation" aria-live="polite" aria-relevant="additions text" className="web-stream" tabIndex={0}>
+          <div aria-label="Historique de la conversation" className="web-stream" ref={stream} tabIndex={0}>
             <div className="web-stream-inner">
             {loading && <p className="text-sm text-ink-2">Chargement de votre conversation…</p>}
             {!loading && !error && conversation?.messages.length === 0 && (
@@ -242,8 +243,7 @@ export function ConversationWorkspace({
                 </div>
               </article>
             ))}
-            {sending && <p className="text-sm text-ink-2" role="status">BienAIder prépare une réponse…</p>}
-            <div ref={streamEnd} />
+            {sending && <p className="text-sm text-ink-2">BienAIder prépare une réponse…</p>}
             </div>
           </div>
 
@@ -308,7 +308,7 @@ export function ConversationWorkspace({
         </section>
 
         <aside aria-label="Fiche du projet" className="web-project-sheet">{sheet}</aside>
-      </div>
+      </main>
       <dialog
         aria-label="Fiche du projet"
         className="web-project-dialog"
@@ -323,7 +323,7 @@ export function ConversationWorkspace({
         <button aria-label="Fermer la fiche" className="float-right min-h-11 min-w-11 rounded-full text-xl hover:bg-forest-50" onClick={() => sheetDialog.current?.close()} type="button">×</button>
         {sheet}
       </dialog>
-    </main>
+    </>
   );
 }
 
