@@ -8,13 +8,14 @@ Principe directeur : **le comportement et l'aspect de la maquette font foi.** Le
 
 | Spec | Thème | État | Dépend de |
 |---|---|---|---|
-| 001 | Fondations et accueil (`specs/001-fondations-accueil/`) | Implémentée | — |
-| 001b | Espace de travail : conversation et fiche vivante (`specs/001b-espace-de-travail/`) | Validée, à développer | 002, 003 |
-| 002 | Socle multicanal (contrat Core, persistance, canaux) | Rédigée, arbitrages validés le 8 décembre | — |
-| 003 | Compagnon LLM | Validée, en développement (`specs/003-compagnon-llm/`) | 002 |
-| 004 | Comptes et « Mes projets » (`specs/004-comptes/`) | Validée, à développer | 002, 001b |
+| 001 | Fondations et accueil (`specs/001-fondations-accueil/`) | Livrée | — |
+| 001b | Espace de travail : conversation et fiche vivante (`specs/001b-espace-de-travail/`) | Livrée et recettée | 002, 003 |
+| 002 | Socle multicanal (contrat Core, persistance, canaux) | Simulation livrée ; Meta hors périmètre | — |
+| 003 | Compagnon LLM | Livrée ; banc 003 validé | 002 |
+| 003b | Compagnon adaptatif et conversation fluide | Livrée ; mise en service acceptée, sans rapport complet du banc 003b | 003, 001b |
+| 004 | Comptes et « Mes projets » (`specs/004-comptes/`) | Livrée, rattachement WhatsApp simulé | 002, 001b |
 | 005 | Partage et publication (`specs/005-partage-publication/`) | Livrée ; migration appliquée | 001b, 004 |
-| 006 | Développeurs et mise en relation (`specs/006-developpeurs-mise-en-relation/`) | Validée, à développer | 004, 005 |
+| 006 | Développeurs et mise en relation (`specs/006-developpeurs-mise-en-relation/`) | Livrée ; recette confirmée par le porteur | 004, 005 |
 | 007 | Qualité transverse | À rédiger | toutes |
 
 Séquence proposée :

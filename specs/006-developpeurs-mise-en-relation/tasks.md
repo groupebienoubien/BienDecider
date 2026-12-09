@@ -1,6 +1,6 @@
 # 006 — Tâches des développeurs et de la mise en relation
 
-> Statut : livrées. E2E lancé sur le projet desktop seulement, par économie.
+> Statut : livrées ; recette et fonctionnement confirmés par le porteur le 9 décembre 2026. La recette E2E automatisée de ce lot a été lancée sur le projet desktop seulement.
 
 ## A. Données
 

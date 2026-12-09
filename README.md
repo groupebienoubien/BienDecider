@@ -119,11 +119,13 @@ Le code est à usage unique, valable dix minutes et limité à cinq échecs par 
 | 001 | Fondations et accueil | Livrée |
 | 001b | Espace de travail : conversation et fiche vivante | Livrée et recettée ; migration appliquée |
 | 002 | Socle multicanal | Simulation livrée, cron vérifié ; Meta et revue DPO/Legal hors livraison |
-| 003 | Compagnon LLM | Livré, seuils du banc atteints ; activation LLM manuelle, `rules` conservé |
+| 003 | Compagnon LLM | Livré, seuils du banc 003 atteints ; LLM activé en production, `rules` conservé |
+| 003b | Compagnon adaptatif et conversation fluide | Livrée ; mise en service acceptée, sans rapport complet du banc 003b |
 | 004 | Comptes et « Mes projets » | Lots A et B simulé livrés et recettés ; migrations appliquées |
 | 005 | Partage et publication | Livrée ; migration appliquée |
-| 006 | Développeurs et mise en relation | Validée, à développer |
+| 006 | Développeurs et mise en relation | Livrée ; recette confirmée par le porteur |
+| 007 | Qualité transverse | À rédiger |
 
-Livraison du 9 décembre 2026 : lot applicatif `e065ca6` déployé en production sur Vercel (`Ready`) et accès à `https://www.biendecider.com` vérifié. Les migrations ont été appliquées à la main ; le cron quotidien est actif. Recette : lint, build, 86 tests sans aucun ignoré et 14 scénarios navigateur réussis.
+Livraison du 9 décembre 2026 : le lot 006 (`7fa17ce`) est déployé sur [biendecider.com](https://www.biendecider.com). Les migrations ont été appliquées à la main ; le cron quotidien est actif. Voir la [recette du lot 006](specs/006-developpeurs-mise-en-relation/tasks.md) pour le périmètre des vérifications.
 
 Le détail case par case est dans l'[index des specs](specs/README.md). L'ancien code est conservé dans le tag `archive/pre-reset-2026-12-07`.
