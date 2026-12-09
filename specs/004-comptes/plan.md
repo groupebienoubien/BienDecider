@@ -13,7 +13,7 @@ src/lib/auth/
   return-to.ts     validation des adresses de retour (chemin interne uniquement)
   account-service.ts  inscription, connexion, rattachement, profil, mot de passe, suppression
 src/lib/email/
-  transport.ts     interface EmailTransport ; Brevo (fetch) ; transport de développement
+  transport.ts     interface EmailTransport ; relais SMTP existant ; transport de développement
   templates.ts     réinitialisation du mot de passe (texte et HTML simples)
 src/app/(compte)/
   connexion/  inscription/  mot-de-passe-oublie/  reinitialiser/  compte/
@@ -92,12 +92,12 @@ model AuthThrottle {
 ## Réinitialisation du mot de passe
 
 - Demande : si le compte existe, jeton aléatoire de 32 octets (empreinte en base, 1 heure) et e-mail ; réponse identique dans tous les cas.
-- Lien `${APP_URL}/reinitialiser?jeton=…` ; usage : jeton marqué `usedAt`, mot de passe changé, sessions révoquées, connexion automatique, e-mail prérempli comme la maquette.
+- Lien relatif à `APP_BASE_URL` (`/reinitialiser?jeton=…`) ; usage : jeton marqué `usedAt`, mot de passe changé, sessions révoquées, connexion automatique, e-mail prérempli comme la maquette. En production, cette URL HTTPS doit désigner le domaine public de ce déploiement, pas celui d'une autre version du site.
 
-## E-mails (Brevo)
+## E-mails (relais SMTP existant)
 
-- `POST https://api.brevo.com/v3/smtp/email`, en-tête `api-key`, délai de 10 s, une seule tentative ; échec journalisé sans adresse ni contenu.
-- Sans `BREVO_API_KEY` : en développement, le lien est écrit dans la console du serveur avec la mention « e-mail non envoyé » ; en production, la demande échoue proprement et l'interface indique que l'envoi est indisponible.
+- Nodemailer utilise `SERVICE_SMTP_URL` (SMTP avec TLS) et `SERVICE_MAIL_FROM`, comme le service d'envoi historique. Une seule tentative, délais de connexion et de lecture bornés ; échec journalisé sans identifiant, adresse ni contenu.
+- Sans `SERVICE_SMTP_URL` : en développement, le lien est écrit dans la console du serveur avec la mention « e-mail non envoyé » ; en production, l'interface indique que l'envoi est indisponible. Une configuration invalide rend l'envoi indisponible.
 - Interface `EmailTransport` injectée : les tests utilisent un transport en mémoire.
 
 ## Rattachement des projets invités (US-032)
@@ -148,13 +148,13 @@ En-tête (`SiteHeader` de 001) : invité → « Se connecter » ; entrepreneur �
 
 | Nom | Rôle |
 |---|---|
-| `BREVO_API_KEY` | Clé d'envoi Brevo |
-| `EMAIL_FROM` | Expéditeur vérifié chez Brevo, par exemple `BienAIder <bonjour@…>` |
-| `APP_URL` | Adresse publique utilisée dans les liens des e-mails |
+| `SERVICE_SMTP_URL` | URL secrète du relais SMTP déjà configuré |
+| `SERVICE_MAIL_FROM` | Expéditeur déjà autorisé par ce relais, par exemple `BienAIder <bonjour@…>` |
+| `APP_BASE_URL` | Adresse publique utilisée dans les liens des e-mails |
 
 ## Dépendances
 
-Aucune : `node:crypto` pour `scrypt`, `fetch` pour Brevo, Server Actions de Next.
+`node:crypto` pour `scrypt` et Server Actions de Next. Reprise de `nodemailer` et de ses types depuis le service d'envoi historique pour utiliser le relais SMTP existant sans implémenter le protocole dans l'application.
 
 ## Tests
 
@@ -170,5 +170,5 @@ Aucune : `node:crypto` pour `scrypt`, `fetch` pour Brevo, Server Actions de Next
 | Énumération des comptes à l'inscription | Accepté au POC (comportement de la maquette) ; limitation des échecs ; à revoir avec US-063 |
 | Redirection ouverte via `retour` | Liste blanche de chemins internes et tests |
 | Projet orphelin après rattachement | Transaction unique, test d'intégration |
-| E-mails en indésirables | Domaine expéditeur authentifié (SPF, DKIM) chez Brevo avant usage réel |
+| E-mails en indésirables | Domaine expéditeur authentifié (SPF, DKIM) chez le fournisseur SMTP avant usage réel |
 | Cascade bloquée par une clé `NoAction` | Ordre de suppression explicite dans le service et test |

@@ -45,7 +45,7 @@ Connexion par fournisseur tiers (Google, Microsoft), double authentification, v�
 
 ## Décisions prises
 1. **Authentification maison** : e-mail et mot de passe, hachage `scrypt` de Node, sessions en base, cookie `httpOnly`. Aucune dépendance.
-2. **E-mails transactionnels : Brevo** (hébergé dans l'UE), appelé par son API HTTP sans SDK.
+2. **E-mails transactionnels : réutiliser le service d'envoi déjà configuré**. Aucun nouveau fournisseur ni identifiant d'envoi à créer pour la réinitialisation du mot de passe.
 
 ## Questions ouvertes
 - Vérification de l'adresse e-mail : non exigée au POC (la réinitialisation suffit à prouver l'adresse quand il le faut). À revoir avant ouverture publique.

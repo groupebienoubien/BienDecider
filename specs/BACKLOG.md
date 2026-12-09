@@ -92,7 +92,7 @@ Paiement, tarifs et contrats, modération. WhatsApp réel (Meta) : chantier sép
 | Sujet | Spec |
 |---|---|
 | ~~Solution d'authentification~~ Tranché le 9 décembre : maison (e-mail, mot de passe `scrypt`, sessions en base) | 004 |
-| ~~Fournisseur d'e-mail transactionnel~~ Tranché le 9 décembre : Brevo (UE), API HTTP sans SDK | 004, 006 |
+| ~~Fournisseur d'e-mail transactionnel~~ Réutiliser le relais SMTP déjà configuré, sans ouvrir de second service | 004, 006 |
 | ~~Réseau restreint ou candidatures ouvertes~~ Tranché le 9 décembre : inscription ouverte, profil déclaratif signalé comme non vérifié | 006 |
 | ~~Visibilité à la publication~~ Tranché le 9 décembre : privé, lien privé, public | 005 |
 | Anonymisation : prénom révélé après acceptation (D26), secteur visible ; détection de coordonnées sans anonymisation automatique | 005 |

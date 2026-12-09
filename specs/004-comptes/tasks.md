@@ -12,9 +12,9 @@
 
 ## B. E-mails
 
-- [x] `EmailTransport`, transport Brevo, transport de développement, transport de test.
+- [x] `EmailTransport`, transport de développement et transport de test.
 - [x] Modèle d'e-mail de réinitialisation.
-- [x] Documenter `BREVO_API_KEY`, `EMAIL_FROM`, `APP_URL` dans `.env.example`.
+- [x] Réutiliser le relais SMTP existant ; documenter `SERVICE_SMTP_URL`, `SERVICE_MAIL_FROM` et `APP_BASE_URL` dans `.env.example`.
 
 ## C. Service de compte
 
@@ -42,7 +42,7 @@
 ## F. Livraison du lot A
 
 - [ ] `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`.
-- [ ] Migration appliquée à la main ; variables Brevo saisies dans Vercel ; push sur `main` et vérification du déploiement.
+- [ ] Migration appliquée à la main ; configuration SMTP et domaine des liens vérifiés sur Vercel ; push sur `main` et vérification du déploiement.
 - [x] Mettre à jour `docs/maquette-vers-production.md`, `specs/README.md` et la section G de `specs/002-socle-multicanal/tasks.md`.
 
 ## G. Lot B : rattachement WhatsApp simulé

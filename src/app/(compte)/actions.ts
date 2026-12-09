@@ -10,7 +10,7 @@ import { internalReturnPath } from "@/lib/auth/return-to";
 import { accountSessionCookie, revokeSession, sessionCookieOptions } from "@/lib/auth/session";
 import { guestCookieName, guestSecret } from "@/lib/conversation/guest-session.mts";
 import { projectService } from "@/lib/conversation/project-service.mts";
-import { accountEmailTransport } from "@/lib/email/transport";
+import { accountEmailBaseUrl, accountEmailTransport } from "@/lib/email/transport";
 import { getPrisma } from "@/lib/prisma";
 
 type Errors = Record<string, string[] | undefined>;
@@ -91,9 +91,8 @@ export async function registerAction(previous: FormState, formData: FormData): P
 export async function forgotPasswordAction(previous: FormState, formData: FormData): Promise<FormState> {
   const values = { email: text(formData, "email") };
   const transport = accountEmailTransport();
-  const configured = process.env.APP_URL ??
-    (process.env.NODE_ENV === "development" ? "http://localhost:3000" : undefined);
-  const delivery = transport && configured ? { transport, appUrl: new URL(configured) } : null;
+  const appUrl = transport && accountEmailBaseUrl();
+  const delivery = transport && appUrl ? { transport, appUrl } : null;
   const result = await accountService(getPrisma()).requestReset(values.email, delivery);
   if (result.status === "invalid_email") {
     return answer(previous, values, { errors: { email: "Saisissez une adresse e-mail valide." } });

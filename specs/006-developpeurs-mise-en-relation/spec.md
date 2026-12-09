@@ -38,7 +38,7 @@ Vérification des compétences, notation, recherche et filtres avancés, pièces
 ## Décisions prises
 1. **Inscription ouverte** des développeurs, sans code d'invitation.
 2. **Profil déclaratif** non vérifié, signalé comme tel.
-3. **Notifications par Brevo**, comme 004.
+3. **Notifications via le service d'envoi existant**, comme 004.
 
 ## Questions ouvertes
 - Signalement d'un abus (message ou profil) : simple lien « Signaler » vers une adresse de contact au POC ? Modération hors périmètre.

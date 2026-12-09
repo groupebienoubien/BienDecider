@@ -19,7 +19,7 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | Adaptateur LLM (non présent dans la maquette) | `src/lib/conversation/engine.mts` → `src/lib/companion/` (003) | `COMPANION_ENGINE=rules` par défaut. Le moteur est fixé par conversation. `llm` exige `ANTHROPIC_API_KEY` côté serveur, sans bascule silencieuse. Activation conditionnée aux [seuils du banc 003](../specs/003-compagnon-llm/plan.md#résultats-du-banc). |
 | `js/state/store.js` (localStorage) | `prisma/schema.prisma` + `src/lib/conversation/project-service.mts` | Fait (002) : projet, conversation, messages, faits, versions, session invitée. |
 | `js/ui/views-owner.js` (accueil, conversation) | `src/app/home-experience.tsx`, `src/app/projets/[id]/workspace.tsx` | Parcours branché sur le Core ; composition papier/forêt, bulles, notes « Ajouté à votre fiche », cartes de pistes (bouton « Choisir » sur la dernière réponse) et de récapitulatif, rubriques groupées, fiche latérale et volet mobile repris (002-D). Écarts assumés : comptes, « Mon projet », partage et espace développeurs (004–006) ; édition directe de la fiche et recette visuelle automatisée (001b). |
-| `js/state/auth.js` (comptes simulés, hash non cryptographique) | Authentification réelle | Solution maison retenue (spec 004) : `scrypt` de Node, sessions en base, e-mails Brevo. Ne jamais reprendre `hash()`. |
+| `js/state/auth.js` (comptes simulés, hash non cryptographique) | Authentification réelle | Solution maison retenue (spec 004) : `scrypt` de Node, sessions en base, relais SMTP existant. Ne jamais reprendre `hash()`. |
 | `js/state/matching.js`, `data/demo.js` (profils fictifs) | Modèles Prisma + vraies publications | Les profils fictifs ne vont pas en production. |
 | `js/ui/*.js` | `src/app/**` (App Router) + `src/components/` | Navigation par ancre `#/...` → routes réelles. |
 
@@ -52,4 +52,5 @@ Selon `maquette/docs/PROJECT_STATUS.md` : WhatsApp réel, pièces jointes, paiem
 Projet : `groupe-bienou-bien/bien-decider`, branche de production `main` (`vercel.json`). Les déploiements ne se déclenchent que sur `main`.
 1. Vérifier dans Vercel > Settings > Git que le dépôt connecté est `groupebienoubien/BienDecider`.
 2. Variables d'environnement (Production et Preview) : `DATABASE_URL` (ou `DATABASE_PRISMA_DATABASE_URL`), `ANTHROPIC_API_KEY` (quand le lot LLM démarre). Valeurs saisies dans Vercel, jamais dans le dépôt.
-3. Migrations Prisma appliquées à la main (`npx prisma migrate deploy`), jamais au déploiement.
+3. Réinitialisation du mot de passe : réutiliser `SERVICE_SMTP_URL` et `SERVICE_MAIL_FROM`. `APP_BASE_URL` doit être l'adresse HTTPS publique qui sert ce déploiement et sa route `/reinitialiser`.
+4. Migrations Prisma appliquées à la main (`npx prisma migrate deploy`), jamais au déploiement.

@@ -93,7 +93,7 @@ Toute autre transition : `invalid_transition` (409). Chaque transition est faite
 | Intérêt accepté | développeur | `notifyByEmail` |
 | Nouveau message | l'autre participant | `notifyByEmail` et `lastNotifiedAt` plus vieux qu'une heure pour ce destinataire |
 
-Envoi après validation de la transaction, sans bloquer la réponse en cas d'échec (journal sans adresse ni contenu). Contenu : titre du projet et lien `${APP_URL}/…` ; jamais le message ni le brief. Le prénom du porteur n'est jamais inclus.
+Envoi via le relais SMTP déjà utilisé en 004, après validation de la transaction, sans bloquer la réponse en cas d'échec (journal sans adresse ni contenu). Contenu : titre du projet et lien relatif à `APP_BASE_URL` ; jamais le message ni le brief. Le prénom du porteur n'est jamais inclus.
 
 ## Tests
 
