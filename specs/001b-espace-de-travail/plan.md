@@ -44,6 +44,10 @@ Le moteur à règles relit la fiche via `restoreDialogue` ; une rubrique remplie
 
 Chaque message rendu porte `id="message-<id>"` et `tabIndex={-1}`. L'icône d'origine ferme le volet mobile, fait défiler (`scrollIntoView`, sans animation si mouvements réduits) et donne le focus au message.
 
+## Accès à la fiche et au récapitulatif
+
+Deux boutons au-dessus de la saisie donnent accès à la fiche et, dès qu'elle existe, à la dernière carte de récapitulatif. Sur ordinateur, la fiche latérale revient en haut et reçoit le focus ; sur mobile, le dialogue existant s'ouvre. Le récapitulatif réutilise le défilement et la mise au focus d'un message ; sa copie reste sur la carte après validation. La colonne de droite gagne jusqu'à 40 px et ses espacements sont resserrés sans réduire les cibles tactiles. Aucun changement de données ni de routes.
+
 ## Annulation (US-028)
 
 `undoLastTurn(secret, conversationId, { expectedProjectVersion })` :

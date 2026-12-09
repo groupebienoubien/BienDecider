@@ -2,12 +2,9 @@ import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 
 async function openSheet(page: Page) {
-  const toggle = page.getByRole("button", { name: "Voir ma fiche", exact: true });
-  if (await toggle.isVisible()) {
-    await toggle.click();
-    return page.getByRole("dialog", { name: "Fiche du projet" });
-  }
-  return page.getByRole("complementary", { name: "Fiche du projet" });
+  await page.getByRole("button", { name: "Voir ma fiche", exact: true }).click();
+  const sidebar = page.getByRole("complementary", { name: "Fiche du projet" });
+  return await sidebar.isVisible() ? sidebar : page.getByRole("dialog", { name: "Fiche du projet" });
 }
 
 async function say(page: Page, text: string) {

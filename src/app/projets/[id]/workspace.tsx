@@ -60,6 +60,7 @@ export function ConversationWorkspace({
   const [titleDraft, setTitleDraft] = useState<{ value: string; blockId?: string } | null>(null);
   const [editError, setEditError] = useState("");
   const stream = useRef<HTMLDivElement>(null);
+  const projectSheet = useRef<HTMLElement>(null);
   const sheetDialog = useRef<HTMLDialogElement>(null);
   const correctionPending = useRef(false);
   const scrolled = useRef(false);
@@ -272,11 +273,21 @@ export function ConversationWorkspace({
     setEditError("");
   }
 
-  function showOrigin(messageId: string) {
+  function showMessage(messageId: string, block: ScrollLogicalPosition = "center") {
     sheetDialog.current?.close();
     const message = document.getElementById(`message-${messageId}`);
-    message?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block: "center" });
+    message?.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth", block });
     message?.focus({ preventScroll: true });
+  }
+
+  function showSheet() {
+    const sheet = projectSheet.current;
+    if (sheet?.getClientRects().length) {
+      sheet.scrollTop = 0;
+      sheet.focus({ preventScroll: true });
+    } else {
+      sheetDialog.current?.showModal();
+    }
   }
 
   const displayError = error || (!conversationId ? "Le lien de cette conversation est incomplet." : "");
@@ -338,22 +349,22 @@ export function ConversationWorkspace({
         </div>
       )}
       {conversation && (
-        <Link className="mt-3 inline-flex min-h-11 items-center font-semibold text-forest underline"
+        <Link className="inline-flex min-h-11 items-center text-sm font-semibold text-forest underline"
           href={`/projets/${projectId}/partager?conversation=${conversationId}`}>
           Proposer à des développeurs
         </Link>
       )}
       {conversation && developers && (
-        <Link className="mt-1 inline-flex min-h-11 items-center gap-2 font-semibold text-forest underline"
+        <Link className="inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-forest underline"
           href={`/projets/${projectId}/developpeurs`}>
           Développeurs intéressés ({developers.pending} en attente)
         </Link>
       )}
       {conversation && maturityIndex < 2 && (
-        <p className="mt-3 text-sm text-ink-2">
-          Pour le niveau suivant : {maturityMissing.length
+        <p className="text-sm leading-snug text-ink-2">
+          À compléter : {maturityMissing.length
             ? maturityMissing.map((key) => universalLabels[key as keyof typeof universalLabels]).join(", ")
-            : "confirmer les points ouverts et valider le récapitulatif."}
+            : "confirmer les points ouverts, puis valider le récapitulatif."}
         </p>
       )}
       {editing && (
@@ -373,9 +384,9 @@ export function ConversationWorkspace({
       )}
       {editError && <p className="mt-3 text-sm text-danger" role="alert">{editError}</p>}
       {factGroups.length === 0 ? (
-        <p className="mt-5 text-sm leading-7 text-ink-3">Les informations retenues apparaîtront ici. Vous gardez la main pour les corriger dans la conversation.</p>
+        <p className="mt-3 text-sm leading-snug text-ink-3">La fiche se remplit au fil de l’échange.</p>
       ) : (
-        <div className="mt-5">
+        <div className="mt-2">
           {factGroups.map(({ id, label, facts }) => {
             const confirmed = facts.length > 0 && facts.every((fact) => fact.status === "confirmed");
             return (
@@ -389,9 +400,9 @@ export function ConversationWorkspace({
                     <button aria-label={`Modifier ${label}`} className="ml-auto min-h-11 text-xs text-forest underline" disabled={sending} onClick={() => editField(facts[0].field, label)} type="button">Modifier</button>
                   )}
                 </h3>
-                <ul className="mt-2 space-y-2">
+                <ul>
                   {facts.map((fact) => (
-                    <li className="flex flex-wrap items-baseline gap-2 text-sm leading-6" key={fact.id}>
+                    <li className="flex flex-wrap items-center gap-x-2 text-sm leading-snug" key={fact.id}>
                       <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">
                         {fact.field.scope === "specialized" && <span className="font-medium">{fact.field.key} : </span>}
                         {displayValue(fact.value)}
@@ -404,7 +415,7 @@ export function ConversationWorkspace({
                       {fact.source.kind === "sheet" ? (
                         <span className="text-xs text-ink-3">Modifié</span>
                       ) : (
-                        <button aria-label={`Voir l’origine : ${displayValue(fact.value)}`} className="min-h-11 min-w-11 text-xs text-forest underline" onClick={() => { if (fact.source.kind !== "sheet") showOrigin(fact.source.messageId); }} type="button">Origine</button>
+                        <button aria-label={`Voir l’origine : ${displayValue(fact.value)}`} className="min-h-11 min-w-11 text-xs text-forest underline" onClick={() => { if (fact.source.kind !== "sheet") showMessage(fact.source.messageId); }} type="button">Origine</button>
                       )}
                       {fact.field.scope === "specialized" && (
                         <button aria-label={`Modifier ${fact.field.key}`} className="min-h-11 text-xs text-forest underline" disabled={sending} onClick={() => editField(fact.field, fact.field.key)} type="button">Modifier</button>
@@ -558,6 +569,12 @@ export function ConversationWorkspace({
                   ))}
                 </div>
               )}
+              <div className="mb-2 flex flex-wrap gap-2">
+                <button className="min-h-11 rounded-full bg-forest px-3 text-sm font-semibold text-white hover:bg-forest-700" onClick={showSheet} type="button">Voir ma fiche</button>
+                {lastRecapId && (
+                  <button className="min-h-11 rounded-full border border-forest bg-surface px-3 text-sm font-semibold text-forest hover:bg-forest-50" onClick={() => showMessage(lastRecapId, "start")} type="button">Voir le récapitulatif</button>
+                )}
+              </div>
               <form className="flex items-end gap-3 rounded-[22px] border border-line-2 bg-surface p-3 shadow-2 focus-within:border-forest focus-within:ring-4 focus-within:ring-sage-100" onSubmit={onSubmit}>
                 <label className="sr-only" htmlFor="message">Votre réponse</label>
                 <textarea
@@ -586,14 +603,13 @@ export function ConversationWorkspace({
               </form>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
                 <p>{conversation.engine === "llm" ? "Réponses générées par IA" : "Conversation simulée"}<span className="hidden sm:inline"> · Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne</span></p>
-                <button className="web-sheet-toggle min-h-11 font-semibold text-forest underline" onClick={() => sheetDialog.current?.showModal()} type="button">Voir ma fiche</button>
                 <button className="min-h-11 text-forest underline disabled:opacity-40" disabled={sending || !conversation.canUndo} onClick={() => void mutate(`/api/conversations/${conversationId}/undo`, "POST", {})} type="button">Annuler mon dernier message</button>
               </div>
             </div>
           )}
         </section>
 
-        <aside aria-label="Fiche du projet" className="web-project-sheet">{sheet}</aside>
+        <aside aria-label="Fiche du projet" className="web-project-sheet" ref={projectSheet} tabIndex={-1}>{sheet}</aside>
       </main>
       <dialog
         aria-label="Fiche du projet"

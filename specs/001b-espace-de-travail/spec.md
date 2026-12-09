@@ -41,5 +41,10 @@ Bulles, encadré « Ajouté à votre fiche », cartes de pistes avec « Choisir 
 ## Hors périmètre
 Comptes et liste de projets (004), partage (005), streaming (lot ultérieur de 003), annulation sur WhatsApp simulé (le canal garde un comportement texte ; l'annulation est une action Web), suppression d'un projet (004).
 
+## Ajustement validé : retrouver la fiche et le récapitulatif
+- [x] « Voir ma fiche » est visible près de la zone de réponse, sans faire défiler la conversation. Sur ordinateur, l'action amène au début de la fiche à droite ; sur mobile, elle ouvre le volet existant.
+- [x] Dès qu'un récapitulatif existe, « Voir le récapitulatif » est accessible au même endroit et ramène à la dernière carte de récapitulatif. La copie reste disponible lorsque le récapitulatif est validé. Aucune de ces actions ne publie la fiche.
+- [x] Sur ordinateur, la fiche de droite est légèrement plus large et ses rubriques prennent moins de hauteur : libellés d'aide plus courts et espacements réduits, sans tronquer le contenu ni masquer les actions. Sur mobile, le volet reste lisible sans débordement horizontal.
+
 ## Questions ouvertes
 - Prolongation glissante de la session invitée (7 jours après le dernier usage) : à confirmer avec le DPO (US-061). Proposition retenue pour le POC.

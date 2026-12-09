@@ -17,16 +17,55 @@ async function say(page: Page, text: string) {
 
 async function openSheet(page: Page) {
   await expect(page.locator(".web-message.assistant").first()).toBeVisible();
-  const toggle = page.getByRole("button", { name: "Voir ma fiche", exact: true });
-  if (await toggle.isVisible()) {
-    await toggle.click();
-    return page.getByRole("dialog", { name: "Fiche du projet" });
-  }
-  return page.getByRole("complementary", { name: "Fiche du projet" });
+  await page.getByRole("button", { name: "Voir ma fiche", exact: true }).click();
+  const sidebar = page.getByRole("complementary", { name: "Fiche du projet" });
+  return await sidebar.isVisible() ? sidebar : page.getByRole("dialog", { name: "Fiche du projet" });
 }
+
+test("Les accès à la fiche et au dernier récapitulatif restent visibles après validation", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const createdAt = "2026-01-01T00:00:00Z";
+  const recap = (id: string, value: string) => ({
+    id, role: "assistant", createdAt, content: value,
+    display: { notes: [], card: { type: "recap", lead: "", intro: "", ask: "", rows: [{ label: "Activité", values: [value] }] } },
+  });
+  await page.route("**/api/conversations/demo", (route) => route.fulfill({ json: {
+    status: "resumed", projectId: "demo", conversationId: "demo", projectVersion: 1, title: "Mes devis",
+    canUndo: true, engine: "rules", maturity: "ready_to_share", summaryValidated: true, lastChannel: "web",
+    facts: [], blocks: [], quickActions: [],
+    messages: [recap("ancien", "Ancien texte"), recap("actuel", "Artisan plombier"),
+      ...Array.from({ length: 20 }, (_, index) => ({
+        id: `suite-${index}`, role: "assistant", createdAt, content: `Suite de la conversation ${index}`,
+      }))],
+  } }));
+  await page.route("**/api/conversations/demo/resume", (route) => route.fulfill({ json: { text: null } }));
+  await page.route("**/api/fichiers?**", (route) => route.fulfill({ json: { documents: [] } }));
+  await page.goto("/projets/demo?conversation=demo");
+
+  const sheetButton = page.getByRole("button", { name: "Voir ma fiche", exact: true });
+  const recapButton = page.getByRole("button", { name: "Voir le récapitulatif", exact: true });
+  await expect(sheetButton).toBeInViewport();
+  await expect(recapButton).toBeInViewport();
+  const sheet = await openSheet(page);
+  await expect(sheet.getByRole("heading", { name: "Mes devis" })).toBeInViewport();
+  if (await page.getByRole("dialog").isVisible()) {
+    await page.keyboard.press("Escape");
+    await expect(sheetButton).toBeFocused();
+  } else {
+    await expect(sheet).toBeFocused();
+    expect((await sheet.boundingBox())?.width).toBeGreaterThan(420);
+  }
+
+  const currentRecap = page.locator("#message-actuel");
+  await expect(currentRecap).not.toBeInViewport();
+  await recapButton.press("Enter");
+  await expect(currentRecap).toBeFocused();
+  await expect(currentRecap.getByRole("button", { name: "Copier le récapitulatif" })).toBeInViewport();
+});
 
 test("A : idée précise, correction, récapitulatif et validation", async ({ page }) => {
   await start(page, "Je veux une application de réservation pour mon club de padel avec paiement.");
+  await expect(page.getByRole("button", { name: "Voir le récapitulatif" })).toHaveCount(0);
   await page.getByRole("button", { name: /^Confirmer/ }).click();
   await expect(page.locator(".web-message.assistant")).toHaveCount(2);
   for (const text of [

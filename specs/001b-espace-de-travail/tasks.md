@@ -46,3 +46,7 @@
 - [x] Mettre à jour `docs/maquette-vers-production.md` et `specs/README.md`.
 
 Recette locale du 9 décembre 2026 : 86 tests unitaires/intégration/HTTP réussis, aucun ignoré ; 14 tests navigateur réussis sur le build de production isolé. Migration `20261209120000_workspace` appliquée à la main ; aucune différence entre base et schéma.
+
+## G. Visibilité et compacité
+
+- [x] Afficher les accès à la fiche et au récapitulatif près de la saisie, compacter la fiche et vérifier les deux formats d'écran.
