@@ -32,6 +32,10 @@ export default function PrivacyPage() {
         <p className="mt-2">Les fichiers joints ne sont pas publics. Un document de projet n’est visible dans un échange que si vous l’y joignez. Les documents du profil développeur peuvent être consultés par les porteurs de projet auprès desquels le développeur se manifeste. Retirer un fichier n’efface pas les copies déjà téléchargées.</p>
       </section>
       <section>
+        <h2>Suivi d’exploitation</h2>
+        <p>Pour surveiller le service et maîtriser ses coûts, BienDecider journalise les connexions aux comptes (date, heure et type d’appareil, sans adresse IP) et la consommation du compagnon IA par projet (date, nombre de tokens, durée et résultat de chaque appel, sans le contenu des messages). Ces journaux ne sont consultables que par les administrateurs de la plateforme et sont supprimés au bout de 30 jours.</p>
+      </section>
+      <section>
         <h2>Conservation et suppression des données</h2>
         <h3 className="mt-3 font-semibold text-ink">Suppression des conversations</h3>
         <p>Avec un compte entrepreneur, vous pouvez supprimer un projet depuis « Mes projets ». Cette action efface aussi sa conversation et sa fiche des données actives de BienDecider, sous réserve des éventuelles obligations légales de conservation.</p>

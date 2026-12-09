@@ -10,7 +10,7 @@ import { llmDialogueSchema, outputSchema, type CompanionOutput, type Operation }
 import type { ProjectBlock, ProjectFact, UniversalFieldKey } from "./contracts.ts";
 import {
   canonicalStoredFacts, conversationEngine, createEngineDialogue, encodeEngineDialogue,
-  EngineUnavailableError, sendEngineTurn,
+  EngineUnavailableError, sendEngineTurn, type EngineCall,
 } from "./engine.mts";
 import { createConversationState, sendConversationTurn } from "./maquette-engine.mts";
 import { encodeDialogue } from "./storage.mts";
@@ -157,6 +157,22 @@ test("retries text guardrails only once and returns a typed failure after a seco
     (error: unknown) => error instanceof EngineUnavailableError && error.code === "guardrails");
   assert.equal(failed.calls.length, 2);
   assert.deepEqual(snapshot, initial());
+});
+
+test("reports every provider call, including retries and failures, without conversation content", async () => {
+  const { transport } = simulate({ ...answer, reply: "Tu veux quoi ?" }, answer);
+  const recorded: EngineCall[] = [];
+  await sendEngineTurn(initial(), [], [], [], { kind: "text", text: "Bonjour" }, { env, transport }, (call) => recorded.push(call));
+  assert.deepEqual(recorded.map(({ callStatus, inputTokens, outputTokens, model }) => ({ callStatus, inputTokens, outputTokens, model })), [
+    { callStatus: "ok", inputTokens: 40, outputTokens: 20, model: "simulated-model" },
+    { callStatus: "ok", inputTokens: 40, outputTokens: 20, model: "simulated-model" },
+  ]);
+  assert.equal(recorded[0].promptVersion, PROMPT_VERSION);
+  const failed: EngineCall[] = [];
+  await assert.rejects(sendEngineTurn(initial(), [], [], [], { kind: "text", text: "Bonjour" },
+    { env, transport: simulate(new Error("provider down")).transport }, (call) => failed.push(call)), EngineUnavailableError);
+  assert.deepEqual(failed.map(({ callStatus, inputTokens }) => ({ callStatus, inputTokens })), [{ callStatus: "provider", inputTokens: 0 }]);
+  assert.doesNotMatch(JSON.stringify([recorded, failed]), /Bonjour|Qui est concerné/);
 });
 
 test("rejects provider, timeout, malformed JSON, truncated and out-of-contract output without rules fallback", async () => {

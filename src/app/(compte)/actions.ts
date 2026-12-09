@@ -1,9 +1,10 @@
 "use server";
 
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import type { FormState } from "@/components/account/form";
+import { deviceFrom } from "@/lib/admin/access";
 import { accountService } from "@/lib/auth/account-service";
 import { channelLinkService } from "@/lib/auth/channel-link";
 import { accountSecret, currentAccount, homeFor } from "@/lib/auth/current";
@@ -45,7 +46,7 @@ async function openSession(session: { secret: string; expiresAt: Date }, role: s
 }
 
 async function signInOptions() {
-  return { guestSecret: guestSecret(await cookies()) };
+  return { guestSecret: guestSecret(await cookies()), device: deviceFrom((await headers()).get("user-agent")) };
 }
 
 export async function loginAction(previous: FormState, formData: FormData): Promise<FormState> {

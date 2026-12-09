@@ -24,6 +24,15 @@ export interface EngineOptions {
   transport?: CompanionTransport;
 }
 
+export interface EngineCall {
+  model: string;
+  promptVersion: string;
+  inputTokens: number;
+  outputTokens: number;
+  latencyMs: number;
+  callStatus: "ok" | "invalid_output" | "timeout" | "provider";
+}
+
 export function conversationEngine(data: unknown): "rules" | "llm" {
   if (data === null) return "rules";
   const parsed = z.object({ engine: z.enum(["rules", "llm"]).optional() }).safeParse(data);
@@ -174,6 +183,7 @@ function quickOutput(
 export async function sendEngineTurn(
   data: unknown, messages: readonly DialogueMessage[], fields: StoredFields,
   blocks: readonly ProjectBlock[], input: CoreCommand["content"], options: EngineOptions = {},
+  recordCall?: (call: EngineCall) => void,
 ) {
   if (conversationEngine(data) === "rules") {
     const turn = await sendConversationTurn(restoreDialogue(data, messages, fields), input);
@@ -221,7 +231,19 @@ export async function sendEngineTurn(
       if (localOutput) output = localOutput;
       else {
         if (!transport) throw new EngineUnavailableError("configuration");
-        const result = await requestCompanion(transport, context, model, started + 25_000, feedback);
+        const callStarted = Date.now();
+        const call = (status: EngineCall["callStatus"], usage = { model, inputTokens: 0, outputTokens: 0 }) => recordCall?.({
+          ...usage, promptVersion: PROMPT_VERSION, latencyMs: Date.now() - callStarted, callStatus: status,
+        });
+        let result: Awaited<ReturnType<typeof requestCompanion>>;
+        try {
+          result = await requestCompanion(transport, context, model, started + 25_000, feedback);
+        } catch (error) {
+          if (error instanceof EngineUnavailableError &&
+            (error.code === "timeout" || error.code === "provider" || error.code === "invalid_output")) call(error.code);
+          throw error;
+        }
+        call(result.status, { model: result.model, inputTokens: result.inputTokens, outputTokens: result.outputTokens });
         inputTokens += result.inputTokens;
         outputTokens += result.outputTokens;
         actualModel = result.model;

@@ -1,4 +1,5 @@
 import { cookies } from "next/headers";
+import { isAdminEmail } from "../admin/access.ts";
 import { currentAccount } from "../auth/current.ts";
 import { guestSecret } from "../conversation/guest-session.mts";
 import { projectService, type ProjectActor, type ProjectSummary } from "../conversation/project-service.mts";
@@ -7,12 +8,12 @@ import { getPrisma } from "../prisma";
 export type { ProjectSummary };
 export type SiteVisitor =
   | { kind: "guest"; currentProject?: ProjectSummary }
-  | { kind: "entrepreneur" | "developer"; name: string; email: string; currentProject?: ProjectSummary };
+  | { kind: "entrepreneur" | "developer"; name: string; email: string; admin: boolean; currentProject?: ProjectSummary };
 
 export async function getSiteVisitor(): Promise<SiteVisitor> {
   const account = await currentAccount();
   if (account?.user.role === "developer") {
-    return { kind: "developer", name: account.user.name, email: account.user.email };
+    return { kind: "developer", name: account.user.name, email: account.user.email, admin: isAdminEmail(account.user.email) };
   }
   const secret = account ? undefined : guestSecret(await cookies());
   const actor: ProjectActor | null = account
@@ -23,7 +24,7 @@ export async function getSiteVisitor(): Promise<SiteVisitor> {
   try {
     const currentProject = await projectService(getPrisma()).latestFor(actor) ?? undefined;
     return account
-      ? { kind: "entrepreneur", name: account.user.name, email: account.user.email, currentProject }
+      ? { kind: "entrepreneur", name: account.user.name, email: account.user.email, admin: isAdminEmail(account.user.email), currentProject }
       : { kind: "guest", currentProject };
   } catch (error) {
     console.error("Current project lookup failed", { errorType: error instanceof Error ? error.name : typeof error });

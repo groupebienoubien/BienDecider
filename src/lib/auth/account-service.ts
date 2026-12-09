@@ -49,13 +49,14 @@ function isDuplicateEmail(error: unknown) {
   return z.object({ cause: z.object({ table: z.literal("User"), constraint }) }).safeParse(driverAdapterError).success;
 }
 
-export type SignInOptions = { guestSecret?: string };
+export type SignInOptions = { guestSecret?: string; device?: string | null };
 
 export function accountService(db: PrismaClient) {
   async function openAccountSession(tx: Prisma.TransactionClient, user: { id: string; role: string }, now: Date, options: SignInOptions) {
     const attached = user.role === "entrepreneur" && options.guestSecret
       ? await attachGuestProjects(tx, options.guestSecret, user.id, now)
       : 0;
+    await tx.monitoringEvent.create({ data: { type: "login_success", userId: user.id, device: options.device ?? null, createdAt: now } });
     return { session: await createSession(tx, user.id, now), attached };
   }
 
@@ -91,13 +92,17 @@ export function accountService(db: PrismaClient) {
         await lockLoginKey(tx, email);
         const now = new Date();
         const blocked = await blockedUntil(tx, email, now);
-        if (blocked) return { status: "blocked", until: blocked } as const;
+        if (blocked) {
+          await tx.monitoringEvent.create({ data: { type: "login_failure", device: options.device ?? null, createdAt: now } });
+          return { status: "blocked", until: blocked } as const;
+        }
 
         const user = await tx.user.findUnique({
           where: { email }, select: { id: true, role: true, passwordHash: true },
         });
         const valid = await verifyPassword(password, user?.passwordHash ?? dummyHash);
         if (!user || !valid) {
+          await tx.monitoringEvent.create({ data: { type: "login_failure", device: options.device ?? null, createdAt: now } });
           const until = await recordLoginFailure(tx, email, now);
           return until ? { status: "blocked", until } as const : { status: "invalid_credentials" } as const;
         }
@@ -119,6 +124,7 @@ export function accountService(db: PrismaClient) {
       const parsed = emailSchema.safeParse(input);
       if (!parsed.success) return { status: "invalid_email" } as const;
       if (!delivery) return { status: "unavailable" } as const;
+      await db.monitoringEvent.create({ data: { type: "password_reset_requested" } });
       const token = newAccountSecret();
       const tokenHash = digestAccountSecret(token);
       const user = await db.$transaction(async (tx) => {

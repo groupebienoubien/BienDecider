@@ -10,6 +10,7 @@ import { createConversationState, getProjectTitle } from "./maquette-engine.mts"
 import { llmDialogueSchema } from "../companion/schema.ts";
 import { guestSessionLifetime } from "./guest-session.mts";
 import { canonicalStoredFacts } from "./engine.mts";
+import { guestIdOf, recordTurnUsage, type TurnUsage } from "../admin/usage.ts";
 
 type WebSubmission = Pick<CoreCommand, "content" | "idempotencyKey" | "expectedProjectVersion">;
 // The external identifier never reaches this layer in clear: only its keyed hash.
@@ -285,6 +286,8 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
     submit(
       actor: ProjectActor, conversationId: string, input: WebSubmission, via: SubmissionChannel = { channel: "web" },
     ): Promise<CoreResult> {
+      const usage: TurnUsage = { calls: [] };
+      let turnStatus = "error";
       return db.$transaction(async (tx): Promise<CoreResult> => {
         const access = await accessConversation(tx, actor, conversationId, true);
         if (access.status !== "authorized") return access;
@@ -341,7 +344,13 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
             const history = messages.flatMap((message) => message.role === "system" ? [] : [{
               id: message.id, who: message.role, text: message.content, at: message.createdAt.toISOString(),
             }]);
-            const turn = await sendEngineTurn(row.dialogue, history, fields, blocks, input.content, engineOptions);
+            usage.context = {
+              projectId: row.projectId, channel: command.channel, engine: conversationEngine(row.dialogue),
+              userId: actor.kind === "user" ? actor.userId : null,
+              guestId: actor.kind === "user" ? null : guestIdOf(session.id),
+            };
+            const turn = await sendEngineTurn(row.dialogue, history, fields, blocks, input.content, engineOptions,
+              (call) => usage.calls.push(call));
             const substantial = turn.changes.length > 0 || turn.blockChanges.length > 0 || turn.maturity !== row.project.maturity ||
               turn.summaryValidated !== row.project.summaryValidated;
             return {
@@ -442,12 +451,16 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
           },
         });
         return result;
-      }, { timeout: 30_000 }).catch((error: unknown): CoreResult => {
+      }, { timeout: 30_000 }).then((result) => {
+        turnStatus = "processed";
+        return result;
+      }, (error: unknown): CoreResult => {
+        turnStatus = error instanceof EngineUnavailableError ? error.code : "error";
         if (!(error instanceof EngineUnavailableError)) throw error;
         return error.code === "turn_limit"
           ? { status: "engine_unavailable", reason: "turn_limit" }
           : { status: "engine_unavailable" };
-      });
+      }).finally(() => recordTurnUsage(db, usage, turnStatus));
     },
 
     recordWhatsAppConsent(

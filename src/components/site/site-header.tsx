@@ -57,6 +57,7 @@ export function SiteHeader({ variant = "home", visitor }: {
                 {visitor.kind === "entrepreneur" && <Link href="/projets">Mes projets</Link>}
                 {visitor.kind === "developer" && <Link href="/developpeurs/echanges">Mes échanges</Link>}
                 <Link href="/compte">Mon compte</Link>
+                {visitor.admin && <Link href="/admin">Administration</Link>}
                 <form action={logoutAction}>
                   <button type="submit">Se déconnecter</button>
                 </form>
