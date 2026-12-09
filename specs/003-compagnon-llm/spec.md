@@ -3,7 +3,7 @@
 > Statut : validée par le porteur.
 
 ## Pourquoi
-Le compagnon est le cœur de BienAIder. Dans la maquette c'est un moteur à règles ; en production c'est un **LLM paramétré** qui reproduit la même conduite de dialogue (`maquette/docs/UX_SPEC.md`, « Règles conversationnelles ») avec une compréhension du langage naturel bien plus large. Cette spec livre le moteur et son banc d'évaluation, derrière le contrat du Core conversationnel de la spec 002. L'interface Web existante (002) le consomme sans refonte ; l'interface cible vient avec 001-B.
+Le compagnon est le cœur de BienAIder. Dans la maquette c'est un moteur à règles ; en production c'est un **LLM paramétré** qui reproduit la même conduite de dialogue (`maquette/docs/UX_SPEC.md`, « Règles conversationnelles ») avec une compréhension du langage naturel bien plus large. Cette spec livre le moteur et son banc d'évaluation, derrière le contrat du Core conversationnel de la spec 002. L'interface Web existante (002) le consomme sans refonte ; l'interface cible vient avec 001b.
 
 ## Utilisateurs
 L'entrepreneur, indirectement : il converse, le compagnon répond et alimente sa fiche.
@@ -32,7 +32,7 @@ L'entrepreneur, indirectement : il converse, le compagnon répond et alimente sa
 - [ ] Coût et latence mesurés sur le jeu d'évaluation et reportés dans le `plan.md`.
 
 ## Hors périmètre
-Interface de conversation (001-B), mise en relation (006). Aucun accès du compagnon à des données externes.
+Interface de conversation (001b), mise en relation (006). Aucun accès du compagnon à des données externes.
 
 Affichage en flux (streaming) : lot ultérieur, sur le Web uniquement.
 

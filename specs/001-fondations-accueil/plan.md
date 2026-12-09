@@ -1,0 +1,64 @@
+# 001 — Plan des fondations et de l'accueil
+
+> Statut : brouillon, à valider avec la spec.
+
+## Vue d'ensemble
+
+Le gros de l'identité est déjà porté (tokens dans `src/app/globals.css`, polices locales dans `layout.tsx`, accueil dans `home-experience.tsx`). Cette tranche factorise l'en-tête et le pied de page, ajoute la reprise du projet en cours et la page `/a-propos`, puis vérifie le responsive. Aucune migration, aucune dépendance.
+
+```
+src/app/layout.tsx            lien d'évitement et région d'annonces ; chaque page choisit sa variante d'en-tête
+src/components/site/
+  skip-link.tsx               « Aller au contenu » → #contenu
+  site-header.tsx             logo, liens selon le visiteur (invité seulement dans ce lot)
+  site-footer.tsx             mentions de simulation + lien /a-propos
+  live-region.tsx             région aria-live partagée (annonces vocales)
+src/app/page.tsx              composant serveur : lit le projet en cours, passe `resume` à l'accueil
+src/app/home-experience.tsx   carte « Reprendre », amorces (curseur en fin de saisie)
+src/app/a-propos/page.tsx     « Ce qui est réel »
+src/lib/site/visitor.ts       statut du visiteur (invité, plus tard compte) et projet en cours
+```
+
+## Navigation (US-002)
+
+- `SiteHeader` reçoit un `visitor` calculé côté serveur : `{ kind: "guest"; currentProject?: ProjectSummary }`. Le type prévoit `entrepreneur` et `developer` pour 004/006 sans les rendre.
+- Deux variantes : `home` (accueil, pages éditoriales) et `workspace` (barre compacte de l'espace de travail, reprise de l'actuelle `web-topbar`).
+- Sous 480 px : logo seul et libellés courts, comme la maquette (défaut corrigé en recette maquette).
+- `SkipLink` est le premier élément du `body` ; chaque page pose `id="contenu"` et `tabIndex={-1}` sur son `<main>`.
+- `LiveRegion` : un seul `aria-live="polite"` monté dans le layout, alimenté par un petit contexte React (`announce(text)`), réutilisé par 001b.
+
+## Reprise du projet en cours (US-003)
+
+- `src/lib/site/visitor.ts` lit le cookie `bienaider_guest` via `cookies()` et appelle une nouvelle méthode `projectService.latestForSession(secret)` : projet actif le plus récemment modifié de la session, sans contenu de conversation (titre, maturité, `lastActivityAt`, `conversationId`).
+- Session absente, expirée ou invalidée : aucun projet, aucune erreur visible.
+- `page.tsx` devient dynamique (lecture de cookie) ; `HomeExperience` reçoit `resume` et affiche la carte au-dessus de la saisie.
+- « Commencer » crée toujours un nouveau projet dans la même session (comportement actuel de `POST /api/conversations` avec secret existant) : rien n'est remplacé.
+
+## Page « Ce qui est réel » (US-004)
+
+Composant serveur statique, sauf deux valeurs lues à l'exécution :
+
+- moteur actif : `COMPANION_ENGINE` (`rules` → « moteur à règles, sans IA générative » ; `llm` → « assistant IA (modèle Claude d'Anthropic) ») ;
+- conservation : durée de la session invitée (7 jours, constante exportée de `web-api.ts` au lieu d'être locale) et règle WhatsApp simulé (7 jours, spec 002).
+
+Sections : ce que fait BienAIder ; qui vous répond ; ce que deviennent vos messages ; ce qui est simulé aujourd'hui ; ce qui n'existe pas encore. Mention « Texte provisoire, en cours de relecture » tant que US-061 n'est pas close.
+
+## Responsive et accessibilité (US-005)
+
+- Revue manuelle à 320, 390, 1366 px avec les outils du navigateur ; correction des débordements (`min-w-0`, `overflow-wrap:anywhere` sur les titres de projet).
+- `@media (prefers-reduced-motion: reduce)` dans `globals.css` neutralise transitions et animations.
+- Cibles interactives : classe utilitaire `min-h-11` (44 px) vérifiée sur boutons et liens de navigation.
+- La recette automatisée (Playwright) arrive en 001b et couvrira rétroactivement ces écrans.
+
+## Tests
+
+- `latestForSession` : test d'intégration dans `project-service.test.mts` (session vide, deux projets, session expirée, session d'un autre).
+- `visitor.ts` : test unitaire du choix du libellé moteur et de l'absence de projet sans cookie valide.
+
+## Risques
+
+| Risque | Parade |
+|---|---|
+| `page.tsx` dynamique ralentit l'accueil | Requête unique indexée (`anonymousSessionId`), aucun appel au moteur |
+| Texte `/a-propos` en décalage avec la réalité | Valeurs lues à l'exécution ; relecture à chaque changement de moteur |
+| Fuite d'informations du projet sur l'accueil | La carte n'expose que titre, maturité et date, et seulement au détenteur du cookie |

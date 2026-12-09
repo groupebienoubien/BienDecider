@@ -39,7 +39,7 @@ L'interface serveur [`src/lib/conversation/maquette-engine.mts`](../../src/lib/c
 
 - `node:test` reste le runner standard, sans framework supplémentaire.
 - Node 24 exécute directement les tests TypeScript du Core avec `node --test`, sans dépendance de transpilation.
-- Playwright n'appartient pas à ce socle et reste une tâche de 001-B.
+- Playwright n'appartient pas à ce socle et reste une tâche de 001b.
 
 Aucune dépendance de test n'est installée avant validation de ce plan.
 

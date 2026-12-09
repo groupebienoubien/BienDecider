@@ -93,7 +93,7 @@ L'entrepreneur authentifié et le développeur sont des consommateurs futurs de 
 - [ ] Aucun message proactif ne peut être envoyé par cette tranche.
 - [ ] Le modèle de données réserve un rattachement ultérieur sans supposer qu'un numéro donne accès à un compte ; le parcours effectif est testé dans 004.
 - [ ] Toute conversation ou tentative modifiant le projet reste traçable par projet, version et canal, sans exposer l'historique aux autres utilisateurs.
-- [ ] Les dix rubriques universelles et les blocs optionnels partagent le même stockage typé et la même logique de versionnement. Les opérations d'ajout, de retrait et de renommage de blocs spécialisés sont reportées à 001-B ou 003, quand un producteur de blocs existera.
+- [ ] Les dix rubriques universelles et les blocs optionnels partagent le même stockage typé et la même logique de versionnement. Les opérations d'ajout, de retrait et de renommage de blocs spécialisés sont reportées à 001b ou 003, quand un producteur de blocs existera.
 - [ ] Un champ proposé, un champ confirmé, une inconnue explicite et un conflit ne sont jamais confondus.
 - [ ] Une suggestion IA est appliquée comme suggestion jusqu'à acceptation, correction ou rejet.
 - [ ] Une modification substantielle crée une nouvelle version réadressable sans dupliquer la conversation.

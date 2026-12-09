@@ -33,7 +33,7 @@
 ## D. Adaptateur Web
 
 - [x] Faire utiliser le Core commun au parcours de création de projet.
-- [x] Conserver un affichage identique à la maquette pour l'accueil et la conversation du périmètre 002 (recette visuelle exhaustive en 001-B).
+- [x] Conserver un affichage identique à la maquette pour l'accueil et la conversation du périmètre 002 (recette visuelle exhaustive en 001b).
 - [x] Ajouter le statut du canal dans le projet comme information secondaire.
 - [x] Exposer le dernier canal comme information secondaire, sans en faire un droit d'accès.
 - [x] Bloquer tout contrôle de connexion à un compte jusqu'à la spec 004.
@@ -44,7 +44,7 @@
 - [x] Supporter texte court et sélection d'une réponse rapide.
 - [x] Simuler un message dupliqué et vérifier l'idempotence.
 - [x] Tester l'isolation de plusieurs projets appartenant à une même session.
-- Reporté à 001-B ou 003 : tester l'ajout, le retrait et le renommage de blocs spécialisés, quand un producteur de blocs existera.
+- Reporté à 001b ou 003 : tester l'ajout, le retrait et le renommage de blocs spécialisés, quand un producteur de blocs existera.
 - [x] Simuler une reprise Web après WhatsApp, puis WhatsApp après correction Web.
 - [x] Afficher systématiquement que le canal est simulé.
 

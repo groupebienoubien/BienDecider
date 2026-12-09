@@ -8,33 +8,34 @@ Principe directeur : **le comportement et l'aspect de la maquette font foi.** Le
 
 | Spec | Thème | État | Dépend de |
 |---|---|---|---|
-| 001 | Parcours entrepreneur (accueil, espace de travail, fiche) | Brouillon, découpé en 001-A et 001-B ci-dessous | — |
+| 001 | Fondations et accueil (`specs/001-fondations-accueil/`) | Spec, plan et tâches rédigés, à valider | — |
+| 001b | Espace de travail : conversation et fiche vivante (`specs/001b-espace-de-travail/`) | Spec, plan et tâches rédigés, à valider | 002, 003 |
 | 002 | Socle multicanal (contrat Core, persistance, canaux) | Rédigée, arbitrages validés le 8 décembre | — |
 | 003 | Compagnon LLM | Validée, en développement (`specs/003-compagnon-llm/`) | 002 |
-| 004 | Comptes et « Mes projets » | À rédiger | 002 |
-| 005 | Partage et publication | À rédiger | 001-B, 004 |
-| 006 | Développeurs et mise en relation | À rédiger | 004, 005 |
+| 004 | Comptes et « Mes projets » (`specs/004-comptes/`) | Spec, plan et tâches rédigés, à valider | 002, 001b |
+| 005 | Partage et publication (`specs/005-partage-publication/`) | Spec, plan et tâches rédigés, à valider | 001b, 004 |
+| 006 | Développeurs et mise en relation (`specs/006-developpeurs-mise-en-relation/`) | Spec, plan et tâches rédigés, à valider | 004, 005 |
 | 007 | Qualité transverse | À rédiger | toutes |
 
 Séquence proposée :
-1. **001-A** Fondations et accueil (indépendant, premier déploiement visible).
+1. **001** Fondations et accueil (indépendant, premier déploiement visible).
 2. **002** Core conversationnel et persistance (le plan 002 prévoit de porter ensuite la première tranche entrepreneur sur ce socle).
 3. **003** Compagnon LLM branché derrière le Core, avec son banc d'évaluation.
-4. **001-B** Espace de travail : conversation et fiche vivante.
+4. **001b** Espace de travail : conversation et fiche vivante.
 5. **004**, puis **005**, puis **006**, puis **007**.
 
 Raison : le compagnon est le risque principal (qualité, coût, RGPD). Le mesurer sur un banc avant de construire l'interface autour de lui évite de redessiner l'écran de conversation.
 
 ## User stories
 
-### 001-A · Fondations et accueil
+### 001 · Fondations et accueil
 - **US-001** Identité visuelle : je retrouve le papier chaud, le vert forêt, Fraunces et Inter de la maquette sur toutes les pages. *(amorcé : tokens et polices déjà portés)*
 - **US-002** Navigation : en-tête avec logo et liens selon le rôle, pied de page, lien « Aller au contenu », annonces vocales.
 - **US-003** Accueil : promesse, saisie immédiate, trois amorces qui remplissent la saisie sans l'envoyer, mode d'emploi en trois étapes, aperçu de fiche, reprise du projet en cours.
 - **US-004** Page « Ce qui est réel » : réécrite pour la production (le compagnon est une IA, ce que deviennent les données).
 - **US-005** Responsive et accessibilité de base : pas de débordement à 320, 390 et 1366 px, focus visible, cibles de 44 px, mouvements réduits.
 
-### 001-B · Espace de travail : conversation et fiche vivante
+### 001b · Espace de travail : conversation et fiche vivante
 - **US-020** Envoyer un message et lire la réponse : indicateur « BienAIder écrit », envoi bloqué pendant la réponse, annonce vocale, erreurs lisibles.
 - **US-021** Réponse présentée comme la maquette : encadré « ajouté à votre fiche » séparé du texte, une seule question par réponse.
 - **US-022** Fiche vivante : 10 rubriques, acquises d'abord, « Encore à aborder » cliquable ; panneau à droite sur ordinateur, volet « Voir ma fiche » sur mobile (Échap pour fermer).
@@ -58,11 +59,13 @@ Voir `specs/003-compagnon-llm/spec.md` (US-010 à US-019).
 - **US-032** Le projet commencé en invité est rattaché au compte à la connexion ; un projet n'est accessible qu'à son propriétaire.
 - **US-033** « Mes projets » : brouillon ou publié, pastille de réponses en attente, nouveau projet avec confirmation.
 - **US-034** « Mon compte » : nom, e-mail, profil public, notifications, mot de passe, suppression du compte et de ses données.
+- **US-035** Rôles et accès : liens d'en-tête selon le rôle, page « non disponible avec ce compte ».
+- **US-036** (lot B) Rattacher WhatsApp (simulé) au compte par code à usage unique, révocable.
 
 ### 005 · Partage et publication
 - **US-040** Aperçu exact de ce que lira le développeur (brief sans conversation ni identité).
 - **US-041** Détection des coordonnées (e-mail, téléphone, lien, adresse) qui bloque la publication.
-- **US-042** Choix privé, partagé ou public ; consentement explicite obligatoire.
+- **US-042** Choix privé, lien privé ou public ; consentement explicite obligatoire.
 - **US-043** Publication refusée sans maturité « Prêt à partager » ni compte ; liste de contrôle des manques.
 - **US-044** Modification après publication : brouillon privé, republication volontaire.
 
@@ -88,8 +91,9 @@ Paiement, tarifs et contrats, modération. WhatsApp réel (Meta) : chantier sép
 ## Décisions ouvertes
 | Sujet | Spec |
 |---|---|
-| Solution d'authentification | 004 |
-| Fournisseur d'e-mail transactionnel | 004, 006 |
-| Réseau restreint ou candidatures ouvertes ; qualification des développeurs | 006 |
-| Anonymisation et visibilité avant accord | 005 |
+| ~~Solution d'authentification~~ Tranché le 9 décembre : maison (e-mail, mot de passe `scrypt`, sessions en base) | 004 |
+| ~~Fournisseur d'e-mail transactionnel~~ Tranché le 9 décembre : Brevo (UE), API HTTP sans SDK | 004, 006 |
+| ~~Réseau restreint ou candidatures ouvertes~~ Tranché le 9 décembre : inscription ouverte, profil déclaratif signalé comme non vérifié | 006 |
+| ~~Visibilité à la publication~~ Tranché le 9 décembre : privé, lien privé, public | 005 |
+| Anonymisation : prénom révélé après acceptation (D26), secteur visible ; détection de coordonnées sans anonymisation automatique | 005 |
 | Hébergement et conservation des conversations (Legal et DPO) | 002, 003, 007 |

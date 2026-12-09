@@ -18,8 +18,8 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | `js/core/util.js`, `js/data/lexicon.js`, `js/engine/model.js`, `understand.js`, `companion.js`, `adapter.js` | `src/lib/conversation/maquette-runtime.cjs` → `maquette-engine.mts` | Fait (002) : chargés sans DOM ni stockage navigateur, enveloppés dans le contrat Core (`contracts.ts`). |
 | Adaptateur LLM (non présent dans la maquette) | Derrière le Core, spec 003 | À faire. Clé dans `ANTHROPIC_API_KEY`, jamais côté client. |
 | `js/state/store.js` (localStorage) | `prisma/schema.prisma` + `src/lib/conversation/project-service.mts` | Fait (002) : projet, conversation, messages, faits, versions, session invitée. |
-| `js/ui/views-owner.js` (accueil, conversation) | `src/app/home-experience.tsx`, `src/app/projets/[id]/workspace.tsx` | Parcours branché sur le Core ; composition papier/forêt, bulles, notes « Ajouté à votre fiche », cartes de pistes (bouton « Choisir » sur la dernière réponse) et de récapitulatif, rubriques groupées, fiche latérale et volet mobile repris (002-D). Écarts assumés : comptes, « Mon projet », partage et espace développeurs (004–006) ; édition directe de la fiche et recette visuelle automatisée (001-B). |
-| `js/state/auth.js` (comptes simulés, hash non cryptographique) | Authentification réelle | Choix de la solution à décider en spec (hors maquette : décision ouverte D-10). Ne jamais reprendre `hash()`. |
+| `js/ui/views-owner.js` (accueil, conversation) | `src/app/home-experience.tsx`, `src/app/projets/[id]/workspace.tsx` | Parcours branché sur le Core ; composition papier/forêt, bulles, notes « Ajouté à votre fiche », cartes de pistes (bouton « Choisir » sur la dernière réponse) et de récapitulatif, rubriques groupées, fiche latérale et volet mobile repris (002-D). Écarts assumés : comptes, « Mon projet », partage et espace développeurs (004–006) ; édition directe de la fiche et recette visuelle automatisée (001b). |
+| `js/state/auth.js` (comptes simulés, hash non cryptographique) | Authentification réelle | Solution maison retenue (spec 004) : `scrypt` de Node, sessions en base, e-mails Brevo. Ne jamais reprendre `hash()`. |
 | `js/state/matching.js`, `data/demo.js` (profils fictifs) | Modèles Prisma + vraies publications | Les profils fictifs ne vont pas en production. |
 | `js/ui/*.js` | `src/app/**` (App Router) + `src/components/` | Navigation par ancre `#/...` → routes réelles. |
 
@@ -29,10 +29,10 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 |---|---|---|
 | `#/` | `/` | Livrée |
 | `#/conversation` | `/projets/[id]?conversation=…` (espace de travail) | Livrée (002) |
-| `#/partager` | `/projets/[id]/partager` | À spécifier (005) |
-| mes projets, compte | `/projets`, `/compte` | À spécifier (004) |
-| espace développeurs | `/developpeurs` | À spécifier (006) |
-| `#/a-propos` | `/a-propos` | À spécifier (001) |
+| `#/partager` | `/projets/[id]/partager` | Spécifiée (005), à développer |
+| mes projets, compte | `/projets`, `/compte` | Spécifiée (004), à développer |
+| espace développeurs | `/developpeurs` | Spécifiée (006), à développer |
+| `#/a-propos` | `/a-propos` | Spécifiée (001), à développer |
 
 API invité (002) : `POST /api/conversations`, `GET /api/conversations/[id]`, `POST /api/conversations/[id]/messages`.
 
@@ -44,7 +44,7 @@ L'espace Web sépare la maturité du projet des métadonnées de session : versi
 Selon `maquette/docs/PROJECT_STATUS.md` : WhatsApp réel, pièces jointes, paiement, modération. Comptes, autorisations et LLM sont des lots à part entière : une spec chacun. 002 prépare le contrat multicanal avec un WhatsApp simulé, sans connecter Meta.
 
 ## Tests
-`npm test` exécute avec `node:test` (Node 24, sans dépendance) les tests du Core `src/lib/conversation/*.test.mts` et le banc `maquette/tests/engine.test.cjs`. Le test d'intégration Prisma demande `CONVERSATION_TEST_DATABASE_URL` vers une base locale jetable et migrée. Playwright pour reprendre `e2e.cjs` reste à décider (001-B).
+`npm test` exécute avec `node:test` (Node 24, sans dépendance) les tests du Core `src/lib/conversation/*.test.mts` et le banc `maquette/tests/engine.test.cjs`. Le test d'intégration Prisma demande `CONVERSATION_TEST_DATABASE_URL` vers une base locale jetable et migrée. Playwright pour reprendre `e2e.cjs` reste à décider (001b).
 
 ## Vercel
 Projet : `groupe-bienou-bien/bien-decider`, branche de production `main` (`vercel.json`). Les déploiements ne se déclenchent que sur `main`.
