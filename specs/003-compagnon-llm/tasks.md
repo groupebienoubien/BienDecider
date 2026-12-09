@@ -39,7 +39,7 @@
 
 - [x] `npm run lint`, `npm test`, `npm run build` (86 tests, aucun ignoré, base locale jetable).
 - [x] Migration relue et appliquée à la main en production.
-- [x] Seuils atteints : le porteur peut activer `COMPANION_ENGINE=llm` sur Vercel. Activation non effectuée dans cette livraison.
+- [x] Seuils atteints : le porteur peut activer `COMPANION_ENGINE=llm` sur Vercel. Activé en production le 9 décembre 2026 ; le pied de page, `/a-propos` et l'espace de travail affichent le moteur réellement utilisé.
 
 ## G. Lot ultérieur
 

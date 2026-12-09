@@ -265,6 +265,7 @@ export function projectService(db: PrismaClient, engineOptions: EngineOptions = 
           projectVersion: row.project.version,
           title: row.project.title ?? automaticTitle(row.dialogue, fields),
           canUndo: row.undo !== null,
+          engine: conversationEngine(row.dialogue),
           maturity: row.project.maturity,
           summaryValidated: row.project.summaryValidated,
           lastChannel: row.project.lastChannel,

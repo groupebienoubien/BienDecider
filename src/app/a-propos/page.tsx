@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { configuredEngine } from "@/lib/conversation/engine.mts";
 import { guestSessionDays } from "@/lib/conversation/web-api";
 import { getSiteVisitor } from "@/lib/site/visitor";
 
@@ -21,7 +22,11 @@ export default async function AboutPage() {
           </section>
           <section>
             <h2 className="font-serif text-xl font-semibold text-forest">Qui vous répond</h2>
-            <p>Le compagnon applique des règles de dialogue, sans IA générative.</p>
+            {configuredEngine() === "llm" ? (
+              <p>Le compagnon est une IA générative (Claude, d’Anthropic) guidée par les règles de dialogue de BienAIder. Vos messages lui sont transmis pour produire les réponses. Elle peut se tromper : vous relisez et corrigez chaque élément de votre fiche. Les conversations commencées avant son activation continuent avec le moteur à règles.</p>
+            ) : (
+              <p>Le compagnon applique des règles de dialogue, sans IA générative.</p>
+            )}
           </section>
           <section>
             <h2 className="font-serif text-xl font-semibold text-forest">Ce que deviennent vos messages</h2>

@@ -25,6 +25,7 @@ type Conversation = {
   projectVersion: number;
   title: string | null;
   canUndo: boolean;
+  engine: "rules" | "llm";
   maturity: ProjectMaturity;
   summaryValidated: boolean;
   lastChannel: string | null;
@@ -470,7 +471,7 @@ export function ConversationWorkspace({
                 </button>
               </form>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
-                <p>Conversation simulée<span className="hidden sm:inline"> · Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne</span></p>
+                <p>{conversation.engine === "llm" ? "Réponses générées par IA" : "Conversation simulée"}<span className="hidden sm:inline"> · Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne</span></p>
                 <button className="web-sheet-toggle min-h-11 font-semibold text-forest underline" onClick={() => sheetDialog.current?.showModal()} type="button">Voir ma fiche</button>
                 <button className="min-h-11 text-forest underline disabled:opacity-40" disabled={sending || !conversation.canUndo} onClick={() => void mutate(`/api/conversations/${conversationId}/undo`, "POST", {})} type="button">Annuler mon dernier message</button>
               </div>

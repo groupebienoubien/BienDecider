@@ -31,6 +31,10 @@ export function conversationEngine(data: unknown): "rules" | "llm" {
   return parsed.data.engine ?? "rules";
 }
 
+export function configuredEngine(env: CompanionEnvironment = process.env): "rules" | "llm" {
+  return env.COMPANION_ENGINE === "llm" ? "llm" : "rules";
+}
+
 export function createEngineDialogue(env: CompanionEnvironment = process.env) {
   const engine = env.COMPANION_ENGINE ?? "rules";
   if (engine === "rules") return { ...encodeDialogue(createConversationState()), engine: "rules" as const };

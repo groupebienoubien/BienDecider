@@ -38,7 +38,7 @@ src/lib/site/visitor.ts       statut du visiteur (invité, plus tard compte) et 
 
 Composant serveur statique, sauf deux valeurs lues à l'exécution :
 
-- moteur actif : seul le moteur à règles est disponible avant l'intégration de 003 ; le raccordement à `COMPANION_ENGINE` (et la mise à jour du pied de page) fait partie de cette intégration ;
+- moteur actif : lu via `configuredEngine()` (`COMPANION_ENGINE`) pour la page et le pied de page ; l'espace de travail affiche le moteur fixé sur chaque conversation (« Conversation simulée » ou « Réponses générées par IA ») ;
 - accès : durée de la session invitée (7 jours, constante exportée de `web-api.ts`). La page distingue la fin d'accès de la suppression des données. Ne pas annoncer la purge WhatsApp de la spec 002 tant qu'elle n'est pas livrée.
 
 Sections : ce que fait BienAIder ; qui vous répond ; ce que deviennent vos messages ; ce qui est simulé aujourd'hui ; ce qui n'existe pas encore. Mention « Texte provisoire, en cours de relecture » tant que US-061 n'est pas close.
