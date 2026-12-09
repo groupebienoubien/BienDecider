@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "test": "node --test --test-concurrency=1 --test-timeout=60000 src/lib/conversation/*.test.mts src/lib/auth/*.test.mts src/lib/email/*.test.mts src/lib/publication/*.test.mts maquette/tests/engine.test.cjs",
+    "test": "node --test --test-concurrency=1 --test-timeout=60000 src/lib/conversation/*.test.mts src/lib/auth/*.test.mts src/lib/email/*.test.mts src/lib/publication/*.test.mts src/lib/matching/*.test.mts maquette/tests/engine.test.cjs",
     "test:e2e": "playwright test",
     "eval:companion": "node --env-file-if-exists=.env eval/companion.mts",
     "postinstall": "prisma generate"
