@@ -1,6 +1,6 @@
 # 005 — Tâches du partage et de la publication
 
-> Statut : implémentation et recette locale terminées ; push sur `main` autorisé par le porteur le 9 décembre 2026. Migration de production à appliquer à la main.
+> Statut : implémentation et recette locale terminées ; push sur `main` autorisé par le porteur le 9 décembre 2026. Migration de production appliquée à la main le 9 décembre 2026.
 
 ## A. Données
 
@@ -25,7 +25,7 @@
 ## D. Livraison
 
 - [x] `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`.
-- [ ] Migration appliquée à la main ; push sur `main` et vérification du déploiement Vercel.
+- [x] Migration appliquée à la main ; push sur `main` et vérification du déploiement Vercel.
 - [x] Mettre à jour `docs/maquette-vers-production.md` (route `/projets/[id]/partager`) et `specs/README.md`.
 
 Recette locale du 9 décembre 2026 : 100 tests unitaires/intégration/HTTP réussis sans aucun ignoré, 18 tests navigateur réussis sur le build de production (1366 et 390 px, contrôle à 320 px). Migration `20261209140000_publication` appliquée uniquement à une base locale dédiée à cette session. Un blocage TypeScript extérieur au lot a disparu pendant la session ; le fichier temporaire concerné n'a pas été modifié par ce lot. Livraison autorisée ensuite par le porteur.

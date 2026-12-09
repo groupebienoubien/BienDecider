@@ -24,7 +24,7 @@ Pas de code sans `spec.md` validée. Si le code diverge, la spec est mise à jou
 | 003 | Compagnon LLM | Livré, banc validé ; activation LLM manuelle | [spec](003-compagnon-llm/spec.md) · [plan](003-compagnon-llm/plan.md) · [tâches](003-compagnon-llm/tasks.md) |
 | 003b | Compagnon adaptatif et conversation fluide | Validée, en cours | [spec](003b-compagnon-adaptatif/spec.md) · [plan](003b-compagnon-adaptatif/plan.md) · [tâches](003b-compagnon-adaptatif/tasks.md) |
 | 004 | Comptes et « Mes projets » | Lots A et B simulé livrés et recettés ; migrations appliquées | [spec](004-comptes/spec.md) · [plan](004-comptes/plan.md) · [tâches](004-comptes/tasks.md) |
-| 005 | Partage et publication | Poussée sur main ; migration de production à appliquer à la main | [spec](005-partage-publication/spec.md) · [plan](005-partage-publication/plan.md) · [tâches](005-partage-publication/tasks.md) |
+| 005 | Partage et publication | Livrée ; migration appliquée | [spec](005-partage-publication/spec.md) · [plan](005-partage-publication/plan.md) · [tâches](005-partage-publication/tasks.md) |
 | 006 | Développeurs et mise en relation | Validée, à développer | [spec](006-developpeurs-mise-en-relation/spec.md) · [plan](006-developpeurs-mise-en-relation/plan.md) · [tâches](006-developpeurs-mise-en-relation/tasks.md) |
 | 007 | Qualité transverse | À rédiger | voir [BACKLOG.md](BACKLOG.md) |
 
