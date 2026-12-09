@@ -36,7 +36,10 @@ export function readSession(db: Prisma.TransactionClient, secret: string, now: D
     where: { secretHash: digestAccountSecret(secret), revokedAt: null, expiresAt: { gt: now } },
     select: {
       id: true, userId: true, expiresAt: true, lastUsedAt: true,
-      user: { select: { id: true, name: true, email: true, role: true, headline: true, skills: true, notifyByEmail: true } },
+      user: { select: {
+        id: true, name: true, email: true, role: true, headline: true, skills: true, notifyByEmail: true,
+        location: true, experience: true, availability: true, approach: true,
+      } },
     },
   });
 }

@@ -15,11 +15,16 @@ const passwordSchema = z.string().refine(validPasswordLength, "Le mot de passe d
 const nameSchema = z.string().trim().min(1, "Saisissez votre nom ou pseudonyme.").max(100);
 const developerSkills = z.array(z.string().trim().min(1).max(80)).min(1, "Saisissez au moins une compétence.").max(30);
 const loginSchema = z.object({ email: emailSchema, password: z.string().max(800) });
+const profileText = z.string().trim().max(200).optional();
 const profileSchema = z.object({
   name: nameSchema,
   email: emailSchema,
-  headline: z.string().trim().max(200).optional(),
+  headline: profileText,
   skills: z.array(z.string()).optional(),
+  location: profileText,
+  experience: profileText,
+  availability: profileText,
+  approach: profileText,
 });
 
 export const credentialsSchema = z.object({ email: emailSchema, password: passwordSchema });
@@ -170,7 +175,7 @@ export function accountService(db: PrismaClient) {
     async updateProfile(userId: string, input: unknown, currentPassword: string) {
       const parsed = profileSchema.safeParse(input);
       if (!parsed.success) return { status: "invalid_input", fields: z.flattenError(parsed.error).fieldErrors } as const;
-      const { name, email, headline, skills } = parsed.data;
+      const { name, email, headline, skills, location, experience, availability, approach } = parsed.data;
       const user = await db.user.findUnique({ where: { id: userId }, select: { email: true, role: true, passwordHash: true } });
       if (!user) return { status: "not_found" } as const;
       const changesEmail = user.email !== email;
@@ -185,7 +190,13 @@ export function accountService(db: PrismaClient) {
         return await db.$transaction(async (tx) => {
           const updated = await tx.user.updateMany({
             where: { id: userId, email: user.email, ...(changesEmail ? { passwordHash: user.passwordHash } : {}) },
-            data: { name, email, ...(developer ? { headline: headline || null, skills: developer.data } : {}) },
+            data: {
+              name, email,
+              ...(developer ? {
+                headline: headline || null, skills: developer.data, location: location || null,
+                experience: experience || null, availability: availability || null, approach: approach || null,
+              } : {}),
+            },
           });
           if (updated.count !== 1) return { status: "conflict" } as const;
           if (changesEmail) {

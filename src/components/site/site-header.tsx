@@ -35,12 +35,8 @@ export function SiteHeader({ variant = "home", visitor }: {
           )}
           {visitor.kind === "developer" && (
             <>
-              <span aria-disabled="true" className="web-nav-link text-ink-3 max-[479px]:hidden" title="Disponible prochainement">
-                Projets publiés
-              </span>
-              <span aria-disabled="true" className="web-nav-link text-ink-3 max-[479px]:hidden" title="Disponible prochainement">
-                Mes échanges
-              </span>
+              <Link className="web-nav-link max-[479px]:hidden" href="/developpeurs">Projets publiés</Link>
+              <Link className="web-nav-link max-[479px]:hidden" href="/developpeurs/echanges">Mes échanges</Link>
             </>
           )}
           {visitor.kind === "guest" ? (
@@ -56,6 +52,7 @@ export function SiteHeader({ variant = "home", visitor }: {
                   <small>{roles[visitor.kind]} · {visitor.email}</small>
                 </p>
                 {visitor.kind === "entrepreneur" && <Link href="/projets">Mes projets</Link>}
+                {visitor.kind === "developer" && <Link href="/developpeurs/echanges">Mes échanges</Link>}
                 <Link href="/compte">Mon compte</Link>
                 <form action={logoutAction}>
                   <button type="submit">Se déconnecter</button>

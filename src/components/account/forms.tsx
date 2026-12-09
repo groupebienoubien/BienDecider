@@ -127,8 +127,13 @@ function SectionTitle({ children }: { children: string }) {
   return <h2 className="font-serif text-xl font-semibold text-forest">{children}</h2>;
 }
 
+type PublicProfile = {
+  headline: string | null; skills: string[]; location: string | null;
+  experience: string | null; availability: string | null; approach: string | null;
+};
+
 export function ProfileForm({ user }: {
-  user: { name: string; email: string; role: "entrepreneur" | "developer"; headline: string | null; skills: string[] };
+  user: { name: string; email: string; role: "entrepreneur" | "developer" } & PublicProfile;
 }) {
   const [state, action] = useActionState(updateProfileAction, initialFormState);
   const developer = user.role === "developer";
@@ -143,11 +148,20 @@ export function ProfileForm({ user }: {
       />
       {developer && (
         <>
+          <p className="text-sm text-ink-2">
+            Visible par les entrepreneurs à qui vous vous manifestez, avec la mention « Profil déclaratif, non vérifié ».
+          </p>
           <Field defaultValue={user.headline ?? ""} label="Accroche" name="headline" required={false} state={state} />
           <Field
             defaultValue={user.skills.join(", ")} hint="Séparées par des virgules."
             label="Compétences" name="skills" state={state}
           />
+          <Field defaultValue={user.location ?? ""} label="Localisation" name="location" required={false} state={state} />
+          <Field defaultValue={user.experience ?? ""} hint="Par exemple : 6 ans, projets pour des commerces."
+            label="Expérience" name="experience" required={false} state={state} />
+          <Field defaultValue={user.availability ?? ""} hint="Par exemple : deux jours par semaine dès janvier."
+            label="Disponibilité" name="availability" required={false} state={state} />
+          <Field defaultValue={user.approach ?? ""} label="Façon de travailler" name="approach" required={false} state={state} />
         </>
       )}
       <Submit variant="secondary">Enregistrer</Submit>
@@ -182,7 +196,7 @@ export function DeleteAccountForm({ role }: { role: "entrepreneur" | "developer"
       <p className="text-ink-2">
         {role === "entrepreneur"
           ? "Votre compte et tous vos projets, conversations et fiches seront effacés définitivement."
-          : "Votre compte et votre profil public seront effacés définitivement."}
+          : "Votre compte, votre profil public, vos manifestations d’intérêt et vos échanges seront effacés définitivement."}
       </p>
       <Field autoComplete="current-password" label="Mot de passe" name="currentPassword" state={state} type="password" />
       <Submit variant="danger">Supprimer définitivement</Submit>

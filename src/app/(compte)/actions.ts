@@ -170,11 +170,16 @@ export async function updateProfileAction(previous: FormState, formData: FormDat
   const values = {
     name: text(formData, "name"), email: text(formData, "email"),
     headline: text(formData, "headline"), skills: text(formData, "skills"),
+    location: text(formData, "location"), experience: text(formData, "experience"),
+    availability: text(formData, "availability"), approach: text(formData, "approach"),
   };
   const developer = account.user.role === "developer";
   const result = await accountService(getPrisma()).updateProfile(account.userId, {
     name: values.name, email: values.email,
-    ...(developer ? { headline: values.headline, skills: skillsOf(values.skills) } : {}),
+    ...(developer ? {
+      headline: values.headline, skills: skillsOf(values.skills), location: values.location,
+      experience: values.experience, availability: values.availability, approach: values.approach,
+    } : {}),
   }, text(formData, "currentPassword"));
   if (result.status === "invalid_input") return answer(previous, values, { errors: firstErrors(result.fields) });
   if (result.status === "invalid_credentials") {

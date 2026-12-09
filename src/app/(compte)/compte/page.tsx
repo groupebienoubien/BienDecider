@@ -22,7 +22,7 @@ export default async function AccountPage() {
       <p className="mt-3 flex flex-wrap items-center gap-2 text-ink-2">
         <span className="web-tag">{roles[user.role]}</span> <span className="break-all">{user.email}</span>
       </p>
-      <ProfileForm user={{ name: user.name, email: user.email, role: user.role, headline: user.headline, skills: user.skills }} />
+      <ProfileForm user={user} />
       <NotificationsForm notifyByEmail={user.notifyByEmail} role={user.role} />
       <PasswordForm />
       <WhatsAppLinkSection
