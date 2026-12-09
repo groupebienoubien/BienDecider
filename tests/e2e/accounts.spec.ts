@@ -1,4 +1,18 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
+
+const dossierOpen = (process.env.E2E_DEVELOPER_ONBOARDING_ENABLED ?? "1") === "1";
+
+async function registerDeveloper(page: Page) {
+  await page.goto("/inscription?role=developpeur");
+  const registration = page.getByRole("form", { name: "Créer un compte" });
+  await registration.getByLabel("Nom ou pseudonyme", { exact: true }).fill("Développeur fictif");
+  await registration.getByLabel("Adresse e-mail", { exact: true }).fill(`dossier-${crypto.randomUUID()}@example.test`);
+  await registration.getByLabel("Mot de passe", { exact: true }).fill("Mot de passe E2E local");
+  await registration.getByLabel("Compétences").fill("TypeScript");
+  await registration.getByRole("checkbox").check();
+  await registration.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page).toHaveURL(/\/compte$/);
+}
 
 test("inscription, retour protégé, projets, connexion et suppression", async ({ page }) => {
   const email = `e2e-${crypto.randomUUID()}@example.org`;
@@ -12,6 +26,23 @@ test("inscription, retour protégé, projets, connexion et suppression", async (
   await page.getByRole("checkbox", { name: /conditions d’utilisation/ }).check();
   await page.getByRole("button", { name: "Créer mon compte" }).click();
   await expect(page).toHaveURL(/\/compte$/);
+  const accountTabs = page.getByRole("navigation", { name: "Rubriques de mon compte" });
+  await expect(accountTabs.getByRole("link", { name: "Profil" })).toHaveAttribute("aria-current", "page");
+  await expect(accountTabs.getByRole("link", { name: "Dossier professionnel" })).toHaveCount(0);
+  await expect(page.getByRole("form", { name: "Supprimer mon compte" })).toHaveCount(0);
+  const notificationsTab = accountTabs.getByRole("link", { name: "Notifications" });
+  await notificationsTab.press("Enter");
+  await expect(notificationsTab).toHaveAttribute("aria-current", "page");
+  const notifications = page.getByRole("form", { name: "Notifications" });
+  const notify = notifications.getByRole("checkbox");
+  const nextValue = !(await notify.isChecked());
+  await notify.setChecked(nextValue);
+  await notifications.getByRole("button", { name: "Enregistrer" }).click();
+  await expect(notifications.getByRole("status")).toHaveText("Enregistré");
+  await page.reload();
+  await expect(notify).toBeChecked({ checked: nextValue });
+  await expect(page.getByRole("form", { name: "Informations" })).toHaveCount(0);
+  await accountTabs.getByRole("link", { name: "Sécurité" }).click();
   await page.getByRole("button", { name: "Se déconnecter", exact: true }).click();
   await page.goto("/projets");
   await expect(page).toHaveURL(/connexion.*retour=%2Fprojets/);
@@ -35,7 +66,7 @@ test("inscription, retour protégé, projets, connexion et suppression", async (
   await page.locator("summary").filter({ hasText: "Supprimer" }).click();
   await page.getByRole("button", { name: "Confirmer la suppression" }).click();
   await expect(page.getByText("Aucun projet pour l’instant")).toBeVisible();
-  await page.goto("/compte");
+  await page.goto("/compte/securite");
   const deletion = page.getByRole("form", { name: "Supprimer mon compte" });
   await deletion.getByLabel("Mot de passe", { exact: true }).fill(password);
   await deletion.getByRole("button", { name: "Supprimer définitivement" }).click();
@@ -43,15 +74,13 @@ test("inscription, retour protégé, projets, connexion et suppression", async (
 });
 
 test("Dossier développeur : brouillon reprenable et revue inaccessible au candidat", async ({ page }) => {
-  await page.goto("/inscription?role=developpeur");
-  const registration = page.getByRole("form", { name: "Créer un compte" });
-  await registration.getByLabel("Nom ou pseudonyme", { exact: true }).fill("Développeur fictif");
-  await registration.getByLabel("Adresse e-mail", { exact: true }).fill(`dossier-${crypto.randomUUID()}@example.test`);
-  await registration.getByLabel("Mot de passe", { exact: true }).fill("Mot de passe E2E local");
-  await registration.getByLabel("Compétences").fill("TypeScript");
-  await registration.getByRole("checkbox").check();
-  await registration.getByRole("button", { name: "Créer mon compte" }).click();
-  await page.getByRole("link", { name: "Dossier développeur", exact: true }).click();
+  test.skip(!dossierOpen, "Le dépôt doit être ouvert pour ce scénario.");
+  await registerDeveloper(page);
+  await page.goto("/compte#documents-profil");
+  await expect(page.getByRole("heading", { name: "Documents du profil" })).toBeVisible();
+  const dossierTab = page.getByRole("link", { name: "Dossier professionnel", exact: true });
+  await dossierTab.click();
+  await expect(dossierTab).toHaveAttribute("aria-current", "page");
   await expect(page.getByRole("heading", { name: "État du dossier : À compléter" })).toBeVisible();
   const business = page.getByRole("form", { name: "Votre activité professionnelle" });
   const status = business.getByLabel("Statut professionnel");
@@ -76,4 +105,14 @@ test("Dossier développeur : brouillon reprenable et revue inaccessible au candi
   await expect(business.getByLabel("SIRET à 14 chiffres")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Soumettre mon dossier" })).toHaveCount(0);
   expect((await page.goto("/compte/revue-developpeurs"))?.status()).toBe(404);
+});
+
+test("Dossier fermé : aucun onglet et retour au profil depuis un ancien lien", async ({ page }) => {
+  test.skip(dossierOpen, "Exécuter avec E2E_DEVELOPER_ONBOARDING_ENABLED=0.");
+  await registerDeveloper(page);
+  await expect(page.getByRole("link", { name: "Dossier professionnel" })).toHaveCount(0);
+  await page.goto("/compte/dossier-developpeur");
+  await expect(page.getByText(/La vérification de l’activité professionnelle n’est pas encore ouverte/)).toBeVisible();
+  await page.getByRole("link", { name: "Retour à mon profil" }).click();
+  await expect(page.getByRole("link", { name: "Profil", exact: true })).toHaveAttribute("aria-current", "page");
 });

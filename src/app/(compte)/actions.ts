@@ -162,7 +162,7 @@ export async function revokeWhatsAppLinkAction(previous: FormState, formData: Fo
   if (result.status === "not_found") {
     return answer(previous, {}, { message: "Ce rattachement n’est plus actif." });
   }
-  revalidatePath("/compte");
+  revalidatePath("/compte/notifications");
   return answer(previous, {}, { saved: true });
 }
 
@@ -198,7 +198,7 @@ export async function notificationsAction(previous: FormState, formData: FormDat
   const account = await signedIn();
   const notify = formData.get("notify") === "on";
   await accountService(getPrisma()).updateNotifications(account.userId, notify);
-  revalidatePath("/compte");
+  revalidatePath("/compte/notifications");
   return answer(previous, { notify: notify ? "on" : "" }, { saved: true });
 }
 

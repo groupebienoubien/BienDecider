@@ -70,7 +70,7 @@ export function ExpressPanel({ visitorKind, target, retour, interest, withdrawn,
   }
   if (eligibility !== "eligible") return (
     <section aria-label="Se manifester" className={panel}>
-      <h2 className="font-serif text-xl text-forest">Votre dossier développeur</h2>
+      <h2 className="font-serif text-xl text-forest">Votre dossier professionnel</h2>
       {eligibility === "incomplete" ? (
         <>
           <p className="mt-2">Pour vous manifester, votre dossier professionnel doit être complet et vérifié.</p>

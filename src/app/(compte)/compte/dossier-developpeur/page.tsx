@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   requestDeveloperEmailAction, saveCommitmentsAction, submitDossierAction,
 } from "./actions";
+import { AccountHeader } from "@/components/account/account-header";
 import { DeveloperBusinessForm } from "@/components/account/developer-business-form";
 import { Submit } from "@/components/account/form";
 import { requireUser } from "@/lib/auth/current";
@@ -12,7 +13,7 @@ import {
 } from "@/lib/auth/developer-policy";
 import { getPrisma } from "@/lib/prisma";
 
-export const metadata: Metadata = { title: "Dossier développeur · BienDecider", robots: { index: false, follow: false } };
+export const metadata: Metadata = { title: "Dossier professionnel · Mon compte · BienDecider", robots: { index: false, follow: false } };
 
 const panel = "mt-6 space-y-3 rounded-lg border border-line-2 bg-surface p-5 sm:p-8";
 const titles = {
@@ -51,9 +52,12 @@ export default async function DeveloperDossierPage({ searchParams }: PageProps<"
   const policy = developerPolicy();
   if (!policy) return (
     <>
-      <h1 className="web-hero-title">Dossier développeur</h1>
-      <p className="mt-4">Le dépôt de dossier n’est pas ouvert pour le moment. Vous pouvez consulter votre compte et les fiches publiées.</p>
-      <Link className="mt-4 inline-flex min-h-11 items-center text-forest underline" href="/compte">Retour à mon compte</Link>
+      <AccountHeader user={user} />
+      <section className={panel}>
+        <h2 className="font-serif text-xl font-semibold text-forest">Dossier professionnel</h2>
+        <p>La vérification de l’activité professionnelle n’est pas encore ouverte. Vous pouvez préparer votre profil et consulter les fiches publiées, mais pas encore vous manifester pour un projet.</p>
+        <Link className="inline-flex min-h-11 items-center text-forest underline" href="/compte">Retour à mon profil</Link>
+      </section>
     </>
   );
   const dossier = await developerDossierService(getPrisma(), policy).read(userId);
@@ -73,8 +77,8 @@ export default async function DeveloperDossierPage({ searchParams }: PageProps<"
   const lastDecision = dossier?.reviews[0];
   return (
     <>
-      <Link className="inline-flex min-h-11 items-center text-forest underline" href="/compte">← Mon compte</Link>
-      <h1 className="web-hero-title">Dossier développeur</h1>
+      <AccountHeader active="dossier" user={user} />
+      <h2 className="mt-6 font-serif text-2xl font-semibold text-forest">Dossier professionnel</h2>
       <p className="mt-3">Votre dossier doit être complet et votre activité vérifiée avant toute mise en relation. La vérification ne certifie pas vos compétences.</p>
       {notice && <p className="web-tag ok mt-4" role="status">{notice}</p>}
       {error && <p className="mt-4 rounded-md bg-danger-100 p-3 text-danger" role="alert">{error}</p>}

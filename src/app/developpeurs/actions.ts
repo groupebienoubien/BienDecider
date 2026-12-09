@@ -37,7 +37,7 @@ const expressErrors = {
   not_found: "Cette fiche n’est plus disponible.",
   withdrawn: "Le porteur a retiré cette fiche : il n’est plus possible de se manifester.",
   not_developer: "Se manifester n’est pas disponible avec ce compte.",
-  incomplete: "Votre dossier professionnel doit être complet et vérifié avant de vous manifester. Consultez Mon compte → Dossier développeur.",
+  incomplete: "Votre dossier professionnel doit être complet et vérifié avant de vous manifester. Consultez Mon compte → Dossier professionnel.",
   unavailable: "Les nouvelles mises en relation ne sont pas ouvertes pour le moment.",
   already_expressed: "Vous vous êtes déjà manifesté pour ce projet.",
   rate_limited: "Vous avez atteint la limite de 20 manifestations par jour. Réessayez demain.",

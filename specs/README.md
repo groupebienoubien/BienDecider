@@ -31,5 +31,6 @@ Pas de code sans `spec.md` validée. Si le code diverge, la spec est mise à jou
 | 009 | Pièces jointes : idées, profils et échanges | Livrée ; migration à appliquer à la main | [spec](009-pieces-jointes/spec.md) · [plan](009-pieces-jointes/plan.md) · [tâches](009-pieces-jointes/tasks.md) |
 | 010 | Dossier développeur et conformité de la mise en relation | Implémentée et vérifiée en local ; ouverture MVP à préparer | [spec](010-conformite-developpeurs/spec.md) · [plan](010-conformite-developpeurs/plan.md) · [tâches](010-conformite-developpeurs/tasks.md) |
 | 011 | Compte administrateur et monitoring | Livrée ; migration appliquée en production | [spec](011-monitoring-admin/spec.md) · [plan](011-monitoring-admin/plan.md) · [tâches](011-monitoring-admin/tasks.md) |
+| 012 | Mon compte par onglets | Implémentée et vérifiée en local | [spec](012-compte-onglets/spec.md) · [plan](012-compte-onglets/plan.md) · [tâches](012-compte-onglets/tasks.md) |
 
 Mettre ce tableau à jour quand un statut change.

@@ -31,6 +31,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       ...developerTestEnv,
+      DEVELOPER_ONBOARDING_ENABLED: process.env.E2E_DEVELOPER_ONBOARDING_ENABLED ?? developerTestEnv.DEVELOPER_ONBOARDING_ENABLED,
       DATABASE_URL: databaseUrl,
       DATABASE_POOL_MAX: "1",
       NEXT_DIST_DIR: ".next-e2e",

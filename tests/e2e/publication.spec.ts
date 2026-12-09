@@ -121,7 +121,7 @@ test("F : compte sur place, coordonnées, lien figé, republication, régénéra
     expect((await reader.goto(regenerated!))?.status()).toBe(404);
     await page.goto("/projets");
     await expect(page.getByText("Brouillon privé", { exact: true })).toBeVisible();
-    await page.goto("/compte");
+    await page.goto("/compte/securite");
     const deletion = page.getByRole("form", { name: "Supprimer mon compte" });
     await deletion.getByLabel("Mot de passe").fill("publication-test-123");
     await deletion.getByRole("button", { name: "Supprimer définitivement" }).click();
