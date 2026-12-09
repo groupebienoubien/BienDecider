@@ -1,0 +1,138 @@
+import { expect, test, type Page } from "@playwright/test";
+
+async function start(page: Page, text: string) {
+  await page.goto("/");
+  await page.getByRole("textbox").fill(text);
+  await page.getByRole("button", { name: /Commencer/ }).click();
+  await expect(page).toHaveURL(/\/projets\/.+conversation=/);
+  await expect(page.locator(".web-message.assistant")).toHaveCount(1);
+}
+
+async function say(page: Page, text: string) {
+  const count = await page.locator(".web-message.assistant").count();
+  await page.getByLabel("Votre réponse", { exact: true }).fill(text);
+  await page.getByRole("button", { name: "Envoyer votre réponse" }).click();
+  await expect(page.locator(".web-message.assistant")).toHaveCount(count + 1);
+}
+
+async function openSheet(page: Page) {
+  await expect(page.locator(".web-message.assistant").first()).toBeVisible();
+  const toggle = page.getByRole("button", { name: "Voir ma fiche", exact: true });
+  if (await toggle.isVisible()) {
+    await toggle.click();
+    return page.getByRole("dialog", { name: "Fiche du projet" });
+  }
+  return page.getByRole("complementary", { name: "Fiche du projet" });
+}
+
+test("A : idée précise, correction, récapitulatif et validation", async ({ page }) => {
+  await start(page, "Je veux une application de réservation pour mon club de padel avec paiement.");
+  await page.getByRole("button", { name: /^Confirmer/ }).click();
+  await expect(page.locator(".web-message.assistant")).toHaveCount(2);
+  for (const text of [
+    "Les adhérents appellent le club ou envoient un SMS, et on note sur un cahier.",
+    "On rate des réservations et on a des doubles réservations.", "Les adhérents et l’équipe du club.",
+    "Que les adhérents réservent seuls, sans appeler.", "Finalement sans paiement.",
+    "Avant la saison de printemps.", "Zéro double réservation et moitié moins d’appels.",
+  ]) await say(page, text);
+  await expect(page.locator(".web-recap").last()).toBeVisible();
+  await say(page, "Oui, c’est fidèle");
+  const sheet = await openSheet(page);
+  await expect(sheet.getByText("Prêt à relire", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Modifier Votre activité", exact: true }).click();
+  await sheet.getByRole("textbox", { name: /Votre activité — une idée par ligne/ }).fill("Gestion d’un club de padel");
+  await sheet.getByRole("button", { name: "Enregistrer la rubrique" }).click();
+  await expect(sheet.getByText("Modifié", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Prêt à relire", { exact: true })).toBeVisible();
+  if (await page.getByRole("dialog").isVisible()) await page.keyboard.press("Escape");
+  await say(page, "Le budget est limité à 3000 euros.");
+  const updatedSheet = await openSheet(page);
+  await expect(updatedSheet.getByText("Besoin clarifié", { exact: true })).toBeVisible();
+});
+
+test("B : problème flou, trois pistes et choix", async ({ page }) => {
+  await start(page, "Bonjour");
+  for (const text of ["Je suis kiné, et franchement l’administratif me tue",
+    "Les relances de patients qui oublient leurs rendez-vous", "Moi et ma secrétaire",
+    "Moins de rendez-vous ratés", "Proposez-moi des pistes"]) await say(page, text);
+  await expect(page.locator(".web-ideas").last().locator("li")).toHaveCount(3);
+  await page.getByRole("button", { name: /^Choisir la piste 2/ }).click();
+  await expect(page.locator(".web-message.user").last()).toContainText("La piste 2");
+});
+
+test("C : solution inconnue et rejet des pistes", async ({ page }) => {
+  await start(page, "On reçoit 50 mails par jour de clients et on s’y perd");
+  for (const text of ["Nous sommes une agence immobilière de 4 personnes",
+    "Tout arrive dans une seule boîte mail que tout le monde lit", "Toute l’équipe",
+    "Répondre à chaque client dans la journée", "Je ne sais pas"]) await say(page, text);
+  await expect(page.locator(".web-ideas").last().locator("li")).toHaveCount(3);
+  await say(page, "Aucune ne me convient");
+  await expect(page.getByRole("button", { name: /^Choisir la piste/ })).toHaveCount(0);
+});
+
+test("D : correction puis arbitrage d’une contradiction", async ({ page }) => {
+  await start(page, "Je veux une application mobile pour mes clients afin de commander en ligne.");
+  for (const text of ["En fait non, plutôt un simple site web", "Je tiens une pizzeria", "Je suis traiteur"]) await say(page, text);
+  await expect(page.locator(".web-message.assistant").last()).toContainText("?");
+  await say(page, "Je retiens la nouvelle");
+  const sheet = await openSheet(page);
+  await expect(sheet.getByText("Traiteur", { exact: true })).toBeVisible();
+  await expect(sheet.getByText("Une pizzeria", { exact: true })).toHaveCount(0);
+});
+
+test("E : reprise, édition clavier, origine, renommage, conflit et annulation", async ({ page: initialPage, context }) => {
+  await start(initialPage, "Je suis plombier et je perds trop de temps à préparer mes devis.");
+  const url = initialPage.url();
+  const page = await context.newPage();
+  await page.goto(url);
+  await expect(page.getByRole("status")).toContainText("Bon retour");
+  await page.reload();
+  await expect(page.getByText(/^Bon retour/)).toHaveCount(0);
+  let sheet = await openSheet(page);
+  await sheet.getByRole("button", { name: /^Voir l’origine/ }).first().click();
+  await expect(page.locator("[id^='message-']:focus")).toHaveCount(1);
+  sheet = await openSheet(page);
+  await sheet.getByRole("button", { name: "Modifier Votre activité", exact: true }).click();
+  await sheet.getByRole("textbox", { name: /Votre activité — une idée par ligne/ }).fill("Artisan plombier");
+  await sheet.getByRole("textbox", { name: /Votre activité — une idée par ligne/ }).press("Tab");
+  await sheet.getByRole("button", { name: "Enregistrer la rubrique" }).press("Enter");
+  await expect(sheet.getByText("Modifié", { exact: true })).toBeVisible();
+  await sheet.getByRole("button", { name: "Renommer le projet" }).click();
+  await sheet.getByRole("textbox", { name: "Titre du projet" }).fill("Mes devis");
+  await sheet.getByRole("button", { name: "Enregistrer le titre" }).click();
+  await expect(sheet.getByRole("heading", { name: "Mes devis" })).toBeVisible();
+  if (await page.getByRole("dialog").isVisible()) await page.keyboard.press("Escape");
+  const other = await context.newPage();
+  await other.goto(url);
+  await expect(other.locator(".web-message.assistant")).toHaveCount(1);
+  await say(page, "Je les prépare sur papier puis je recopie tout.");
+  await other.getByLabel("Votre réponse", { exact: true }).fill("Ma réponse conservée");
+  await other.getByRole("button", { name: "Envoyer votre réponse" }).click();
+  await expect(other.getByRole("alert").filter({ hasText: "autre onglet" })).toBeVisible();
+  await expect(other.getByLabel("Votre réponse", { exact: true })).toHaveValue("Ma réponse conservée");
+  await page.getByRole("button", { name: "Annuler mon dernier message" }).click();
+  await expect(page.getByLabel("Votre réponse", { exact: true })).toHaveValue("Je les prépare sur papier puis je recopie tout.");
+  await expect(page.locator(".web-message.assistant")).toHaveCount(1);
+  sheet = await openSheet(page);
+  await sheet.getByRole("button", { name: "Modifier Votre activité", exact: true }).click();
+  await sheet.getByRole("textbox", { name: /Votre activité — une idée par ligne/ }).fill("");
+  await sheet.getByRole("button", { name: "Enregistrer la rubrique" }).click();
+  await expect(sheet.getByRole("button", { name: "Votre activité", exact: true })).toBeVisible();
+  await other.close();
+});
+
+test("320 px : pas de débordement, lien d’évitement et volet clavier", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 780 });
+  for (const route of ["/", "/a-propos", "/connexion"]) {
+    await page.goto(route);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    await page.keyboard.press("Tab");
+    await expect(page.getByRole("link", { name: /contenu/i })).toBeFocused();
+  }
+  await start(page, "Je suis plombier.");
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole("button", { name: "Voir ma fiche" }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).not.toBeVisible();
+});

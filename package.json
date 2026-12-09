@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint --max-warnings 0",
-    "test": "node --test src/lib/conversation/*.test.mts src/lib/auth/*.test.mts src/lib/email/*.test.mts maquette/tests/engine.test.cjs",
+    "test": "node --test --test-concurrency=1 --test-timeout=60000 src/lib/conversation/*.test.mts src/lib/auth/*.test.mts src/lib/email/*.test.mts maquette/tests/engine.test.cjs",
+    "test:e2e": "playwright test",
     "eval:companion": "node --env-file-if-exists=.env eval/companion.mts",
     "postinstall": "prisma generate"
   },
@@ -25,6 +26,7 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@playwright/test": "^1.57.0",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^26",
     "@types/nodemailer": "^8.0.2",

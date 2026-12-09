@@ -1,0 +1,37 @@
+import { test, expect } from "@playwright/test";
+
+test("inscription, retour protégé, projets, connexion et suppression", async ({ page }) => {
+  const email = `e2e-${crypto.randomUUID()}@example.org`;
+  const password = "Mot de passe E2E local";
+  await page.goto("/compte");
+  await expect(page).toHaveURL(/connexion.*retour=%2Fcompte/);
+  await page.getByRole("link", { name: /Créer un compte/ }).click();
+  await page.getByLabel("Nom ou pseudonyme", { exact: true }).fill("Compte E2E");
+  await page.getByLabel("Adresse e-mail", { exact: true }).fill(email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await page.getByRole("checkbox", { name: /conditions d’utilisation/ }).check();
+  await page.getByRole("button", { name: "Créer mon compte" }).click();
+  await expect(page).toHaveURL(/\/compte$/);
+  await page.getByRole("button", { name: "Se déconnecter", exact: true }).click();
+  await page.goto("/projets");
+  await expect(page).toHaveURL(/connexion.*retour=%2Fprojets/);
+  await page.getByLabel("Adresse e-mail", { exact: true }).fill(email);
+  await page.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Se connecter", exact: true }).click();
+  await expect(page).toHaveURL(/\/projets$/);
+  await expect(page.getByText("Aucun projet pour l’instant")).toBeVisible();
+  await page.getByRole("link", { name: "Commencer un projet" }).click();
+  await page.getByRole("textbox").fill("Je suis boulanger et je veux préparer mes commandes.");
+  await page.getByRole("button", { name: /Commencer/ }).click();
+  await expect(page).toHaveURL(/\/projets\/.+conversation=/, { timeout: 15_000 });
+  await page.goto("/projets");
+  await expect(page.getByText("Brouillon privé", { exact: true })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Supprimer" }).click();
+  await page.getByRole("button", { name: "Confirmer la suppression" }).click();
+  await expect(page.getByText("Aucun projet pour l’instant")).toBeVisible();
+  await page.goto("/compte");
+  const deletion = page.getByRole("form", { name: "Supprimer mon compte" });
+  await deletion.getByLabel("Mot de passe", { exact: true }).fill(password);
+  await deletion.getByRole("button", { name: "Supprimer définitivement" }).click();
+  await expect(page).toHaveURL(/compte=supprime/);
+});
