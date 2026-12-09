@@ -18,7 +18,7 @@ Pas de code sans `spec.md` validée. Si le code diverge, la spec est mise à jou
 | Spec | Sujet | Statut | Fichiers |
 |---|---|---|---|
 | 000 | Socle | Terminée | [spec](000-socle/spec.md) · [plan](000-socle/plan.md) · [tâches](000-socle/tasks.md) |
-| 001 | Fondations et accueil | Validée, à développer | [spec](001-fondations-accueil/spec.md) · [plan](001-fondations-accueil/plan.md) · [tâches](001-fondations-accueil/tasks.md) |
+| 001 | Fondations et accueil | Implémentée | [spec](001-fondations-accueil/spec.md) · [plan](001-fondations-accueil/plan.md) · [tâches](001-fondations-accueil/tasks.md) |
 | 001b | Espace de travail : conversation et fiche vivante | Validée, à développer | [spec](001b-espace-de-travail/spec.md) · [plan](001b-espace-de-travail/plan.md) · [tâches](001b-espace-de-travail/tasks.md) |
 | 002 | Socle multicanal | En cours | [spec](002-socle-multicanal/spec.md) · [plan](002-socle-multicanal/plan.md) · [tâches](002-socle-multicanal/tasks.md) |
 | 003 | Compagnon LLM | Validée, en développement | [spec](003-compagnon-llm/spec.md) · [plan](003-compagnon-llm/plan.md) · [tâches](003-compagnon-llm/tasks.md) |

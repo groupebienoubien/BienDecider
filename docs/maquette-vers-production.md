@@ -32,7 +32,7 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | `#/partager` | `/projets/[id]/partager` | Spécifiée (005), à développer |
 | mes projets, compte | `/projets`, `/compte` | Spécifiée (004), à développer |
 | espace développeurs | `/developpeurs` | Spécifiée (006), à développer |
-| `#/a-propos` | `/a-propos` | Spécifiée (001), à développer |
+| `#/a-propos` | `/a-propos` | Livrée (001) : moteur à règles, accès invité de sept jours, limites du POC. L'expiration de l'accès ne supprime pas les données. |
 
 API invité (002) : `POST /api/conversations`, `GET /api/conversations/[id]`, `POST /api/conversations/[id]/messages`.
 

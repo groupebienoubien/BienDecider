@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from "node:crypto";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import type { CommandOrigin, CoreCommand, CoreResult } from "./contracts.ts";
+import type { CommandOrigin, CoreCommand, CoreResult, ProjectMaturity } from "./contracts.ts";
 import { prepareSubmission, resumeConversation, type VerifiedSession } from "./lifecycle.mts";
 import { sendConversationTurn } from "./maquette-engine.mts";
 import { encodeDialogue, recordedResult, restoreDialogue } from "./storage.mts";
@@ -11,6 +11,15 @@ export type SubmissionChannel = { channel: "web" } | { channel: "whatsapp"; exte
 type ConsentDecision = "granted" | "refused" | "revoked";
 const absent = { status: "not_found" } as const;
 const expired = { status: "expired" } as const;
+
+export type ProjectSummary = {
+  projectId: string;
+  conversationId: string;
+  title: string | null;
+  maturity: ProjectMaturity;
+  lastActivityAt: Date;
+  hasExchange: boolean;
+};
 
 function digest(secret: string) {
   return createHash("sha256").update(secret).digest("hex");
@@ -93,6 +102,27 @@ export function projectService(db: PrismaClient) {
           issuedSecret, expiresAt: session.expiresAt,
         };
       });
+    },
+
+    async latestForSession(secret: string): Promise<ProjectSummary | null> {
+      const now = new Date();
+      const current = await db.conversation.findFirst({
+        where: {
+          status: "active",
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+          project: { anonymousSession: { secretHash: digest(secret), invalidatedAt: null, expiresAt: { gt: now } } },
+        },
+        orderBy: [{ lastActivityAt: "desc" }, { id: "asc" }],
+        select: {
+          id: true, projectId: true, lastActivityAt: true, version: true,
+          project: { select: { title: true, maturity: true } },
+        },
+      });
+      if (!current) return null;
+      return {
+        projectId: current.projectId, conversationId: current.id, title: current.project.title,
+        maturity: current.project.maturity, lastActivityAt: current.lastActivityAt, hasExchange: current.version > 0,
+      };
     },
 
     read(secret: string, conversationId: string) {

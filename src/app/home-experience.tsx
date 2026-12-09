@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState } from "react";
+import { type FormEvent, type ReactNode, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { useAnnounce } from "@/components/site/live-region";
 
 const starters = [
@@ -11,13 +12,21 @@ const starters = [
   "J’ai déjà un projet précis",
 ];
 
-export function HomeExperience() {
+export function HomeExperience({ resume }: { resume?: ReactNode }) {
   const announce = useAnnounce();
   const router = useRouter();
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [workspace, setWorkspace] = useState("");
   const [loading, setLoading] = useState(false);
+  const ideaInput = useRef<HTMLTextAreaElement>(null);
+
+  function fillStarter(starter: string) {
+    const value = `${starter} : `;
+    flushSync(() => setText(value));
+    ideaInput.current?.focus();
+    ideaInput.current?.setSelectionRange(value.length, value.length);
+  }
 
   async function start(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,6 +80,7 @@ export function HomeExperience() {
             que vous relirez avant toute décision de partage.
           </p>
 
+          {resume}
           <form className="mt-6 rounded-lg border border-line-2 bg-surface p-4 shadow-2 focus-within:border-forest focus-within:ring-4 focus-within:ring-sage-100" onSubmit={start}>
             <label className="sr-only" htmlFor="project-idea">Décrivez votre idée ou votre problème</label>
             <textarea
@@ -79,6 +89,7 @@ export function HomeExperience() {
               maxLength={4000}
               onChange={(event) => setText(event.target.value)}
               placeholder="Par exemple : je passe mes soirées à préparer mes devis…"
+              ref={ideaInput}
               required
               value={text}
             />
@@ -101,7 +112,7 @@ export function HomeExperience() {
                 <button
                   className="min-h-11 rounded-full border border-line-2 bg-surface px-4 py-2 text-sm text-ink-2 hover:border-forest hover:text-forest"
                   key={starter}
-                  onClick={() => setText(`${starter} : `)}
+                  onClick={() => fillStarter(starter)}
                   type="button"
                 >
                   {starter}
@@ -112,7 +123,7 @@ export function HomeExperience() {
 
           {error && (
             <p className="mt-4 rounded-xl border border-danger/30 bg-danger-100 p-4 text-sm text-danger" role="alert">
-              {error} {workspace && <Link className="font-semibold underline" href={workspace}>Ouvrir mon projet</Link>}
+              {error} {workspace && <Link className="inline-flex min-h-11 items-center font-semibold underline" href={workspace}>Ouvrir mon projet</Link>}
             </p>
           )}
 

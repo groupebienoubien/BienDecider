@@ -1,5 +1,6 @@
 import { SiteFooter } from "@/components/site/site-footer";
 import { SiteHeader } from "@/components/site/site-header";
+import { getSiteVisitor } from "@/lib/site/visitor";
 import { ConversationWorkspace } from "./workspace";
 
 export default async function ProjectPage({
@@ -9,10 +10,10 @@ export default async function ProjectPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ conversation?: string }>;
 }) {
-  const [{ id: projectId }, { conversation: conversationId }] = await Promise.all([params, searchParams]);
+  const [{ id: projectId }, { conversation: conversationId }, visitor] = await Promise.all([params, searchParams, getSiteVisitor()]);
   return (
     <div className="web-chat bg-paper">
-      <SiteHeader variant="workspace" />
+      <SiteHeader variant="workspace" visitor={visitor} />
       <ConversationWorkspace conversationId={conversationId ?? ""} projectId={projectId} />
       <SiteFooter />
     </div>

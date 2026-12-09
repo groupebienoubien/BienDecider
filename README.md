@@ -93,7 +93,7 @@ POST /api/simulators/whatsapp/consent
 | Spec | Sujet | État |
 |---|---|---|
 | 000 | Socle | Terminée |
-| 001 | Fondations et accueil | Validée, à développer |
+| 001 | Fondations et accueil | Implémentée |
 | 001b | Espace de travail : conversation et fiche vivante | Validée, à développer |
 | 002 | Socle multicanal | En cours : adaptateur Web et consentement MVP simulé versionné intégrés ; restent notamment l'expiration à 7 jours, la recette multicanale et la revue DPO/Legal |
 | 003 | Compagnon LLM | Validée, en développement |

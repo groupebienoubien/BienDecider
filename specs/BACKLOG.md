@@ -8,7 +8,7 @@ Principe directeur : **le comportement et l'aspect de la maquette font foi.** Le
 
 | Spec | Thème | État | Dépend de |
 |---|---|---|---|
-| 001 | Fondations et accueil (`specs/001-fondations-accueil/`) | Validée, à développer | — |
+| 001 | Fondations et accueil (`specs/001-fondations-accueil/`) | Implémentée | — |
 | 001b | Espace de travail : conversation et fiche vivante (`specs/001b-espace-de-travail/`) | Validée, à développer | 002, 003 |
 | 002 | Socle multicanal (contrat Core, persistance, canaux) | Rédigée, arbitrages validés le 8 décembre | — |
 | 003 | Compagnon LLM | Validée, en développement (`specs/003-compagnon-llm/`) | 002 |

@@ -3,9 +3,10 @@ import { z } from "zod";
 import { getPrisma } from "@/lib/prisma";
 import { InvalidQuickReplyError } from "./maquette-engine.mts";
 import { projectService } from "./project-service.mts";
+import { guestCookieName, guestSecret, guestSessionLifetime } from "./guest-session.mts";
 
-const cookieName = "bienaider_guest";
-const sessionLifetime = 7 * 24 * 60 * 60 * 1000;
+export { guestSessionDays } from "./guest-session.mts";
+
 export const uuid = z.uuid();
 export const submitBody = z.object({
   idempotencyKey: z.string().trim().min(1).max(128),
@@ -26,8 +27,7 @@ export function json(body: unknown, status = 200) {
 }
 
 export function getSecret(request: NextRequest) {
-  const value = request.cookies.get(cookieName)?.value;
-  return value && /^[A-Za-z0-9_-]{43}$/.test(value) ? value : undefined;
+  return guestSecret(request.cookies);
 }
 
 export function allowsWrite(request: NextRequest) {
@@ -50,10 +50,10 @@ export async function createProject(request: NextRequest) {
   if (!allowsWrite(request)) return json({ status: "forbidden" }, 403);
   try {
     const { issuedSecret, expiresAt, ...project } = await projectService(getPrisma())
-      .create(getSecret(request), new Date(Date.now() + sessionLifetime));
+      .create(getSecret(request), new Date(Date.now() + guestSessionLifetime));
     const response = json(project, 201);
     if (issuedSecret) {
-      response.cookies.set(cookieName, issuedSecret, {
+      response.cookies.set(guestCookieName, issuedSecret, {
         httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", expires: expiresAt,
       });
     }
