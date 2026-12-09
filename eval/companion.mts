@@ -50,7 +50,7 @@ export async function evaluate(cases: readonly Scenario[], env: CompanionEnviron
   for (const { name, steps } of cases) {
     let stored = JSON.stringify({ dialogue: createEngineDialogue(env), fields: [], blocks: [], history: [] });
     let previous: Snapshot = {
-      reply: "", card: null, facts: [], blocks: [], messages: [], maturity: "exploration", summaryValidated: false,
+      reply: "", card: null, quickActions: [], facts: [], blocks: [], messages: [], maturity: "exploration", summaryValidated: false,
     };
     let interrupted = false;
     for (const [index, { text, checks }] of steps.entries()) {
@@ -96,7 +96,7 @@ export async function evaluate(cases: readonly Scenario[], env: CompanionEnviron
         }
       }
       const current: Snapshot = {
-        reply: reply.response.text, card: reply.response.display?.card ?? null,
+        reply: reply.response.text, card: reply.response.display?.card ?? null, quickActions: reply.quickActions,
         facts: [...facts.values()], blocks: [...projectBlocks.values()], messages: reply.state.conversation,
         maturity: reply.maturity, summaryValidated: reply.summaryValidated,
       };

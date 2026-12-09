@@ -9,6 +9,7 @@ export interface Snapshot {
   summaryValidated: boolean;
   reply: string;
   card: ResponseCard | null;
+  quickActions: readonly { id: string; label: string }[];
   messages: readonly { id: string; who: string; text: string; at: string }[];
 }
 
@@ -202,5 +203,40 @@ export const scenarios: readonly Scenario[] = [
       ["Le bloc est retiré sans suppression physique", (s, previous) =>
         s.blocks.some((block) => !block.active && /passation de sc[èe]ne/i.test(block.title)
           && previous.blocks.some((old) => old.id === block.id && old.schemaVersion + 1 === block.schemaVersion))]),
+  ] },
+  { name: "F · Restaurant et coaching", steps: [
+    turn("salut"),
+    turn("je veux un site web",
+      ["La solution générique est notée sans être prise pour le besoin", (s) => has(s, "perimetre", /site/i)]),
+    turn("j'ai un resto"),
+    turn("je veux un activité de coahcing en plus pour aider d'autres resturateur",
+      ["Le coaching est retenu malgré les fautes de frappe", (s) =>
+        s.facts.some(({ value }) => /coaching/i.test(String(value))) || s.blocks.some(({ title }) => /coaching/i.test(title))],
+      ["Au plus trois réponses suggérées", (s) => s.quickActions.length <= 3]),
+    turn("trouver des clients"),
+    turn("Pour les 2, le restaurant et le coaching",
+      ["La réponse ne redemande pas si le coaching s’ajoute au restaurant", (s) =>
+        !/s.ajoute|sans le remplacer|en plus de votre restaurant \?/i.test(s.reply)]),
+    turn("Pour le restaurant, des habitués du quartier"),
+    turn("Aujourd'hui, les clients viennent par bouche-à-oreille",
+      ["Les acquis ne sont pas recopiés mot pour mot en tête de réponse", (s) => !/^C.est not[ée]/i.test(s.reply)]),
+    turn("Pas de contrainte particulière"),
+    turn("Je ne sais pas"),
+    turn("Pour le coaching, la réussite ce serait plus de demandes de coaching",
+      ["La vue d’ensemble reste dans les rubriques universelles", (s) => field(s, "objectif").length > 0],
+      ["Le restaurant et le coaching sont distingués dans la fiche", (s) =>
+        s.blocks.some(({ active }) => active)],
+      ["Chaque objectif de bloc a sa mesure de réussite", (s) => s.blocks.filter(({ active }) => active).every((block) => {
+        const keys = s.facts.filter(({ field }) => field.scope === "specialized" && field.blockId === block.id)
+          .map(({ field }) => field.key);
+        return !keys.some((key) => /objectif/i.test(key)) || keys.some((key) => /reussite|succes|mesure|indicateur/i.test(key));
+      })]),
+    turn("on a fini ?",
+      ["La fin demandée mène au récapitulatif ou à un seul dernier point, sans demande de confirmation", (s) =>
+        s.card?.type === "recap" || ((s.reply.match(/\?/g)?.length ?? 0) <= 1 && !/est-ce bien (?:cela|ça)/i.test(s.reply))]),
+    turn("Je valide",
+      ["La validation rend la fiche prête", (s) => s.summaryValidated && s.maturity === "ready_to_share"]),
+    turn("comment la partager ?",
+      ["Le partage renvoie au bouton de copie", (s) => /copier le r[ée]capitulatif/i.test(s.reply)]),
   ] },
 ];

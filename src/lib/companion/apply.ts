@@ -200,7 +200,7 @@ export function updateMemory(
     unknownTries[previous.pending] = (unknownTries[previous.pending] ?? 0) + 1;
   }
   if (output.intent === "ask" && next) asked[next] = (asked[next] ?? 0) + 1;
-  const confirmsRecap = previous.recapOffered && !changed &&
+  const confirmsRecap = previous.recapOffered && !changed && !facts.some(({ status }) => status === "conflicted") &&
     /^(?:oui(?:,? c['’]est fid[èe]le)?|je valide|c['’]est (?:fid[èe]le|exact))[\s.!]*$/iu.test(userText.trim());
   return {
     asked, unknownTries, pending: next,

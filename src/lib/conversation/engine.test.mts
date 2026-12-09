@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { applyOperations, projectMaturity, recapRows } from "../companion/apply.ts";
+import { applyOperations, projectMaturity, recapRows, updateMemory } from "../companion/apply.ts";
 import { buildContext } from "../companion/context.ts";
 import { requestCompanion, type CompanionTransport } from "../companion/client.ts";
 import { guardOperations, styleViolation, textViolation, writtenByUser } from "../companion/guardrails.ts";
@@ -346,6 +346,8 @@ test("accepts a grounded complement without replacing or disputing an existing f
     const guarded = guardOperations([proposal], [previous], [], message, () => {});
     assert.deepEqual(guarded, [{ op: "flag_conflict", factId: previous.id, value: proposal.value }]);
   }
+  const second = { op: "set_fact", field: fact.field, value: "coaching", status: "confirmed" } satisfies Operation;
+  assert.deepEqual(guardOperations([second], [fact], [], "je veux une activité de coaching en plus", () => {}), [second]);
 });
 
 test("ignores duplicate and foreign operations and creates, renames, soft-retires versioned blocks", async () => {
@@ -433,6 +435,7 @@ test("enforces the exact 80-turn ceiling and round-trips engine metadata and fac
 
 test("confirms the entrepreneur's own words despite typos and agreement, never a paraphrase", () => {
   assert.equal(writtenByUser("je veux aider d'autres resturateur", "d'autres restaurateurs"), true);
+  assert.equal(writtenByUser("une activité de coahcing", "activité de coaching"), true, "adjacent swap is one typo");
   assert.equal(writtenByUser("Des habitués du quartier", "habitués du quartier"), true);
   assert.equal(writtenByUser("les 2", "trouver des clients pour le restaurant"), false);
   assert.equal(writtenByUser("un car", "un bar"), false, "short words must match exactly");
@@ -505,4 +508,12 @@ test("orders the recap, omits empty rubrics and adds one section per activity wi
   assert.equal(styleViolation("Voici le récapitulatif.", [], undefined, {
     offered: true, facts: [...facts, inBlock("reussite", "Deux demandes par mois")], blocks: [coaching],
   }), undefined);
+  assert.equal(styleViolation("Voici le récapitulatif.", [], undefined, {
+    offered: true, facts: [...facts, { ...at("activite", "Traiteur"), id: "disputed", status: "conflicted" as const }], blocks: [],
+  }), "recap_conflicted");
+  const { memory } = llmDialogueSchema.parse(initial());
+  const offered = { ...memory, recapOffered: true };
+  const reply = { ...answer, reply: "Merci." };
+  assert.equal(updateMemory(offered, reply, "Je valide", facts, false, new Map()).summaryValidated, true);
+  assert.equal(updateMemory(offered, reply, "Je valide", [...facts, { ...at("activite", "Traiteur"), id: "disputed", status: "conflicted" as const }], false, new Map()).summaryValidated, false);
 });

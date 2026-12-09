@@ -38,6 +38,7 @@ export function styleViolation(
   if (previousReply && opening(reply) && opening(reply) === opening(previousReply)) {
     return "same_opening";
   }
+  if (recap.offered && recap.facts.some(({ status }) => status === "conflicted")) return "recap_conflicted";
   if (recap.offered && recap.blocks.some((block) => {
     if (!block.active) return false;
     const keys = recap.facts.flatMap(({ field }) =>
@@ -59,14 +60,19 @@ export function normalizedEvidence(text: string) {
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 }
 
+// Optimal string alignment: an adjacent swap ("coahcing") counts as one typo.
 function editDistance(a: string, b: string) {
+  let before: number[] = [];
   let row = Array.from({ length: b.length + 1 }, (_, index) => index);
   for (let i = 1; i <= a.length; i++) {
     const next = [i];
     for (let j = 1; j <= b.length; j++) {
       next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) {
+        next[j] = Math.min(next[j], before[j - 2] + 1);
+      }
     }
-    row = next;
+    [before, row] = [row, next];
   }
   return row[b.length];
 }
@@ -172,7 +178,7 @@ export function guardOperations(
         const replacesFact = explicit && previous.some(({ id }) => retireIds.has(id));
         const complements = op.status === "confirmed" && previous.some((fact) =>
           fact.id === complementsFactId && fact.status === "confirmed");
-        const addsToField = (additive || complements) && op.field.scope === "universal" && op.field.key !== "activite" &&
+        const addsToField = op.field.scope === "universal" && (additive || complements && op.field.key !== "activite") &&
           !previous.some(({ id }) => retireIds.has(id));
         if (complementsFactId !== undefined && (!complements || !addsToField)) logIgnored();
         if (confirmed && !replacesFact && !addsToField) op = { op: "flag_conflict", factId: confirmed.id, value: op.value };

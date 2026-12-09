@@ -39,6 +39,7 @@ const styleCorrections: Record<string, string> = {
   repeats_note: "La réponse recopiait une information déjà affichée dans la note du tour. Accusez réception autrement, sans la répéter, et gardez les mêmes opérations.",
   same_opening: "La réponse commençait comme la précédente. Variez la formule d'ouverture, sans changer les opérations.",
   recap_incoherent: "Un objectif d'activité n'a pas encore de mesure de réussite : ne proposez pas le récapitulatif, posez une question ouverte sur cette réussite.",
+  recap_conflicted: "Une information est encore à arbitrer (conflicted) : ne proposez pas le récapitulatif, posez la seule question d'arbitrage entre les deux valeurs.",
 };
 
 export async function requestCompanion(
