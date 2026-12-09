@@ -73,7 +73,7 @@ model AuthThrottle {
 
 - `Project.ownerId String?` → `User` (`onDelete: Cascade`), index. `anonymousSessionId` devient optionnel : un projet appartient à une session invitée **ou** à un compte.
 - `Consent.userId String?` et `ConsentType.terms` (acceptation des conditions, avec `textVersion`).
-- Lot B : `ChannelIdentity.userId String?`, `ChannelIdentityStatus.linked`, `ConsentType.channel_link`, modèle `ChannelLinkCode { id, userId, codeHash, expiresAt, usedAt }`.
+- Lot B : `ChannelIdentity.userId String?`, `ChannelIdentityStatus.linked`, `ConsentType.channel_link`, modèle `ChannelLinkCode { id, userId, consentId, codeHash, createdAt, expiresAt, usedAt }`.
 
 ## Mots de passe
 
@@ -140,8 +140,12 @@ En-tête (`SiteHeader` de 001) : invité → « Se connecter » ; entrepreneur �
 ## Lot B : rattachement WhatsApp simulé
 
 - « Connecter mon WhatsApp » dans `/compte` : code de 6 chiffres (empreinte en base, 10 minutes, usage unique, 5 essais).
-- Le simulateur accepte un message `LIER <code>` : consentement `channel_link` demandé, puis `ChannelIdentity.userId` et statut `linked`.
+- L'interface `/compte` demande un consentement explicite avant d'émettre le code et explique que le numéro qui enverra `LIER <code>` sera associé au compte. Le consentement versionné est enregistré avec le code.
+- Une nouvelle génération ou l'annulation invalide les codes précédents du compte. L'allocation des empreintes est sérialisée avec recherche d'un code libre ; les opérations de liaison, annulation et révocation verrouillent le compte.
+- Une route de simulation accepte `LIER <code>` sans cookie invité. Le code est vérifié par empreinte HMAC, limité à cinq échecs par numéro et consommé dans la transaction qui relie `ChannelIdentity.userId` et passe son statut à `linked`.
 - Un numéro rattaché peut reprendre sur WhatsApp le dernier projet actif du compte ; révocation depuis `/compte` (`revoked`, accès coupé immédiatement).
+- Le consentement de confirmation est un nouvel événement, sans modifier celui de génération. La migration corrective `account_consent_subject` autorise les consentements utilisateur, avec identité de canal éventuelle, tout en séparant les consentements invités.
+- La version de demande est conservée dans le résultat interne du tour : une retransmission simulée sans version explicite rejoue la même réponse, même après modification de la fiche.
 - Aucun bouton « Continuer sur WhatsApp » actif tant que le canal réel n'existe pas (002).
 
 ## Variables d'environnement

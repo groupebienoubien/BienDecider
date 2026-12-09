@@ -27,8 +27,8 @@
 - [x] Distinguer l'identité de canal, la session anonyme et le propriétaire futur du projet.
 - [x] Tester qu'aucune identité de canal ne donne accès sans secret de session.
 - [x] Enregistrer les consentements MVP avec version de texte et bloquer les tours non consentis.
-- [ ] Programmer l'expiration après 7 jours des conversations WhatsApp non rattachées (Vercel Cron quotidien protégé par `CRON_SECRET` ; projets purement Web exclus).
-- [ ] Interdire les identifiants externes et secrets dans les logs/captures.
+- [x] Programmer l'expiration après 7 jours des conversations WhatsApp non rattachées (Vercel Cron quotidien protégé par `CRON_SECRET` ; projets purement Web exclus).
+- [x] Interdire les identifiants externes et secrets de canal dans les logs/captures (journaux bornés, captures et traces E2E désactivées).
 
 ## D. Adaptateur Web
 
@@ -55,15 +55,15 @@
 - [x] Aucun message proactif au MVP.
 - [x] Aucun doublon sur retransmission.
 - [x] Conflit de version récupérable depuis les deux canaux.
-- [ ] Expiration de la conversation non rattachée à 7 jours.
+- [x] Expiration de la conversation non rattachée à 7 jours (tests de purge : ancien, récent, purement Web et rattaché).
 - [x] `npm run lint` puis `npm run build`.
 - Suivi hors 002 (US-061) : revue DPO/Legal de conservation, rattachement, consentements et visibilité du numéro, bloquante avant tout usage réel.
 
 ## G. Travaux explicitement délégués à 004
 
 - [x] Ajouter le modèle utilisateur retenu par la spec comptes (004, lot A).
-- [ ] Créer, confirmer, expirer, annuler et révoquer un rattachement à usage unique.
-- [ ] Ajouter « Connecter mon WhatsApp » et « Continuer sur WhatsApp ».
+- [x] Créer, confirmer, expirer, annuler et révoquer un rattachement à usage unique (004-B).
+- [x] Ajouter « Connecter mon WhatsApp » en simulation locale ; « Continuer sur WhatsApp » reste explicitement indisponible sans canal réel (004-B).
 - [x] Rattacher le projet invité au compte selon les droits validés (004, lot A : entrepreneur uniquement, à l'inscription ou à la connexion).
 
 ## H. Chantier Meta ultérieur (bloqué)

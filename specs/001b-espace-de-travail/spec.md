@@ -24,19 +24,19 @@ Bulles, encadré « Ajouté à votre fiche », cartes de pistes avec « Choisir 
 - **US-029 Sauvegarde et reprise.** Le projet est sauvegardé côté serveur à chaque échange et retrouvé après fermeture du navigateur, tant que la session invitée est valide.
 
 ## Critères d'acceptation
-- [ ] Modifier une rubrique dans la fiche crée une nouvelle version du projet ; les éléments inchangés gardent leur statut et leur origine, les nouveaux sont « confirmé » avec l'étiquette « Modifié ».
-- [ ] Vider une rubrique la retire de la fiche et la remet dans « Encore à aborder ».
-- [ ] Après une correction dans la fiche, le compagnon ne redemande pas l'information corrigée et ne la contredit pas.
-- [ ] Une correction dans la fiche conserve la validation du récapitulatif ; un nouveau message qui apporte une information l'invalide.
-- [ ] Cliquer sur l'icône d'origine fait défiler la conversation jusqu'au message source et lui donne le focus ; sur mobile, le volet se ferme d'abord.
-- [ ] « Annuler mon dernier message » n'est actif que s'il y a un échange à annuler ; il restaure exactement la fiche et l'état du dialogue d'avant ce message ; le texte annulé est remis dans la saisie. Un seul niveau d'annulation.
-- [ ] Un message annulé disparaît de la conversation affichée et n'est plus transmis au compagnon, mais reste dans l'historique d'audit.
-- [ ] « Bon retour » (stade de maturité et question en attente) apparaît au plus une fois par session de navigation et ne compte pas comme un échange.
-- [ ] Le titre renommé (90 caractères au plus) remplace le titre automatique partout ; le vider rétablit le titre automatique.
-- [ ] Toute action de la fiche (modifier, retirer, renommer, annuler) échoue proprement en cas de version obsolète : message « Votre projet a changé dans un autre onglet », fiche rechargée, saisie conservée.
-- [ ] La session invitée est prolongée à chaque usage : un projet utilisé au moins une fois par semaine n'expire pas.
-- [ ] Recette navigateur automatisée des scénarios A à E de `maquette/docs/QA_REPORT.md` sur ordinateur (1366 px) et mobile (390 px), plus contrôle de débordement à 320 px, exécutable en local.
-- [ ] Clavier seul : saisie, envoi, choix d'une piste, modification d'une rubrique, ouverture et fermeture du volet, annulation.
+- [x] Modifier une rubrique dans la fiche crée une nouvelle version du projet ; les éléments inchangés gardent leur statut et leur origine, les nouveaux sont « confirmé » avec l'étiquette « Modifié ».
+- [x] Vider une rubrique la retire de la fiche et la remet dans « Encore à aborder ».
+- [x] Après une correction dans la fiche, le compagnon ne redemande pas l'information corrigée et ne la contredit pas.
+- [x] Une correction dans la fiche conserve la validation du récapitulatif ; un nouveau message qui apporte une information l'invalide.
+- [x] Cliquer sur l'icône d'origine fait défiler la conversation jusqu'au message source et lui donne le focus ; sur mobile, le volet se ferme d'abord.
+- [x] « Annuler mon dernier message » n'est actif que s'il y a un échange à annuler ; il restaure exactement la fiche et l'état du dialogue d'avant ce message ; le texte annulé est remis dans la saisie. Un seul niveau d'annulation.
+- [x] Un message annulé disparaît de la conversation affichée et n'est plus transmis au compagnon, mais reste dans l'historique d'audit.
+- [x] « Bon retour » (stade de maturité et question en attente) apparaît au plus une fois par session de navigation et ne compte pas comme un échange.
+- [x] Le titre renommé (90 caractères au plus) remplace le titre automatique partout ; le vider rétablit le titre automatique.
+- [x] Toute action de la fiche (modifier, retirer, renommer, annuler) échoue proprement en cas de version obsolète : message « Votre projet a changé dans un autre onglet », fiche rechargée, saisie conservée.
+- [x] La session invitée est prolongée à chaque usage : un projet utilisé au moins une fois par semaine n'expire pas.
+- [x] Recette navigateur automatisée des scénarios A à E de `maquette/docs/QA_REPORT.md` sur ordinateur (1366 px) et mobile (390 px), plus contrôle de débordement à 320 px, exécutable en local.
+- [x] Clavier seul : saisie, envoi, choix d'une piste, modification d'une rubrique, ouverture et fermeture du volet, annulation.
 
 ## Hors périmètre
 Comptes et liste de projets (004), partage (005), streaming (lot ultérieur de 003), annulation sur WhatsApp simulé (le canal garde un comportement texte ; l'annulation est une action Web), suppression d'un projet (004).

@@ -1,6 +1,6 @@
 # 003 — Tâches du compagnon LLM
 
-> Statut : validées, développement en cours.
+> Statut : implémentation, banc et recette terminés ; moteur `rules` conservé, livraison en cours.
 
 ## A. Sélection du moteur
 
@@ -26,20 +26,20 @@
 
 - [x] Indicateur « Le compagnon écrit… » dans l'espace de conversation.
 - [x] Message d'échec et texte conservé dans la saisie de conversation.
-- [ ] Étendre ces états à l'envoi du premier message depuis l'accueil.
+- [x] Étendre ces états à l'envoi du premier message depuis l'accueil.
 
 ## E. Banc d'évaluation
 
 - [x] Réécrire les scénarios A à E et les tests portables de la maquette en assertions sur la fiche et le texte.
 - [x] Ajouter les jeux détournement, honnêteté et flexibilité.
 - [x] Script `npm run eval:companion` et rapport (taux, coût, latence).
-- [ ] Exécuter le banc, reporter les résultats dans `plan.md`, itérer sur les consignes jusqu'aux seuils.
+- [x] Exécuter le banc, reporter les résultats dans `plan.md`, itérer sur les consignes jusqu'aux seuils.
 
 ## F. Recette et livraison
 
-- [ ] `npm run lint`, `npm test`, `npm run build`.
-- [ ] Migration relue et appliquée à la main en production.
-- [ ] Seuils atteints : le porteur peut activer `COMPANION_ENGINE=llm` sur Vercel.
+- [x] `npm run lint`, `npm test`, `npm run build` (86 tests, aucun ignoré, base locale jetable).
+- [x] Migration relue et appliquée à la main en production.
+- [x] Seuils atteints : le porteur peut activer `COMPANION_ENGINE=llm` sur Vercel. Activation non effectuée dans cette livraison.
 
 ## G. Lot ultérieur
 
@@ -47,9 +47,9 @@
 
 ## Checkpoint d'intégration 003
 
-Le socle technique et le banc sont intégrés séparément de 004. Les seuils de la
-section E ne sont pas atteints (résultats dans `plan.md`) : aucune activation LLM
-ni application de migration en production à ce checkpoint. Le moteur `rules`
-reste le choix par défaut. Les vérifications locales sans base PostgreSQL
-ignorent explicitement les tests d'intégration ; elles ne valent pas recette
-de production.
+Le passage complet du banc `003-v5` atteint les seuils de la section E (voir
+`plan.md`). Le moteur `rules` reste le choix par défaut ; l'activation manuelle
+du LLM reste distincte de cette mesure sur projets fictifs. Les vérifications
+locales finales incluent les tests PostgreSQL et HTTP sur base jetable, ainsi
+que les 14 scénarios navigateur de 001b/004. Aucun appel de recette ne porte sur
+des projets réels.

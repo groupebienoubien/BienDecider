@@ -14,7 +14,7 @@ workspace.tsx ── fiche : éditeur de rubrique, icône d'origine, titre, « A
 /api/conversations/[id]/undo     POST  annuler le dernier échange
 /api/conversations/[id]/resume   POST  message « Bon retour » (non enregistré)
       │
-project-service.mts ── editField, rename, undoLastTurn, welcomeBack
+workspace-service.mts ── editField, rename, undoLastTurn, welcomeBack
 ```
 
 ## Données (migration unique, appliquée à la main)
@@ -22,7 +22,7 @@ project-service.mts ── editField, rename, undoLastTurn, welcomeBack
 - `ProjectFieldSource` : nouvelle valeur `sheet` (correction faite dans la fiche).
 - `ProjectField.sourceMessageId` devient optionnel : un élément `sheet` n'a pas de message d'origine. Le Web affiche alors « Modifié » au lieu de l'icône d'origine.
 - `ConversationMessage.undoneAt DateTime?` : message annulé, conservé pour l'audit, exclu de l'affichage et du contexte moteur.
-- `Conversation.undo Json?` : de quoi annuler le dernier tour, un seul niveau : `{ turnNumber, projectVersionBefore, projectVersionAfter, maturityBefore, summaryValidatedBefore, dialogueBefore }`. Écrasé à chaque tour, effacé après une annulation ou une action de la fiche.
+- `Conversation.undo Json?` : de quoi annuler le dernier tour, un seul niveau : `{ turnNumber, projectVersionBefore, projectVersionAfter, maturityBefore, summaryValidatedBefore, dialogueBefore, lastChannelBefore }`. Écrasé à chaque tour, effacé après une annulation ou une action de la fiche.
 - `Project.titleSource` n'est pas ajouté : `title` reste `null` pour le titre automatique, renseigné pour un titre choisi.
 
 ## Correction directe (US-022, US-023, US-024)
@@ -64,6 +64,8 @@ Chaque message rendu porte `id="message-<id>"` et `tabIndex={-1}`. L'icône d'or
 
 `PATCH /api/projects/[id]` `{ title: string | null, expectedProjectVersion }` : 90 caractères au plus, espaces normalisés ; `null` ou vide rétablit le titre automatique. Nouvelle version `cause: "rename"`. Le WhatsApp simulé lit le même titre.
 
+Le titre automatique est calculé à la lecture par le modèle existant de la maquette, à partir de la fiche active (et du sujet/secteur pour `rules`). Il n'est jamais stocké dans `Project.title`, réservé au choix explicite. La fiche, la reprise et « Mes projets » utilisent le même calcul.
+
 ## Session invitée glissante (US-029)
 
 À chaque accès autorisé (lecture ou écriture), `expiresAt` passe à maintenant + 7 jours (au plus une écriture par heure) et le cookie est renvoyé avec la nouvelle date. La règle de purge WhatsApp à 7 jours (002) est inchangée.
@@ -80,12 +82,12 @@ Chaque message rendu porte `id="message-<id>"` et `tabIndex={-1}`. L'icône d'or
 ## Recette navigateur
 
 - Dépendance de développement : `@playwright/test`. Justification : rejouer les scénarios A à E (et plus tard F et G) de la maquette dans un vrai navigateur, ce que `node:test` ne fait pas. Navigateur installé réutilisé (`channel: "msedge"` ou `chrome`, réglable par `E2E_BROWSER_CHANNEL`) pour éviter tout téléchargement, comme la décision D7 de la maquette.
-- `npm run test:e2e` (hors `npm test`) : démarre `next dev` sur une base locale jetable (`E2E_DATABASE_URL`, migrée), moteur `rules`.
+- `npm run test:e2e` (hors `npm test`) : construit puis démarre `next start` dans `.next-e2e`, sur une base locale jetable (`E2E_DATABASE_URL`, migrée), moteur `rules`. Le build isolé évite les collisions avec un serveur de développement existant et teste les mêmes réponses HTTP que la production.
 - Couverture : scénarios A à E en 1366 et 390 px, débordement à 320 px sur l'accueil, l'espace de travail et `/a-propos`, parcours clavier, actions de la fiche, conflit entre deux onglets.
 
 ## Tests unitaires et d'intégration
 
-`project-service.test.mts` : correction (éléments conservés, retirés, créés ; validation conservée), conflit de version, annulation (fiche et dialogue restaurés, numéro de tour suivant, refus après correction), renommage, glissement de session.
+`workspace-service.test.mts` et `project-service.test.mts` : correction (éléments conservés, retirés, créés ; validation conservée), conflit de version, annulation (fiche et blocs restaurés, numéro de tour suivant, refus après correction), renommage, reprise sans appel LLM et glissement de session. Les scénarios navigateur vérifient également la validation réelle du récapitulatif après édition puis son invalidation par une information nouvelle.
 
 ## Risques
 

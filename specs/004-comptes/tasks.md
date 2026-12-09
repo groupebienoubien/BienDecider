@@ -1,10 +1,10 @@
 # 004 — Tâches des comptes et de « Mes projets »
 
-> Statut : validées, développement en cours.
+> Statut : lots A et B simulé implémentés et recettés ; migrations appliquées en production, livraison en cours.
 
 ## A. Données et primitives
 
-- [ ] Migration : `User`, `UserSession`, `PasswordResetToken`, `AuthThrottle`, `Project.ownerId`, `anonymousSessionId` optionnel, `Consent.userId`, `ConsentType.terms` ; relue puis appliquée à la main.
+- [x] Migration : `User`, `UserSession`, `PasswordResetToken`, `AuthThrottle`, `Project.ownerId`, `anonymousSessionId` optionnel, `Consent.userId`, `ConsentType.terms` ; relue puis appliquée à la main. Contrainte des sujets de consentement corrigée par migration additionnelle.
 - [x] `password.ts` et tests.
 - [x] `session.ts` (cookie, prolongation, révocation) et tests.
 - [x] `throttle.ts` et tests.
@@ -37,17 +37,19 @@
 - [x] `/projets` (cartes, vide, nouveau, ouvrir, supprimer).
 - [x] `/compte` (informations, profil public, notifications, mot de passe, déconnexion, suppression).
 - [x] En-tête selon le rôle et menu de compte à 320 px.
-- [ ] E2E : inscription, connexion, page protégée avec retour, mes projets, suppression (parcours vérifiés à la main dans le navigateur ; script `test:e2e` attendu avec 001b).
+- [x] E2E : inscription, connexion, page protégée avec retour, mes projets, suppression (ordinateur et mobile).
 
 ## F. Livraison du lot A
 
-- [ ] `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`.
+- [x] `npm run lint`, `npm test`, `npm run build`, `npm run test:e2e`.
 - [ ] Migration appliquée à la main ; configuration SMTP et domaine des liens vérifiés sur Vercel ; push sur `main` et vérification du déploiement.
 - [x] Mettre à jour `docs/maquette-vers-production.md`, `specs/README.md` et la section G de `specs/002-socle-multicanal/tasks.md`.
 
 ## G. Lot B : rattachement WhatsApp simulé
 
-- [ ] Migration : `ChannelIdentity.userId`, statut `linked`, `ConsentType.channel_link`, `ChannelLinkCode`.
-- [ ] Génération du code dans `/compte`, commande `LIER <code>` du simulateur, consentement, tests.
-- [ ] Reprise d'un projet du compte depuis le simulateur rattaché ; révocation ; tests d'accès refusé.
+> Tests de service et HTTP exécutés sur base locale jetable ; la simulation reste désactivée sur Vercel.
+
+- [x] Migration : `ChannelIdentity.userId`, statut `linked`, `ConsentType.channel_link`, `ChannelLinkCode`.
+- [x] Génération et annulation du code dans `/compte`, commande `LIER <code>` du simulateur, consentements append-only, expiration, limitation et tests.
+- [x] Reprise d'un projet du compte depuis le simulateur rattaché ; retransmission sans doublon même sans version explicite ; révocation ; tests d'accès refusé.
 - [ ] Vérifications, migration à la main, push et déploiement.

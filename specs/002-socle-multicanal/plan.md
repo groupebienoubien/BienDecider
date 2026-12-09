@@ -179,6 +179,12 @@ Les endpoints de rattachement seront ajoutés avec 004, après le choix de la so
 
 Les trois routes de conversation sont disponibles pour le Web, et le simulateur WhatsApp en local. Les routes de fiche projet ne sont pas encore raccordées.
 
+### Fermeture du socle avec 001b et 004
+
+001b raccorde les actions de fiche (`POST /api/projects/[id]/edits`, `PATCH /api/projects/[id]`, annulation et reprise) ; la lecture de la fiche reste incluse dans `GET /api/conversations/[id]`. 004 ajoute les comptes et le rattachement simulé : le cookie invité n'est plus requis après une liaison explicite, mais le Core revérifie l'identité rattachée sous verrou avant chaque tour.
+
+`GET /api/cron/purge-expired` est appelé quotidiennement à 03:00 UTC par Vercel, protégé par `CRON_SECRET` comparé en temps constant. Il supprime en transaction au plus 100 projets sans propriétaire, ayant un message WhatsApp et sans activité depuis sept jours. Les projets purement Web et rattachés sont exclus. Les projets verrouillés sont laissés à un passage suivant ; le endpoint peut être relancé avec la même authentification pour rattraper un retard. Les journaux du simulateur ne contiennent ni numéro, ni code, ni secret ; les captures et traces E2E sont désactivées.
+
 ## Comportement transactionnel
 
 1. Vérifier la session, son droit d'accès au projet et à la conversation, ainsi que l'expiration, avant toute recherche de doublon.

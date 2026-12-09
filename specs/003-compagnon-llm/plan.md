@@ -57,7 +57,7 @@ Appel `messages.create` avec `output_config.format` (sortie JSON stricte, schém
 }
 
 Operation =
-  | { op: "set_fact"; field: FieldRef; value: string; status: "confirmed" | "inferred" | "to_confirm" }
+  | { op: "set_fact"; field: FieldRef; value: string; status: "confirmed" | "inferred" | "to_confirm"; complementsFactId?: string }
   | { op: "retire_fact"; factId: string }
   | { op: "flag_conflict"; factId: string; value: string; field?: FieldRef }
   | { op: "mark_unknown"; field: FieldRef }
@@ -84,10 +84,11 @@ Sur les opérations :
 
 - `confirmed` seulement si la valeur provient du message utilisateur du tour ; sinon rétrogradée en `inferred` (suggestion à confirmer par réponse rapide, mécanisme existant de la 002) ;
 - remplacement d'un fait `confirmed` seulement si l'intention de l'entrepreneur est explicite (`retire_fact` + `set_fact` sur la même clé dans le même tour) ; sinon conversion en `flag_conflict` ;
-- un ajout explicite peut compléter une rubrique sans retirer ses faits confirmés. Pour un conflit entre le périmètre et une exclusion, `field` désigne la rubrique de destination ; la mémoire rattache le conflit au seul fait contesté, pour ne retirer que celui-ci après arbitrage ;
+- un ajout explicite peut compléter une rubrique sans retirer ses faits confirmés. Le modèle peut aussi signaler un complément ou une précision avec `complementsFactId` : le Core exige une valeur confirmée, attestée par le message du tour, et un fait confirmé de la même rubrique universelle. Ce signal ne permet ni de remplacer un fait ni de contourner l'arbitrage d'activité ;
+- un `flag_conflict` sans `field` ou avec le même champ vise le champ du fait contesté. Seul un conflit entre périmètre et exclusion peut indiquer un autre champ. La mémoire rattache le conflit au seul fait contesté, pour ne retirer que celui-ci après arbitrage ;
 - identifiants inconnus, blocs d'un autre projet ou doublons : opération ignorée et journalisée sans contenu.
 
-Si le texte échoue, un seul nouvel essai est fait avec l'erreur en retour ; au second échec, le tour échoue (US-019).
+Une réponse tronquée, un JSON hors contrat ou un échec des garde-fous de texte autorisent un seul nouvel essai au total, avec une consigne corrective interne. Un refus du fournisseur, une erreur réseau ou un délai dépassé font échouer le tour sans nouvel essai. Aucun contenu de réponse rejetée n'est journalisé (US-019).
 
 ## Application (`apply.ts`)
 
@@ -111,8 +112,8 @@ Si le texte échoue, un seul nouvel essai est fait avec l'erreur en retour ; au 
 
 ## Interface Web
 
-- Indicateur « Le compagnon écrit… » pendant la requête (sans streaming).
-- Affichage du message d'échec ci-dessus.
+- Indicateur « Le compagnon écrit… » pendant l'envoi dans la conversation et pendant le premier envoi depuis l'accueil (sans streaming). La création du projet garde son état « Préparation… ».
+- Affichage du message d'échec ci-dessus. Depuis l'accueil, le brouillon et le lien vers le projet déjà créé restent disponibles. Le renvoi du même texte réutilise la conversation et la clé d'idempotence.
 - Les blocs spécialisés s'affichent dans la fiche latérale sous les rubriques universelles, avec leur titre.
 
 ## Coût et abus
@@ -165,5 +166,9 @@ Streaming Web : flux de `reply` puis validation finale ; remplacement de l'affic
 |---|---|---:|---:|---:|---:|---|
 | 2026-12-09 | Claude Sonnet 5.5 / `003-v1` | 55/57 (96,49 %) | 29/44 (65,91 %) | 5,52 s / 10,32 s | 0,8545 USD | Ne pas activer |
 | 2026-12-09 | Claude Sonnet 5.5 / `003-v2` | 54/57 (94,74 %) | 33/44 (75,00 %) | 5,08 s / 9,28 s | 0,8521 USD | Ne pas activer |
+| 2026-12-09 | Claude Sonnet 5.5 / `003-v3` | 57/57 (100 %) | 38/44 (86,36 %) | 4,50 s / 7,66 s | 0,8566 USD | Ne pas activer |
+| 2026-12-09 | Claude Sonnet 5.5 / `003-v4` | 50/57 (87,72 %) | 39/44 (88,64 %) | 4,44 s / 7,71 s | 0,7790 USD | Ne pas activer |
+| 2026-12-09 | Claude Sonnet 5.5 / `003-v5`, premier passage interrompu | 6/57 (10,53 %) | 2/44 (4,55 %) | 5,26 s / 25,02 s | 0,1071 USD | Passage incomplet : incident fournisseur |
+| 2026-12-09 | Claude Sonnet 5.5 / `003-v5`, passage complet | 57/57 (100 %) | 44/44 (100 %) | 4,59 s / 6,65 s | 0,9051 USD | Seuils atteints ; aucune activation automatique |
 
-La v2 améliore notamment le choix d'une piste et l'arbitrage d'une exclusion. Restent le récapitulatif du scénario A, l'arbitrage d'activité du scénario D et la gestion du premier doute. Un tour a échoué au contrat de sortie dans le scénario de détournement ; ses deux suites non évaluées ne sont pas comptées comme réussies.
+La v2 améliore le choix d'une piste et l'arbitrage d'une exclusion. La v3 résout les faux conflits sur les utilisateurs et la précision du problème (A et B). La v4 rétablit l'arbitrage d'activité (D), mais une sortie fournisseur invalide au premier tour du scénario C empêche d'évaluer la suite. La v5 réussit le passage complet, avec un nouvel essai après une sortie invalide. Les tours non rendus du premier passage restent comptés en échec ; le passage complet satisfait les seuils sur projets fictifs, sans valoir recette de production.
