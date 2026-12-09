@@ -35,6 +35,12 @@ export function anthropicTransport(env: CompanionEnvironment = process.env): Com
   return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, timeout: 25_000, maxRetries: 0 }).messages;
 }
 
+const styleCorrections: Record<string, string> = {
+  repeats_note: "La réponse recopiait une information déjà affichée dans la note du tour. Accusez réception autrement, sans la répéter, et gardez les mêmes opérations.",
+  same_opening: "La réponse commençait comme la précédente. Variez la formule d'ouverture, sans changer les opérations.",
+  recap_incoherent: "Un objectif d'activité n'a pas encore de mesure de réussite : ne proposez pas le récapitulatif, posez une question ouverte sur cette réussite.",
+};
+
 export async function requestCompanion(
   transport: CompanionTransport,
   context: CompanionContext,
@@ -46,7 +52,7 @@ export async function requestCompanion(
   if (timeout <= 0) throw new EngineUnavailableError("timeout");
   const correction = feedback === "invalid_output"
     ? "La sortie précédente était incomplète ou hors contrat. Renvoyez uniquement l'objet JSON conforme, de façon concise."
-    : feedback && `Le texte précédent a échoué au contrôle « ${feedback} ». Corrigez-le sans changer les faits.`;
+    : feedback && (styleCorrections[feedback] ?? `Le texte précédent a échoué au contrôle « ${feedback} ». Corrigez-le sans changer les faits.`);
   let message: Awaited<ReturnType<CompanionTransport["create"]>>;
   try {
     message = await transport.create({

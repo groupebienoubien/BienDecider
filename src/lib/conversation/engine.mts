@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { CoreCommand, EngineMetrics, ProjectBlock, ProjectFact } from "./contracts.ts";
+import type { CoreCommand, EngineMetrics, ProjectBlock, ProjectChange, ProjectFact } from "./contracts.ts";
 import {
   createConversationState, InvalidQuickReplyError, sendConversationTurn,
   type ConversationState, type DialogueMessage,
@@ -12,7 +12,7 @@ import {
   anthropicTransport, configuredModel, EngineUnavailableError, requestCompanion,
   type CompanionEnvironment, type CompanionTransport,
 } from "../companion/client.ts";
-import { fieldIdentity, guardOperations, textViolation } from "../companion/guardrails.ts";
+import { fieldIdentity, guardOperations, styleViolation, textViolation } from "../companion/guardrails.ts";
 import { PROMPT_VERSION } from "../companion/prompt.ts";
 import { llmDialogueSchema, universalKey, type CompanionOutput, type LlmDialogue } from "../companion/schema.ts";
 
@@ -72,9 +72,38 @@ function messageSource(kind: "user" | "ai", messageId: string | null): ProjectFa
   return { kind, messageId };
 }
 
+// Decision buttons only concern what this turn added or contested; older points are decided from the sheet.
+function turnActions(changes: readonly ProjectChange[], facts: readonly ProjectFact[], summaryValidated: boolean) {
+  const current = new Set(changes.flatMap((change) => change.kind === "remove_fact" ? [] : [change.fact.id]));
+  const touched = facts.filter((fact) => current.has(fact.id));
+  const conflict = touched.find((fact) => fact.status === "conflicted");
+  if (conflict) return [
+    { id: `keep:${conflict.id}`, label: "Garder la précédente" },
+    { id: `replace:${conflict.id}`, label: "Retenir la nouvelle" },
+  ];
+  const suggestion = touched.find((fact) => fact.status === "inferred" || fact.status === "to_confirm");
+  if (!suggestion || summaryValidated) return [];
+  return [
+    { id: `confirm:${suggestion.id}`, label: `Confirmer « ${String(suggestion.value).slice(0, 40)} »` },
+    { id: `reject:${suggestion.id}`, label: `Rejeter « ${String(suggestion.value).slice(0, 40)} »` },
+  ];
+}
+
+// The pending question of the last companion reply, resumed after a decision taken by button.
+function pendingQuestion(messages: readonly DialogueMessage[]) {
+  const last = messages.at(-1);
+  if (last?.who !== "assistant") return "";
+  const reply = last.text.split("\n")[0];
+  const end = reply.lastIndexOf("?");
+  if (end < 0) return "";
+  const start = Math.max(...[".", "!", "…", ":"].map((mark) => reply.lastIndexOf(mark, end))) + 1;
+  return reply.slice(start, end + 1).trim();
+}
+
 function quickOutput(
   dialogue: LlmDialogue, input: CoreCommand["content"], facts: readonly ProjectFact[],
-): { text: string; output?: CompanionOutput } {
+  messages: readonly DialogueMessage[],
+): { text: string; output?: CompanionOutput; preservesContent?: boolean } {
   const pending = dialogue.memory.awaiting.filter((item) => item.kind === "conflict");
   const decisionText = input.kind === "text" && pending.length === 1
     ? input.text.trim().match(/^(?:je (?:garde|retiens|prends|choisis) )?la (nouvelle|pr[ée]c[ée]dente)[.!]?$/iu)?.[1]
@@ -82,17 +111,24 @@ function quickOutput(
   if (input.kind === "text" && !decisionText) return { text: input.text };
   const actionId = input.kind === "quick_reply" ? input.actionId
     : `${decisionText?.toLowerCase() === "nouvelle" ? "replace" : "keep"}:${pending[0].factId}`;
-  const action = dialogue.quickActions.find(({ id }) => id === actionId);
-  if (!action) throw new InvalidQuickReplyError("The requested quick reply is not available in the current conversation.");
   const [decision, ...parts] = actionId.split(":");
   const fact = facts.find(({ id }) => id === parts.join(":"));
+  // Decisions stay available from the sheet for any fact still awaiting them, not only the last turn's buttons.
+  const decidable = fact && (["confirm", "reject"].includes(decision) && ["inferred", "to_confirm"].includes(fact.status) ||
+    ["keep", "replace"].includes(decision) && fact.status === "conflicted");
+  const action = dialogue.quickActions.find(({ id }) => id === actionId);
+  if (!action && !decidable) throw new InvalidQuickReplyError("The requested quick reply is not available in the current conversation.");
+  const question = pendingQuestion(messages);
+  const resume = (reply: string) => question ? `${reply} ${question}` : reply;
+  const quoted = (value: unknown) => `« ${String(value).replace(/\?/gu, "").slice(0, 80)} »`;
   if (fact && ["confirm", "reject"].includes(decision) && ["inferred", "to_confirm"].includes(fact.status)) {
     const field = fact.field.scope === "universal" ? fact.field
       : { scope: "specialized" as const, block: fact.field.blockId, key: fact.field.key };
     return {
+      preservesContent: decision === "confirm",
       text: `${decision === "confirm" ? "Je confirme" : "Je rejette"} : ${String(fact.value)}`,
       output: {
-        reply: decision === "confirm" ? "Cette information est confirmée." : "Cette suggestion a été retirée.",
+        reply: resume(decision === "confirm" ? `${quoted(fact.value)} est confirmé.` : `J’ai retiré ${quoted(fact.value)}.`),
         intent: "answer", quickReplies: [],
         operations: [
           { op: "retire_fact", factId: fact.id },
@@ -112,11 +148,13 @@ function quickOutput(
     }
     const field = fact.field.scope === "universal" ? fact.field
       : { scope: "specialized" as const, block: fact.field.blockId, key: fact.field.key };
+    const kept = candidates.length === 1 ? quoted(candidates[0].value) : "l’information précédente";
     return {
       text: input.kind === "text" ? input.text : decision === "keep"
-        ? "Je garde l'information précédente." : `Je remplace par : ${String(fact.value)}`,
+        ? `Je garde : ${candidates.length === 1 ? String(candidates[0].value) : "l'information précédente"}`
+        : `Je remplace par : ${String(fact.value)}`,
       output: {
-        reply: decision === "keep" ? "L'information précédente est conservée." : "L'information précédente a été remplacée.",
+        reply: resume(decision === "keep" ? `Je garde ${kept}.` : `J’ai remplacé ${kept} par ${quoted(fact.value)}.`),
         intent: "answer", quickReplies: [],
         operations: [
           { op: "retire_fact", factId: fact.id },
@@ -128,6 +166,7 @@ function quickOutput(
       },
     };
   }
+  if (!action) throw new InvalidQuickReplyError("The requested quick reply is not available in the current conversation.");
   return { text: action.label };
 }
 
@@ -155,12 +194,15 @@ export async function sendEngineTurn(
     const dialogue = parsed.data;
     if (dialogue.turns >= 80) throw new EngineUnavailableError("turn_limit");
     const facts = canonicalStoredFacts(fields);
-    const { text, output: localOutput } = quickOutput(dialogue, input, facts);
+    const { text, output: localOutput, preservesContent = false } = quickOutput(dialogue, input, facts, messages);
     const user: DialogueMessage = { id: randomUUID(), who: "user", text, at: new Date().toISOString() };
     const context = buildContext(facts, blocks, messages, dialogue.memory, text);
     const transport = localOutput ? undefined : options.transport ?? anthropicTransport(env);
     let feedback: string | undefined;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    let hardRetried = false;
+    let styleRetried = false;
+    const previousReply = messages.findLast((message) => message.who === "assistant")?.text.split("\n")[0];
+    for (let attempt = 0; attempt < 3; attempt++) {
       let output: CompanionOutput;
       if (localOutput) output = localOutput;
       else {
@@ -170,7 +212,8 @@ export async function sendEngineTurn(
         outputTokens += result.outputTokens;
         actualModel = result.model;
         if (result.status === "invalid_output") {
-          if (attempt !== 0) throw new EngineUnavailableError("invalid_output");
+          if (hardRetried) throw new EngineUnavailableError("invalid_output");
+          hardRetried = true;
           feedback = "invalid_output";
           log("retry_invalid_output");
           continue;
@@ -181,34 +224,35 @@ export async function sendEngineTurn(
         () => log("ignored_operation"));
       const applied = applyOperations(operations, facts, blocks, user.id);
       const rendered = responseDisplay(output, applied.facts, applied.blocks, applied.changes);
-      feedback = textViolation(output.reply) ?? textViolation(rendered.text) ??
+      // Local decision replies are fixed system texts quoting the entrepreneur's own values.
+      feedback = localOutput ? undefined : textViolation(output.reply) ?? textViolation(rendered.text) ??
         output.quickReplies.map(textViolation).find(Boolean);
       if (feedback) {
-        if (attempt === 0 && !localOutput) {
+        if (!hardRetried) {
+          hardRetried = true;
           log("retry_guardrails");
           continue;
         }
         throw new EngineUnavailableError("guardrails");
       }
+      if (!localOutput && !styleRetried) {
+        feedback = styleViolation(output.reply, rendered.display.notes.map(({ value }) => value), previousReply, {
+          offered: output.intent === "recap", facts: applied.facts, blocks: applied.blocks,
+        });
+        if (feedback) {
+          styleRetried = true;
+          log("retry_style");
+          continue;
+        }
+      }
       const changed = applied.changes.length > 0 || applied.blockChanges.length > 0;
       const activeBlocks = new Set(applied.blocks.filter((block) => block.active).map((block) => block.id));
       const activeFacts = applied.facts.filter((fact) =>
         fact.field.scope === "universal" || activeBlocks.has(fact.field.blockId));
-      const memory = updateMemory(dialogue.memory, output, text, activeFacts, changed, applied.conflicts);
-      const decisions = activeFacts.flatMap((fact) => {
-        if (fact.status === "inferred" || fact.status === "to_confirm") return [
-          { id: `confirm:${fact.id}`, label: `Confirmer « ${String(fact.value).slice(0, 40)} »` },
-          { id: `reject:${fact.id}`, label: `Rejeter « ${String(fact.value).slice(0, 40)} »` },
-        ];
-        if (fact.status === "conflicted") return [
-          { id: `keep:${fact.id}`, label: "Garder la précédente" },
-          { id: `replace:${fact.id}`, label: "Retenir la nouvelle" },
-        ];
-        return [];
-      });
-      const quickActions = decisions.concat(output.quickReplies.map((label, index) => ({
-        id: `llm-reply:${dialogue.turns + 1}:${index}`, label,
-      })));
+      const memory = updateMemory(dialogue.memory, output, text, activeFacts, changed && !preservesContent, applied.conflicts);
+      const quickActions = turnActions(applied.changes, activeFacts, memory.summaryValidated)
+        .concat(output.quickReplies.map((label, index) => ({ id: `llm-reply:${dialogue.turns + 1}:${index}`, label })))
+        .slice(0, 3);
       const assistant: DialogueMessage = {
         id: randomUUID(), who: "assistant", text: rendered.text, at: new Date().toISOString(),
       };

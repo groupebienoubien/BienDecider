@@ -18,6 +18,34 @@ export function textViolation(text: string): string | undefined {
   }
 }
 
+// Conversational quality checks: retried once, then tolerated rather than blocking the turn.
+export function styleViolation(
+  reply: string,
+  noteValues: readonly string[],
+  previousReply: string | undefined,
+  recap: { offered: boolean; facts: readonly ProjectFact[]; blocks: readonly ProjectBlock[] },
+): string | undefined {
+  const said = ` ${normalizedEvidence(reply)} `;
+  if (noteValues.some((value) => {
+    const normalized = normalizedEvidence(value);
+    return normalized.length >= 15 && said.includes(` ${normalized} `);
+  })) return "repeats_note";
+  // Only the acknowledgement formula before the first punctuation (« C'est noté : », « Merci, ») must vary.
+  const opening = (text: string) => {
+    const words = normalizedEvidence(text.split(/[,:.!?;…]/u)[0]).split(" ").filter(Boolean);
+    return words.length <= 4 ? words.join(" ") : "";
+  };
+  if (previousReply && opening(reply) && opening(reply) === opening(previousReply)) {
+    return "same_opening";
+  }
+  if (recap.offered && recap.blocks.some((block) => {
+    if (!block.active) return false;
+    const keys = recap.facts.flatMap(({ field }) =>
+      field.scope === "specialized" && field.blockId === block.id ? [field.key] : []);
+    return keys.some((key) => /objectif/u.test(key)) && !keys.some((key) => /reussite|succes|mesure|indicateur/u.test(key));
+  })) return "recap_incoherent";
+}
+
 export function fieldIdentity(field: ProjectFieldRef) {
   return field.scope === "universal" ? `universal:${field.key}` : `specialized:${field.blockId}:${field.key}`;
 }
@@ -29,6 +57,37 @@ function operationField(field: Extract<Operation, { op: "set_fact" | "mark_unkno
 export function normalizedEvidence(text: string) {
   return text.normalize("NFKC").toLocaleLowerCase("fr-FR").replace(/[’']/gu, " ")
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function editDistance(a: string, b: string) {
+  let row = Array.from({ length: b.length + 1 }, (_, index) => index);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) {
+      next[j] = Math.min(row[j] + 1, next[j - 1] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    row = next;
+  }
+  return row[b.length];
+}
+
+function sameWord(written: string, value: string) {
+  if (written === value) return true;
+  if (value.length <= 3) return false;
+  const stem = (word: string) => word.replace(/(?:es|s|x|e)$/u, "");
+  const [left, right] = [stem(written), stem(value)];
+  return editDistance(left, right) <= Math.max(1, Math.floor(right.length / 5));
+}
+
+// The value must appear as a contiguous run of the user's words, tolerating plurals, agreement and light typos.
+export function writtenByUser(userText: string, value: string) {
+  const words = normalizedEvidence(userText).split(" ").filter(Boolean);
+  const expected = normalizedEvidence(value).split(" ").filter(Boolean);
+  if (!expected.length || expected.length > words.length) return false;
+  for (let start = 0; start + expected.length <= words.length; start++) {
+    if (expected.every((word, index) => sameWord(words[start + index], word))) return true;
+  }
+  return false;
 }
 
 export function guardOperations(
@@ -98,9 +157,8 @@ export function guardOperations(
       }
       if (op.op === "set_fact") {
         const { complementsFactId } = op;
-        const evidence = ` ${normalizedEvidence(userText)} `;
         const value = normalizedEvidence(op.value);
-        if (op.status === "confirmed" && (!value || !evidence.includes(` ${value} `))) {
+        if (op.status === "confirmed" && !writtenByUser(userText, op.value)) {
           op = { ...op, status: "inferred" };
         }
         const sameValue = previous.find((fact) => normalizedEvidence(String(fact.value)) === value);

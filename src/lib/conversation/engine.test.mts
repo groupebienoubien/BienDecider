@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Anthropic from "@anthropic-ai/sdk";
-import { applyOperations, projectMaturity } from "../companion/apply.ts";
+import { applyOperations, projectMaturity, recapRows } from "../companion/apply.ts";
 import { buildContext } from "../companion/context.ts";
 import { requestCompanion, type CompanionTransport } from "../companion/client.ts";
-import { guardOperations, textViolation } from "../companion/guardrails.ts";
+import { guardOperations, styleViolation, textViolation, writtenByUser } from "../companion/guardrails.ts";
 import { PROMPT_VERSION, SYSTEM_PROMPT } from "../companion/prompt.ts";
 import { llmDialogueSchema, outputSchema, type CompanionOutput, type Operation } from "../companion/schema.ts";
 import type { ProjectBlock, ProjectFact, UniversalFieldKey } from "./contracts.ts";
@@ -390,7 +390,9 @@ test("calculates maturity, recap validation and invalidation from canonical fact
   assert.equal(projectMaturity([], true), "exploration");
   assert.equal(projectMaturity(facts, false), "need_clarified");
   assert.equal(projectMaturity(facts, true), "ready_to_share");
-  assert.equal(projectMaturity(facts.map((item) => item.id === "objectif" ? { ...item, status: "inferred" } : item), true), "exploration");
+  assert.equal(projectMaturity(facts.map((item) => item.id === "objectif" ? { ...item, status: "inferred" } : item), true), "ready_to_share",
+    "a deduction does not require a confirmation question");
+  assert.equal(projectMaturity(facts.map((item) => item.id === "objectif" ? { ...item, status: "to_confirm" } : item), true), "exploration");
   assert.equal(projectMaturity(facts.map((item) => item.id === "contraintes" ? { ...item, status: "unknown" } : item), true), "ready_to_share");
   const recap = await send({ ...answer, intent: "recap", reply: "Le récapitulatif est-il fidèle ?" }, "Récapitulatif", facts);
   assert.equal(recap.response.display.card?.type, "recap");
@@ -427,4 +429,80 @@ test("enforces the exact 80-turn ceiling and round-trips engine metadata and fac
   assert.equal(calls.length, 1);
   assert.deepEqual(canonicalStoredFacts(stored([{ ...fact, source: { kind: "ai", messageId: "source" } }]))[0].source,
     { kind: "ai", messageId: "source" });
+});
+
+test("confirms the entrepreneur's own words despite typos and agreement, never a paraphrase", () => {
+  assert.equal(writtenByUser("je veux aider d'autres resturateur", "d'autres restaurateurs"), true);
+  assert.equal(writtenByUser("Des habitués du quartier", "habitués du quartier"), true);
+  assert.equal(writtenByUser("les 2", "trouver des clients pour le restaurant"), false);
+  assert.equal(writtenByUser("un car", "un bar"), false, "short words must match exactly");
+  const [op] = guardOperations([{
+    op: "set_fact", field: { scope: "universal", key: "utilisateurs" }, value: "d'autres restaurateurs", status: "confirmed",
+  }], [], [], "un coaching pour aider d'autres resturateur", () => {});
+  assert.ok(op.op === "set_fact" && op.status === "confirmed");
+});
+
+test("limits decision buttons to this turn, keeps older decisions available and resumes the pending question", async () => {
+  const older = { ...fact, id: "older", field: { scope: "universal", key: "objectif" } as const, value: "Plus de clients", status: "inferred" as const };
+  const turn = await send({
+    ...answer, reply: "Comment vos clients vous trouvent-ils aujourd'hui ?", quickReplies: ["Bouche-à-oreille", "Réseaux sociaux", "Autre"],
+    operations: [{ op: "set_fact", field: { scope: "universal", key: "utilisateurs" }, value: "Les voisins", status: "inferred" }],
+  }, "Des gens du quartier", [older]);
+  assert.equal(turn.quickActions.length, 3);
+  assert.ok(turn.quickActions.every(({ id }) => !id.endsWith(older.id)), "an older suggestion is not pushed again");
+  assert.match(turn.quickActions[0].id, /^confirm:/);
+  const added = turn.changes.find((change) => change.kind === "add_fact");
+  assert.ok(added?.kind === "add_fact");
+  const decided = await sendEngineTurn(encodeEngineDialogue(turn.state), turn.state.conversation,
+    stored([older, added.fact]), [], { kind: "quick_reply", actionId: `confirm:${older.id}` },
+    { env, transport: { create: () => assert.fail("a decision is handled by Core") } });
+  assert.equal(decided.response.text, "« Plus de clients » est confirmé. Comment vos clients vous trouvent-ils aujourd'hui ?");
+  await assert.rejects(sendEngineTurn(encodeEngineDialogue(turn.state), turn.state.conversation,
+    stored([fact]), [], { kind: "quick_reply", actionId: `confirm:${fact.id}` }, { env }), /not available/,
+  "a confirmed fact cannot be decided again");
+});
+
+test("a confirmation from the sheet keeps a validated recap", async () => {
+  const base = llmDialogueSchema.parse(initial());
+  const validated = { ...base, memory: { ...base.memory, summaryValidated: true } };
+  const suggestion = { ...fact, id: "suggestion", field: { scope: "universal", key: "objectif" } as const, value: "Plus de clients", status: "inferred" as const };
+  const confirmed = await sendEngineTurn(validated, [], stored([fact, suggestion]), [],
+    { kind: "quick_reply", actionId: `confirm:${suggestion.id}` }, { env });
+  assert.equal(confirmed.summaryValidated, true);
+  assert.equal(confirmed.quickActions.length, 0);
+});
+
+test("retries once a reply that repeats its note or its opening, then tolerates it", async () => {
+  const repeated = {
+    ...answer, reply: "C'est noté : trouver des clients. Qui visez-vous ?",
+    operations: [{ op: "set_fact", field: { scope: "universal", key: "probleme" }, value: "trouver des clients", status: "confirmed" }],
+  } satisfies CompanionOutput;
+  const fixed = { ...repeated, reply: "Je comprends. Qui visez-vous ?" };
+  const { calls, transport } = simulate(repeated, fixed);
+  const turn = await sendEngineTurn(initial(), [], [], [], { kind: "text", text: "trouver des clients" }, { env, transport });
+  assert.equal(turn.response.text, fixed.reply);
+  assert.equal(calls.length, 2);
+  assert.match(String(calls[1].request.system), /recopiait une information/);
+  const stubborn = simulate(repeated, repeated);
+  const tolerated = await sendEngineTurn(initial(), [], [], [], { kind: "text", text: "trouver des clients" }, { env, transport: stubborn.transport });
+  assert.equal(tolerated.response.text, repeated.reply);
+  const previous = [{ id: "m", who: "assistant" as const, text: "C'est noté : un restaurant. Quel est le souci ?", at: new Date(0).toISOString() }];
+  assert.equal(styleViolation("C'est noté : le quartier. Et ensuite ?", [], previous[0].text, { offered: false, facts: [], blocks: [] }), "same_opening");
+});
+
+test("orders the recap, omits empty rubrics and adds one section per activity with its success measure", () => {
+  const coaching: ProjectBlock = { ...block, id: "coaching", title: "Coaching de restaurateurs" };
+  const at = (key: UniversalFieldKey, value: string) => ({ ...fact, id: key, field: { scope: "universal" as const, key }, value });
+  const inBlock = (key: string, value: string) => ({ ...fact, id: `c-${key}`, field: { scope: "specialized" as const, blockId: coaching.id, key }, value });
+  const facts = [at("reussite", "Plus de demandes"), at("activite", "Restaurant"), inBlock("public", "d'autres restaurateurs"), inBlock("objectif", "Trouver des clients")];
+  assert.deepEqual(recapRows(facts, [coaching]), [
+    { label: "Votre activité", values: ["Restaurant"] },
+    { label: "Comment saurez-vous que ça marche", values: ["Plus de demandes"] },
+    { section: "Coaching de restaurateurs", label: "Qui est visé", values: ["d'autres restaurateurs"] },
+    { section: "Coaching de restaurateurs", label: "Ce que vous voulez obtenir", values: ["Trouver des clients"] },
+  ]);
+  assert.equal(styleViolation("Voici le récapitulatif.", [], undefined, { offered: true, facts, blocks: [coaching] }), "recap_incoherent");
+  assert.equal(styleViolation("Voici le récapitulatif.", [], undefined, {
+    offered: true, facts: [...facts, inBlock("reussite", "Deux demandes par mois")], blocks: [coaching],
+  }), undefined);
 });

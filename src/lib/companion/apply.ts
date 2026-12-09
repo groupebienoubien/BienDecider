@@ -13,12 +13,12 @@ export function projectMaturity(facts: readonly ProjectFact[], summaryValidated:
   const inField = (key: string) => facts.filter((fact) => fact.field.scope === "universal" && fact.field.key === key);
   const confirmed = (key: string) => {
     const items = inField(key);
-    return items.length > 0 && items.every((fact) => fact.status === "confirmed");
+    return items.length > 0 && items.every((fact) => fact.status === "confirmed" || fact.status === "inferred");
   };
   if (facts.some((fact) => fact.status === "conflicted") || !essentials.every(confirmed)) return "exploration";
   const ready = confirmed("perimetre") && optionalUnknown.every((key) => {
     const items = inField(key);
-    return items.length > 0 && items.every((fact) => fact.status === "confirmed" || fact.status === "unknown");
+    return items.length > 0 && items.every((fact) => ["confirmed", "inferred", "unknown"].includes(fact.status));
   });
   return ready && summaryValidated ? "ready_to_share" : "need_clarified";
 }
@@ -120,6 +120,42 @@ export function applyOperations(
   return { facts, blocks, changes, blockChanges, conflicts };
 }
 
+const recapOrder = [
+  "activite", "probleme", "utilisateurs", "objectif", "actuel", "perimetre", "exclusions", "contraintes", "reussite", "hypotheses",
+] as const;
+
+// Universal rubrics in reading order, then one section per active block; empty rubrics are omitted.
+export function recapRows(facts: readonly ProjectFact[], blocks: readonly ProjectBlock[]) {
+  const values = (items: readonly ProjectFact[]) => [...new Set(items.map((fact) => displayValue(fact.value)))];
+  const rows: { label: string; values: string[]; section?: string }[] = recapOrder.flatMap((key) => {
+    const items = facts.filter(({ field }) => field.scope === "universal" && field.key === key);
+    return items.length ? [{ label: universalLabels[key], values: values(items) }] : [];
+  });
+  for (const block of blocks.filter((item) => item.active).toSorted((a, b) => a.position - b.position)) {
+    const keys = new Map<string, ProjectFact[]>();
+    for (const fact of facts) {
+      if (fact.field.scope !== "specialized" || fact.field.blockId !== block.id) continue;
+      keys.set(fact.field.key, [...keys.get(fact.field.key) ?? [], fact]);
+    }
+    for (const [key, items] of keys) {
+      rows.push({ section: block.title, label: specializedLabel(key), values: values(items) });
+    }
+  }
+  return rows;
+}
+
+const specializedLabels: Record<string, string> = {
+  public: "Qui est visé", utilisateurs: "Qui est visé", objectif: "Ce que vous voulez obtenir",
+  reussite: "Comment saurez-vous que ça marche", fonctionnalites: "Ce qu'il doit permettre",
+};
+
+export function specializedLabel(key: string) {
+  const known = specializedLabels[key];
+  if (known) return known;
+  const words = key.replace(/_/gu, " ");
+  return words.charAt(0).toLocaleUpperCase("fr-FR") + words.slice(1);
+}
+
 export function responseDisplay(
   output: CompanionOutput,
   facts: readonly ProjectFact[],
@@ -127,7 +163,7 @@ export function responseDisplay(
   changes: readonly ProjectChange[],
 ): { text: string; display: ResponseDisplay } {
   const label = (field: ProjectFieldRef) => field.scope === "universal" ? universalLabels[field.key]
-    : `${blocks.find((block) => block.id === field.blockId)?.title ?? ""} · ${field.key}`;
+    : `${blocks.find((block) => block.id === field.blockId)?.title ?? ""} · ${specializedLabel(field.key)}`;
   const notes = changes.flatMap((change) => {
     if (change.kind === "remove_fact" || !["confirmed", "inferred", "to_confirm"].includes(change.fact.status)) return [];
     const { fact } = change;
@@ -142,18 +178,9 @@ export function responseDisplay(
     };
   }
   if (output.intent === "recap") {
-    const active = new Set(blocks.filter((block) => block.active).map((block) => block.id));
-    const groups = new Map<string, { label: string; values: string[] }>();
-    for (const fact of facts) {
-      if (fact.field.scope === "specialized" && !active.has(fact.field.blockId)) continue;
-      const key = fieldIdentity(fact.field);
-      const group = groups.get(key) ?? { label: label(fact.field), values: [] };
-      group.values.push(displayValue(fact.value));
-      groups.set(key, group);
-    }
-    const rows = [...groups.values()];
+    const rows = recapRows(facts, blocks);
     return {
-      text: `${output.reply}\n${rows.map((row) => `${row.label} : ${row.values.join(" · ")}`).join("\n")}`,
+      text: `${output.reply}\n${rows.map((row) => `${row.section ? `${row.section} · ` : ""}${row.label} : ${row.values.join(" · ")}`).join("\n")}`,
       display: { notes, card: { type: "recap", lead: "", intro: output.reply, ask: "", rows } },
     };
   }

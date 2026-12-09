@@ -118,7 +118,7 @@ export type ResponseCard =
       lead: string;
       intro: string;
       ask: string;
-      rows: readonly { label: string; values: readonly string[] }[];
+      rows: readonly { label: string; values: readonly string[]; section?: string }[];
     };
 
 export interface ResponseDisplay {

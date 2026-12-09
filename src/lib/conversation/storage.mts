@@ -27,7 +27,7 @@ const display = z.object({
     }),
     z.object({
       type: z.literal("recap"), lead: z.string(), intro: z.string(), ask: z.string(),
-      rows: z.array(z.object({ label: z.string(), values: z.array(z.string()) })),
+      rows: z.array(z.object({ label: z.string(), values: z.array(z.string()), section: z.string().optional() })),
     }),
   ]).nullable(),
 });
