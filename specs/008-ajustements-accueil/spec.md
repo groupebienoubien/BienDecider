@@ -20,7 +20,7 @@ Il reste quatre défauts confirmés qui font perdre du texte ou qui promettent p
 - **US-081 Brouillon conservé.** Si je recharge la page ou si je reviens sur l'accueil dans le même onglet avant d'avoir envoyé mon idée, je retrouve mon texte. Il reste dans mon navigateur et n'est jamais envoyé ailleurs tant que je n'ai pas cliqué sur « Commencer mon projet ».
 - **US-082 Promesse prudente.** Le titre de la page parle d'un projet clair, pas d'un projet prêt à développer.
 - **US-083 Étape active lisible sans couleur.** L'étape active de la démonstration se reconnaît par un autre repère que la couleur.
-- **US-085 Accueil simplifié.** Je comprends l'aide proposée sans paragraphe d'introduction encombrant et peux lire le texte de présentation sous la zone de saisie.
+- **US-085 Accueil simplifié.** Je comprends l'aide proposée et peux commencer à décrire mon idée sans détour.
 
 ## Critères d'acceptation
 - [ ] Saisie vide + amorce : la saisie contient « <amorce> : », curseur à la fin, rien n'est envoyé (comportement actuel conservé).
@@ -30,12 +30,6 @@ Il reste quatre défauts confirmés qui font perdre du texte ou qui promettent p
 - [ ] Le titre de l'onglet et la description de la page ne disent plus « prêt à développer » ni « prêt à confier » : la mise en relation y reste facultative.
 - [ ] L'étape active de la démonstration porte un repère visible autre que la couleur (par exemple un soulignement ou une coche), y compris en contraste élevé.
 - [x] L'accueil n'affiche plus l'eyebrow « POUR LES ENTREPRENEURS ET LES PETITES ENTREPRISES » ni les deux paragraphes d'introduction actuels.
-- [x] Le texte suivant est affiché sous le champ et les amorces, dans la colonne de saisie, sans en changer le contenu :
-
-  > Une idée, un besoin ou simplement une envie ?
-  >
-  > BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser grâce à l'IA.
-
 - [ ] Aucune régression : pause et reprise, choix d'étape, mouvements réduits, reprise de projet, erreurs d'envoi et absence de débordement à 320, 375, 768 et 1440 px.
 
 ## Hors périmètre, avec la raison
@@ -56,4 +50,17 @@ Points du cahier écartés ou renvoyés à une autre spec :
 ## Décisions
 - Brouillon : conservé dans l'onglet seulement et effacé à sa fermeture, ce qui est plus discret sur un poste partagé (choix du porteur).
 - Libellés de la démonstration (US-084, choix du porteur, 9 décembre 2026) : titre « Voyez votre idée prendre forme », étapes « 💡 Imaginez », « ✨ Construisez », « 🚀 Concrétisez ». Le sous-titre de l'étape 2 devient « Votre projet se dessine » pour ne pas répéter le titre. Les emojis sont décoratifs et masqués aux lecteurs d'écran. Le contenu des étapes reste inchangé : l'étape 3 continue de présenter la mise en relation comme facultative.
-- US-085 : texte et emplacement validés par le porteur le 9 décembre 2026 ; affiché sous le champ et les amorces.
+- US-085 : le premier texte de présentation a été affiché sous le champ et les amorces. Son emplacement et sa formulation sont revus ci-dessous.
+
+## Évolution de l'accueil et des liens d'information (US-086)
+
+> Périmètre et publication des textes provisoires validés par le porteur le 9 décembre 2026.
+
+- Le titre principal est conservé. L'accroche suivante est visible juste en dessous, avant la saisie et au premier écran à 320 × 780 px et 1366 × 900 px. La question « Une idée, un besoin ou simplement une envie ? » disparaît.
+
+  > BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l'IA.
+
+- Un bouton « Espace développeurs » dans l'en-tête donne accès aux projets publiés, y compris à 320 px. Les liens de compte et l'accès à la reprise d'un projet restent disponibles.
+- « Ce qui est réel » disparaît de la navigation. Les anciens liens vers cette page restent utilisables et conduisent à la politique de confidentialité, qui reprend les informations utiles sur les données. Les conditions d'utilisation expliquent le rôle et les limites du service et ce qui reste simulé.
+- Le pied de page donne accès aux « Mentions légales », à la « Politique de confidentialité » et aux « CGU ». Le contenu du POC n'annonce que des faits établis : pas d'identité d'éditeur, de responsable du traitement, de contact ni de durée de conservation inventés.
+- Si des textes provisoires sont publiés, leur statut est explicite et ils indiquent de n'utiliser que des cas fictifs. Cette évolution ne vaut ni visa DPO/Legal ni ouverture du pilote aux données réelles ([007](../007-qualite-transverse/spec.md)).

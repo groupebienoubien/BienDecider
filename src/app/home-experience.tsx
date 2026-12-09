@@ -117,6 +117,9 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
             <br />
             <em>Faites-en un projet clair.</em>
           </h1>
+          <p className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
+            BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l&apos;IA.
+          </p>
 
           {resume}
           <form className="mt-6 rounded-lg border border-line-2 bg-surface p-4 shadow-2 focus-within:border-forest focus-within:ring-4 focus-within:ring-sage-100" onSubmit={start}>
@@ -160,13 +163,6 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
                 </button>
               ))}
             </div>
-          </div>
-
-          <div className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
-            <p>Une idée, un besoin ou simplement une envie ?</p>
-            <p className="mt-2">
-              BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser grâce à l&apos;IA.
-            </p>
           </div>
 
           {error && (

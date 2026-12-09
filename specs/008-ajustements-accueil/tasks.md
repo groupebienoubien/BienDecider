@@ -7,3 +7,4 @@
 - [x] T5 Test E2E accueil (amorce + rechargement) ; `npm run lint`, `npm test`, `npm run build` ; livraison sur `main` et vérification Vercel.
 - [x] T6 Libellés de la démonstration (US-084) et tests E2E associés ; livraison sur `main` et vérification Vercel.
 - [x] T7 Simplifier le texte d'introduction de l'accueil (US-085), avec test E2E, validation, livraison et vérification de production.
+- [x] T8 Remonter l'accroche, déplacer l'accès développeurs et publier les informations provisoires du POC (US-086) ; lint, tests, build et 12 tests navigateur réussis sur ordinateur et mobile.

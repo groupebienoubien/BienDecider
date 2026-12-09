@@ -169,11 +169,6 @@ test("Accueil : étapes au clavier sans défilement en mouvement réduit", async
 test("Accueil : une amorce garde le texte saisi et le brouillon survit au rechargement", async ({ page, context }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("BienAIder · De votre idée à un projet clair");
-  await expect(page.getByText("POUR LES ENTREPRENEURS ET LES PETITES ENTREPRISES")).toHaveCount(0);
-  await expect(page.getByText("Discutez librement avec BienAIder pour affiner votre idée ou votre besoin et en faire une fiche projet.")).toHaveCount(0);
-  await expect(page.getByText(/Ensuite, si vous le souhaitez, échangez avec un développeur spécialisé/)).toHaveCount(0);
-  await expect(page.getByText("Une idée, un besoin ou simplement une envie ?", { exact: true })).toBeVisible();
-  await expect(page.getByText("BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser grâce à l'IA.", { exact: true })).toBeVisible();
   const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
   await idea.fill("Je ressaisis tout dans Excel");
   await page.getByRole("button", { name: "J’ai une idée à explorer" }).click();
@@ -193,6 +188,38 @@ test("Accueil : une amorce garde le texte saisi et le brouillon survit au rechar
   await expect(page).toHaveURL(/\/projets\/.+conversation=/);
   await page.goto("/");
   await expect(idea).toHaveValue("");
+});
+
+test("Accueil : accroche avant la saisie et accès à l’espace développeurs et aux informations légales", async ({ page }, testInfo) => {
+  if (testInfo.project.name === "mobile") await page.setViewportSize({ width: 320, height: 780 });
+  await page.goto("/");
+  const intro = page.getByText("BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser rapidement avec le potentiel de l'IA.", { exact: true });
+  const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
+  await expect(intro).toBeInViewport({ ratio: 1 });
+  const introBox = await intro.boundingBox();
+  const ideaBox = await idea.boundingBox();
+  expect(introBox && ideaBox && introBox.y + introBox.height <= ideaBox.y).toBe(true);
+  await expect(page.getByText("Une idée, un besoin ou simplement une envie ?", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Ce qui est réel" })).toHaveCount(0);
+  const developers = page.getByRole("navigation", { name: "Navigation principale" }).getByRole("link", { name: "Espace développeurs" });
+  await expect(developers).toBeInViewport({ ratio: 1 });
+  await developers.press("Enter");
+  await expect(page.getByRole("heading", { name: "Projets publiés", exact: true })).toBeVisible();
+  await page.goto("/");
+
+  const legal = page.getByRole("navigation", { name: "Informations légales" });
+  for (const [label, heading] of [
+    ["Mentions légales", "Mentions légales"],
+    ["Politique de confidentialité", "Politique de confidentialité"],
+    ["CGU", "Conditions générales d’utilisation"],
+  ]) {
+    await legal.getByRole("link", { name: label, exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: heading, exact: true })).toBeVisible();
+    await expect(page.getByText("Version provisoire du POC.", { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(await page.evaluate(() => innerWidth));
+  }
+  await page.goto("/a-propos");
+  await expect(page).toHaveURL(/\/confidentialite$/);
 });
 
 test("320 px : pas de débordement, lien d’évitement et volet clavier", async ({ page }) => {

@@ -149,6 +149,8 @@ body {
 }
 @media (max-width: 640px) {
   .web-topbar nav, .web-home { width: calc(100% - 24px); }
+  .web-topbar-public { height: auto; }
+  .web-topbar-public nav { min-height: var(--header); gap: 8px; padding-block: 4px; }
   .web-brand { font-size: 20px; }
   .web-avatar { width: 28px; height: 28px; }
   .web-bubble { max-width: 90%; font-size: 15.5px; }

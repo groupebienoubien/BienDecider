@@ -33,7 +33,7 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | lien privé | `/fiches/[jeton]` | Livré (005) : lecture sans compte du brief figé ; `noindex`, `no-referrer`, sans cache partagé. Régénération et retrait rendent le lien invalide. |
 | mes projets, compte | `/projets`, `/compte`, `/connexion`, `/inscription`, `/mot-de-passe-oublie`, `/reinitialiser`, `/non-disponible` | 004 : comptes, rattachement invité, « Mes projets », suppression. « Nouveau projet » renvoie à l'accueil (D22). Lot B livré en simulation locale : consentement, code annulable à usage unique, liaison et révocation ; aucun canal Meta réel. |
 | espace développeurs | `/developpeurs`, `/developpeurs/echanges`, `/projets/[id]/developpeurs` | Livré (006) |
-| `#/a-propos` | `/a-propos` | Livrée (001) : moteur configuré pour les nouveaux projets, accès invité, partage et mise en relation disponibles ; WhatsApp simulé et aucun paiement. L'expiration de l'accès ne supprime pas les données. |
+| `#/a-propos` | `/confidentialite`, `/cgu`, `/mentions-legales` | `/a-propos` redirige vers la politique de confidentialité (008). Les trois pages sont accessibles en pied de page ; leurs textes provisoires ne valent pas validation DPO/Legal. |
 
 API invité (002) : `POST /api/conversations`, `GET /api/conversations/[id]`, `POST /api/conversations/[id]/messages`.
 

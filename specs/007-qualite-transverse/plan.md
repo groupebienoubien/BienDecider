@@ -15,7 +15,7 @@ La relecture doit produire des règles datées, une notice relue et l'identifica
 ## Mise en œuvre après validation
 
 - Partir des modèles dans [schema.prisma](../../prisma/schema.prisma), du service de suppression des projets et du [cron existant](../../src/lib/conversation/purge.mts). Avant d'ajouter une purge Web, vérifier les dépendances (messages, versions, consentements, publications et fils), le rattachement concurrent, le rattrapage du stock et la supervision sans contenu personnel.
-- Publier la notice validée et le contact sur la [page d'information](../../src/app/a-propos/page.tsx), avec un accès visible avant la saisie et depuis les parcours concernés. Ne pas annoncer d'effacement avant d'en avoir validé le périmètre effectif, y compris les sauvegardes et prestataires.
+- Remplacer la [notice de confidentialité provisoire](../../src/app/confidentialite/page.tsx) par la notice validée et son contact, avec un accès visible avant la saisie et depuis les parcours concernés. Ne pas annoncer d'effacement avant d'en avoir validé le périmètre effectif, y compris les sauvegardes et prestataires.
 - Recetter sur données fictives : veille et lendemain de l'échéance, isolation des projets rattachés, fiche invisible avant confirmation, choix privé, publication confirmée et retirée, retrait d'un lien, demande d'export et d'effacement, demandeur non vérifié, réception et prise en charge d'un e-mail d'assistance. Documenter les résultats avant ouverture.
 
 ## Qualification de l'alerte de dépendance

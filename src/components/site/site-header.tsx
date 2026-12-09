@@ -14,16 +14,19 @@ export function SiteHeader({ variant = "home", visitor }: {
   visitor: SiteVisitor;
 }) {
   const { currentProject } = visitor;
+  const workspace = variant === "workspace";
   return (
-    <header className="web-topbar">
+    <header className={workspace ? "web-topbar" : "web-topbar web-topbar-public"}>
       <nav aria-label="Navigation principale">
         <WebBrand />
-        <div className="flex items-center gap-1">
-          {variant === "workspace" && visitor.kind === "guest" && (
+        <div className={workspace ? "flex items-center gap-1" : "flex min-w-0 flex-wrap items-center justify-end gap-1"}>
+          {workspace && visitor.kind === "guest" && (
             <Link className="web-nav-link max-[479px]:hidden" href="/">Accueil</Link>
           )}
-          {visitor.kind === "guest" && (
-            <Link className="web-nav-link max-[479px]:hidden" href="/a-propos">Ce qui est réel</Link>
+          {!workspace && (
+            <Link className="web-nav-link bg-forest text-center font-semibold text-white hover:bg-forest-700 max-[379px]:px-2 max-[379px]:text-xs" href="/developpeurs">
+              Espace développeurs
+            </Link>
           )}
           {currentProject && (
             <Link aria-label="Reprendre mon projet" className="web-nav-link max-[379px]:hidden" href={projectHref(currentProject)}>
@@ -35,12 +38,12 @@ export function SiteHeader({ variant = "home", visitor }: {
           )}
           {visitor.kind === "developer" && (
             <>
-              <Link className="web-nav-link max-[479px]:hidden" href="/developpeurs">Projets publiés</Link>
+              {workspace && <Link className="web-nav-link max-[479px]:hidden" href="/developpeurs">Projets publiés</Link>}
               <Link className="web-nav-link max-[479px]:hidden" href="/developpeurs/echanges">Mes échanges</Link>
             </>
           )}
           {visitor.kind === "guest" ? (
-            <Link className="web-nav-link font-semibold" href="/connexion">Se connecter</Link>
+            <Link className="web-nav-link font-semibold max-[379px]:px-1 max-[379px]:text-xs" href="/connexion">Se connecter</Link>
           ) : (
             <details className="web-account-menu">
               <summary aria-label={`Mon compte : ${visitor.name}`}>

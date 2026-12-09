@@ -2,6 +2,8 @@
 
 > Statut : validée par le porteur.
 >
+> La navigation et la page d'information ont évolué en [008](../008-ajustements-accueil/spec.md) : le lien « Ce qui est réel » a été remplacé, et l'ancienne URL redirige vers la politique de confidentialité.
+>
 > L'ancienne spec « 001 — Parcours entrepreneur » est découpée en deux : **001** (ce dossier : fondations visuelles, navigation, accueil, page « Ce qui est réel ») et **001b** ([espace de travail](../001b-espace-de-travail/spec.md) : conversation et fiche vivante).
 
 ## Pourquoi
