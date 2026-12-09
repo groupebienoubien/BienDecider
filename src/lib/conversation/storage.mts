@@ -12,6 +12,25 @@ const universalKey = z.enum([
   "contraintes", "reussite", "exclusions", "hypotheses",
 ] satisfies UniversalFieldKey[]);
 const action = z.object({ id: z.string(), label: z.string() });
+const display = z.object({
+  notes: z.array(z.object({
+    label: z.string(),
+    value: z.string(),
+    status: z.enum(["confirmed", "inferred", "to_confirm"]),
+  })),
+  card: z.discriminatedUnion("type", [
+    z.object({
+      type: z.literal("ideas"), lead: z.string(), intro: z.string(), ask: z.string(),
+      items: z.array(z.object({
+        n: z.number(), title: z.string(), kind: z.string(), why: z.string(), limit: z.string(),
+      })),
+    }),
+    z.object({
+      type: z.literal("recap"), lead: z.string(), intro: z.string(), ask: z.string(),
+      rows: z.array(z.object({ label: z.string(), values: z.array(z.string()) })),
+    }),
+  ]).nullable(),
+});
 const fact = z.object({
   id: z.string(),
   field: z.discriminatedUnion("scope", [
@@ -25,7 +44,8 @@ const fact = z.object({
 
 export const recordedResult = z.object({
   status: z.literal("processed"),
-  response: z.object({ messageId: z.string(), text: z.string() }),
+  // `display` is absent from turns recorded before it existed; those render as plain text.
+  response: z.object({ messageId: z.string(), text: z.string(), display: display.optional() }),
   changes: z.array(z.discriminatedUnion("kind", [
     z.object({ kind: z.literal("add_fact"), fact }),
     z.object({ kind: z.literal("replace_fact"), previousFactId: z.string(), fact }),

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
-import type { ProjectChange, ProjectFact, ProjectMaturity } from "./contracts.ts";
+import { z } from "zod";
+import type { ProjectChange, ProjectFact, ProjectMaturity, ResponseDisplay, ResponseNote } from "./contracts.ts";
 import maquetteRuntime from "./maquette-runtime.cjs";
 
 export type UniversalFieldKey =
@@ -92,7 +93,7 @@ export interface Maturity {
 
 export interface DialogueTurn {
   readonly state: ConversationState;
-  readonly response: { readonly messageId: string; readonly text: string };
+  readonly response: { readonly messageId: string; readonly text: string; readonly display: ResponseDisplay };
   readonly action: string;
   readonly facts: readonly ProjectFact[];
   readonly changes: readonly ProjectChange[];
@@ -143,7 +144,7 @@ function isObject(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === "object" && !Array.isArray(value);
 }
 
-function mapStatus(status: DialogueFactStatus): ProjectFact["status"] {
+function mapStatus(status: DialogueFactStatus): ResponseNote["status"] {
   switch (status) {
     case "confirmé":
       return "confirmed";
@@ -324,6 +325,41 @@ function preservePendingSuggestions(
   }
 }
 
+const dialogueNote = z.object({
+  label: z.string(),
+  value: z.string(),
+  status: z.enum(["confirmé", "déduit", "à confirmer"]),
+});
+const dialogueCard = z.discriminatedUnion("type", [
+  z.object({
+    type: z.literal("ideas"),
+    lead: z.string(),
+    intro: z.string(),
+    ask: z.string(),
+    items: z.array(z.object({
+      n: z.number(), title: z.string(), kind: z.string(), why: z.string(), limit: z.string(),
+    })),
+  }),
+  z.object({
+    type: z.literal("recap"),
+    lead: z.string(),
+    intro: z.string(),
+    ask: z.string(),
+    rows: z.array(z.tuple([z.string(), z.array(z.string())])),
+  }),
+]);
+
+function responseDisplay(message: DialogueMessage, withCard: boolean): ResponseDisplay {
+  const notes = message.notes === undefined ? [] : z.array(dialogueNote).parse(message.notes);
+  const card = withCard && message.card !== undefined ? dialogueCard.parse(message.card) : null;
+  return {
+    notes: notes.map((note) => ({ label: note.label, value: note.value, status: mapStatus(note.status) })),
+    card: card?.type === "recap"
+      ? { ...card, rows: card.rows.map(([label, values]) => ({ label, values })) }
+      : card,
+  };
+}
+
 function fieldKey(fact: ProjectFact): string {
   return fact.field.scope === "universal"
     ? fact.field.key
@@ -446,7 +482,7 @@ export async function sendConversationTurn(
     nextState,
     explicitChoice ? activeConfirmation : undefined,
   );
-  withholdRecapForUnconfirmedSuggestion(nextState);
+  const recapWithheld = withholdRecapForUnconfirmedSuggestion(nextState);
   const changes = diffFacts(state, nextState);
   const response = nextState.conversation.at(-1);
   if (!response || response.who !== "assistant") {
@@ -454,7 +490,7 @@ export async function sendConversationTurn(
   }
   return {
     state: nextState,
-    response: { messageId: response.id, text: response.text },
+    response: { messageId: response.id, text: response.text, display: responseDisplay(response, !recapWithheld) },
     action: result.action,
     facts: canonicalFacts(nextState),
     changes,

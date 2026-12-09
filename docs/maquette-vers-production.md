@@ -18,7 +18,7 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | `js/core/util.js`, `js/data/lexicon.js`, `js/engine/model.js`, `understand.js`, `companion.js`, `adapter.js` | `src/lib/conversation/maquette-runtime.cjs` → `maquette-engine.mts` | Fait (002) : chargés sans DOM ni stockage navigateur, enveloppés dans le contrat Core (`contracts.ts`). |
 | Adaptateur LLM (non présent dans la maquette) | Derrière le Core, spec 003 | À faire. Clé dans `ANTHROPIC_API_KEY`, jamais côté client. |
 | `js/state/store.js` (localStorage) | `prisma/schema.prisma` + `src/lib/conversation/project-service.mts` | Fait (002) : projet, conversation, messages, faits, versions, session invitée. |
-| `js/ui/views-owner.js` (accueil, conversation) | `src/app/home-experience.tsx`, `src/app/projets/[id]/workspace.tsx` | Parcours branché sur le Core ; fidélité visuelle complète à finir (002-D, 001-B). |
+| `js/ui/views-owner.js` (accueil, conversation) | `src/app/home-experience.tsx`, `src/app/projets/[id]/workspace.tsx` | Parcours branché sur le Core ; composition papier/forêt, bulles, notes « Ajouté à votre fiche », cartes de pistes (bouton « Choisir » sur la dernière réponse) et de récapitulatif, rubriques groupées, fiche latérale et volet mobile repris (002-D). Écarts assumés : comptes, « Mon projet », partage et espace développeurs (004–006) ; édition directe de la fiche et recette visuelle automatisée (001-B). |
 | `js/state/auth.js` (comptes simulés, hash non cryptographique) | Authentification réelle | Choix de la solution à décider en spec (hors maquette : décision ouverte D-10). Ne jamais reprendre `hash()`. |
 | `js/state/matching.js`, `data/demo.js` (profils fictifs) | Modèles Prisma + vraies publications | Les profils fictifs ne vont pas en production. |
 | `js/ui/*.js` | `src/app/**` (App Router) + `src/components/` | Navigation par ancre `#/...` → routes réelles. |
@@ -35,6 +35,10 @@ La cible fonctionnelle et visuelle est `maquette/` (HTML/CSS/JS sans build, donn
 | `#/a-propos` | `/a-propos` | À spécifier (001) |
 
 API invité (002) : `POST /api/conversations`, `GET /api/conversations/[id]`, `POST /api/conversations/[id]/messages`.
+
+Notes et cartes : lorsqu'elles accompagnent un message assistant, le Core les expose dans `response.display` (optionnel, `contracts.ts`), enregistré avec le résultat du tour, et `GET /api/conversations/[id]` les rattache aux messages. Le texte reste complet seul (WhatsApp simulé l'utilise sans `display`) ; les tours enregistrés avant cet ajout s'affichent en texte simple. Les libellés des rubriques Web reprennent `FIELDS[].owner` de `js/engine/model.js`.
+
+L'espace Web sépare la maturité du projet des métadonnées de session : version, statut descriptif du canal, dernier canal et date du dernier message conservé. « WhatsApp (simulé) » ne signifie ni connexion Meta, ni consentement, ni rattachement à un compte. Aucun contrôle de connexion, création de compte, rattachement ou continuation WhatsApp n'est rendu avant 004 ; les accès développeurs et publication de la maquette ne sont pas portés dans cette tranche. Sur mobile, « Voir ma fiche » ouvre un dialogue natif, fermable par le bouton de fermeture ou Échap, avec retour du focus au déclencheur.
 
 ## Pas pour la première livraison
 Selon `maquette/docs/PROJECT_STATUS.md` : WhatsApp réel, pièces jointes, paiement, modération. Comptes, autorisations et LLM sont des lots à part entière : une spec chacun. 002 prépare le contrat multicanal avec un WhatsApp simulé, sans connecter Meta.

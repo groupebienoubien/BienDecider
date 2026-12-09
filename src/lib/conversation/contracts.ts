@@ -72,10 +72,39 @@ export type CoreCommand = CommandOrigin & {
   expectedProjectVersion: number;
 };
 
+// Optional structure of an assistant reply. `text` stays complete on its own;
+// channels unable to render this structure simply ignore it.
+export interface ResponseNote {
+  label: string;
+  value: string;
+  status: Extract<ProjectFieldStatus, "confirmed" | "inferred" | "to_confirm">;
+}
+
+export type ResponseCard =
+  | {
+      type: "ideas";
+      lead: string;
+      intro: string;
+      ask: string;
+      items: readonly { n: number; title: string; kind: string; why: string; limit: string }[];
+    }
+  | {
+      type: "recap";
+      lead: string;
+      intro: string;
+      ask: string;
+      rows: readonly { label: string; values: readonly string[] }[];
+    };
+
+export interface ResponseDisplay {
+  notes: readonly ResponseNote[];
+  card: ResponseCard | null;
+}
+
 export type CoreResult =
   | {
       status: "processed";
-      response: { messageId: string; text: string };
+      response: { messageId: string; text: string; display?: ResponseDisplay };
       changes: readonly ProjectChange[];
       projectVersion: number;
       maturity: ProjectMaturity;

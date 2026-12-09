@@ -2,21 +2,18 @@
 
 import Link from "next/link";
 import { FormEvent, useCallback, useEffect, useRef, useState } from "react";
-import type { CoreResult, ProjectFieldStatus, ProjectFieldValue } from "@/lib/conversation/contracts";
+import type { CoreResult, ProjectFact, ProjectMaturity, ResponseCard, ResponseDisplay } from "@/lib/conversation/contracts";
+import {
+  activeIdeasMessageId, channelMetadata, displayValue, factStatusLabels, groupFacts,
+} from "@/lib/conversation/web-presentation.mts";
+import { BrandMark, WebBrand } from "../../web-brand";
 
 type Message = {
   id: string;
   role: "user" | "assistant";
   content: string;
   createdAt: string;
-};
-
-type Fact = {
-  id: string;
-  field: { scope: string; key: string; blockId?: string };
-  value: ProjectFieldValue;
-  status: ProjectFieldStatus;
-  source: { kind: "user" | "ai"; messageId: string };
+  display?: ResponseDisplay;
 };
 
 type Conversation = {
@@ -24,33 +21,13 @@ type Conversation = {
   projectId: string;
   conversationId: string;
   projectVersion: number;
-  maturity: string;
+  maturity: ProjectMaturity;
   summaryValidated: boolean;
   lastChannel: string | null;
-  facts: Fact[];
+  facts: ProjectFact[];
   messages: Message[];
   quickActions: readonly { id: string; label: string }[];
 };
-
-const labels: Record<string, string> = {
-  activite: "Votre activité",
-  probleme: "Ce qui vous freine",
-  utilisateurs: "Personnes concernées",
-  objectif: "Votre objectif",
-  actuel: "Comment vous faites aujourd’hui",
-  perimetre: "Pour commencer",
-  contraintes: "Vos contraintes",
-  reussite: "Comment saurez-vous que ça marche ?",
-  exclusions: "Pas pour l’instant",
-  hypotheses: "À vérifier ensemble",
-};
-
-function displayValue(value: ProjectFieldValue): string {
-  if (typeof value === "string") return value;
-  if (value === null) return "À préciser";
-  if (typeof value === "object") return JSON.stringify(value);
-  return String(value);
-}
 
 export function ConversationWorkspace({
   conversationId,
@@ -65,6 +42,7 @@ export function ConversationWorkspace({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const streamEnd = useRef<HTMLDivElement>(null);
+  const sheetDialog = useRef<HTMLDialogElement>(null);
 
   const readConversation = useCallback(async (): Promise<Conversation> => {
     const response = await fetch(`/api/conversations/${conversationId}`, { cache: "no-store" });
@@ -141,56 +119,145 @@ export function ConversationWorkspace({
   }
 
   const displayError = error || (!conversationId ? "Le lien de cette conversation est incomplet." : "");
+  const metadata = channelMetadata(conversation?.lastChannel ?? null);
+  const maturityLevels = [
+    ["exploration", "Exploration"],
+    ["need_clarified", "Besoin clarifié"],
+    ["ready_to_share", "Prêt à relire"],
+  ] as const;
+  const maturityIndex = maturityLevels.findIndex(([value]) => value === conversation?.maturity);
+  const lastMessage = conversation?.messages.at(-1);
+  const activeIdeasId = conversation ? activeIdeasMessageId(conversation.messages) : null;
+  const lastExchangeDate = lastMessage && new Date(lastMessage.createdAt);
+  const sheet = (
+    <>
+      <p className="web-eyebrow">Votre projet</p>
+      <h2 className="font-serif text-[1.3rem] font-semibold text-ink">Votre fiche se remplit au fil de l’échange</h2>
+      {conversation && (
+        <div aria-label={`Maturité : ${maturityLevels[maturityIndex]?.[1] ?? "Exploration"}`} className="web-maturity" role="img">
+          {maturityLevels.map(([value, label], index) => (
+            <div key={value}>
+              <span className={index <= maturityIndex ? "on" : ""} />
+              <p className={value === conversation.maturity ? "font-semibold text-ink" : ""}>{label}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {!conversation?.facts.length ? (
+        <p className="mt-5 text-sm leading-7 text-ink-3">Les informations retenues apparaîtront ici. Vous gardez la main pour les corriger dans la conversation.</p>
+      ) : (
+        <div className="mt-5">
+          {groupFacts(conversation.facts).map((group) => (
+            <section aria-label={group.label} className="web-fact-group" key={group.id}>
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
+                <span aria-hidden="true" className={`web-fact-mark ${group.facts.every((fact) => fact.status === "confirmed") ? "confirmed" : ""}`}>
+                  {group.facts.every((fact) => fact.status === "confirmed") ? "✓" : "?"}
+                </span>
+                {group.label}
+              </h3>
+              <ul className="mt-2 space-y-2">
+                {group.facts.map((fact) => (
+                  <li className="flex flex-wrap items-baseline gap-2 text-sm leading-6" key={fact.id}>
+                    <span className="min-w-0 flex-1 whitespace-pre-wrap break-words">{displayValue(fact.value)}</span>
+                    {fact.status !== "confirmed" && (
+                      <span className={`rounded-full px-2 py-0.5 text-xs ${fact.status === "inferred" ? "bg-paper text-ink-2" : "bg-amber-100 text-amber"}`}>
+                        {factStatusLabels[fact.status]}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+      {conversation && (
+        <dl aria-label="Informations de session et de canal" className="mt-6 space-y-2 border-t border-line pt-4 text-xs leading-5 text-ink-3">
+          <div><dt className="inline">Version du projet : </dt><dd className="inline">{conversation.projectVersion}</dd></div>
+          <div><dt className="inline">Statut du canal : </dt><dd className="inline">{metadata.channelStatus}</dd></div>
+          <div>
+            <dt className="inline">Dernier échange : </dt><dd className="inline">{metadata.lastExchange}
+              {lastExchangeDate && !Number.isNaN(lastExchangeDate.getTime()) && (
+                <> · <time dateTime={lastMessage.createdAt}>{lastExchangeDate.toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })}</time></>
+              )}
+            </dd>
+          </div>
+          <div><dt className="inline">Accès : </dt><dd className="inline">Session invitée uniquement. Le canal ne donne aucun droit de compte.</dd></div>
+        </dl>
+      )}
+      <p className="web-sheet-note">Rien n’est publié ni partagé depuis cet espace. Les comptes et le rattachement d’un canal ne sont pas disponibles dans cette tranche.</p>
+    </>
+  );
 
   return (
-    <main className="min-h-screen bg-paper">
-      <header className="flex h-16 items-center justify-between border-b border-line bg-surface px-5 sm:px-8">
-        <Link className="font-serif text-2xl font-semibold text-forest" href="/">Bien<em>AI</em>der</Link>
-        <Link className="rounded-lg px-3 py-2 text-sm font-medium text-forest hover:bg-forest-50" href="/">
-          Accueil
-        </Link>
+    <main className="web-chat bg-paper">
+      <header className="web-topbar">
+        <nav aria-label="Navigation principale">
+          <WebBrand />
+          <Link className="rounded-full px-3 py-2 text-sm font-medium text-forest hover:bg-forest-50" href="/">Accueil</Link>
+        </nav>
       </header>
-      <div className="mx-auto grid min-h-[calc(100vh-4rem)] max-w-7xl gap-6 p-4 sm:p-6 lg:grid-cols-[minmax(0,1.5fr)_minmax(17rem,.8fr)]">
-        <section aria-label="Conversation avec BienAIder" className="flex min-h-[70vh] flex-col overflow-hidden rounded-3xl border border-line bg-surface shadow-1">
-          <div className="border-b border-line px-5 py-4 sm:px-7">
-            <p className="text-xs font-semibold uppercase tracking-wide text-forest">Votre projet · Conversation privée</p>
-            <h1 className="mt-1 font-serif text-2xl text-ink">Clarifions votre idée ensemble</h1>
-          </div>
+      <div className="web-workspace">
+        <section aria-label="Conversation avec BienAIder" className="web-conversation">
+          <h1 className="sr-only">Conversation avec BienAIder</h1>
 
-          <div aria-live="polite" aria-relevant="additions text" className="flex-1 space-y-4 overflow-y-auto p-5 sm:p-7">
+          <div aria-label="Historique de la conversation" aria-live="polite" aria-relevant="additions text" className="web-stream" tabIndex={0}>
+            <div className="web-stream-inner">
             {loading && <p className="text-sm text-ink-2">Chargement de votre conversation…</p>}
             {!loading && !error && conversation?.messages.length === 0 && (
-              <p className="max-w-xl rounded-2xl rounded-tl-sm bg-forest-50 p-4 leading-7 text-ink">
+              <p className="max-w-xl leading-7 text-ink">
                 Bonjour, racontez-moi ce que vous aimeriez améliorer ou construire. Quelques mots suffisent pour commencer.
               </p>
             )}
             {conversation?.messages.map((message) => (
               <article
-                className={`max-w-2xl whitespace-pre-wrap rounded-2xl p-4 leading-7 ${
-                  message.role === "user"
-                    ? "ml-auto rounded-tr-sm bg-forest text-white"
-                    : "rounded-tl-sm bg-forest-50 text-ink"
-                }`}
+                className={`web-message ${message.role}`}
                 key={message.id}
               >
-                {message.content}
+                {message.role === "assistant" && <span aria-hidden="true" className="web-avatar"><BrandMark /></span>}
+                <div className="web-msg-body">
+                  <span className="sr-only">{message.role === "user" ? "Vous" : "BienAIder"} : </span>
+                  {message.display && message.display.notes.length > 0 && (
+                    <ul aria-label="Ajouté à votre fiche" className="web-notes">
+                      {message.display.notes.map((note, index) => (
+                        <li key={index}>
+                          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7" /></svg>
+                          <b>{note.label}</b>
+                          <span>{note.value}</span>
+                          {note.status !== "confirmed" && <em>{factStatusLabels[note.status].toLocaleLowerCase("fr-FR")}</em>}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {message.display?.card ? (
+                    <RichCard
+                      card={message.display.card}
+                      onChoose={message.id === activeIdeasId && !sending
+                        ? (n) => void submit({ kind: "text", text: `La piste ${n}` })
+                        : undefined}
+                    />
+                  ) : (
+                    <div className="web-bubble">{message.content}</div>
+                  )}
+                </div>
               </article>
             ))}
             {sending && <p className="text-sm text-ink-2" role="status">BienAIder prépare une réponse…</p>}
             <div ref={streamEnd} />
+            </div>
           </div>
 
           {displayError && (
             <div className="mx-5 mb-3 rounded-xl border border-danger/30 bg-danger-100 p-3 text-sm text-danger sm:mx-7" role="alert">
               {displayError} {!conversation && <Link className="font-semibold underline" href="/">Retour à l’accueil</Link>}
-              {!conversation && !conversationId && (
+              {!conversation && conversationId && (
                 <button className="ml-3 font-semibold underline" onClick={() => window.location.reload()} type="button">Réessayer</button>
               )}
             </div>
           )}
 
           {conversation && (
-            <div className="border-t border-line p-4 sm:p-6">
+            <div className="web-dock">
               {conversation.quickActions.length > 0 && (
                 <div aria-label="Réponses suggérées" className="mb-3 flex flex-wrap gap-2">
                   {conversation.quickActions.map((action) => (
@@ -206,10 +273,10 @@ export function ConversationWorkspace({
                   ))}
                 </div>
               )}
-              <form className="flex items-end gap-3 rounded-2xl border border-line-2 bg-white p-3 focus-within:border-forest" onSubmit={onSubmit}>
+              <form className="flex items-end gap-3 rounded-[22px] border border-line-2 bg-surface p-3 shadow-2 focus-within:border-forest focus-within:ring-4 focus-within:ring-sage-100" onSubmit={onSubmit}>
                 <label className="sr-only" htmlFor="message">Votre réponse</label>
                 <textarea
-                  className="max-h-40 min-h-11 flex-1 resize-y bg-transparent px-2 py-2 leading-6 text-ink outline-none placeholder:text-ink-3"
+                  className="max-h-40 min-h-11 min-w-0 flex-1 resize-y bg-transparent px-2 py-2 leading-6 text-ink outline-none placeholder:text-ink-3"
                   disabled={sending || loading}
                   id="message"
                   maxLength={4000}
@@ -225,58 +292,80 @@ export function ConversationWorkspace({
                 />
                 <button
                   aria-label="Envoyer votre réponse"
-                  className="min-h-11 min-w-11 rounded-xl bg-forest px-4 font-semibold text-white hover:bg-forest-700 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="h-11 w-11 shrink-0 rounded-full bg-forest font-semibold text-white hover:bg-forest-700 disabled:cursor-not-allowed disabled:opacity-50"
                   disabled={sending || !draft.trim()}
                   type="submit"
                 >
                   ↑
                 </button>
               </form>
-              <p className="mt-3 text-center text-xs text-ink-3">Conversation en mode démonstration · Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne</p>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-ink-3">
+                <p>Conversation simulée<span className="hidden sm:inline"> · Entrée pour envoyer, Maj+Entrée pour une nouvelle ligne</span></p>
+                <button className="web-sheet-toggle min-h-11 font-semibold text-forest underline" onClick={() => sheetDialog.current?.showModal()} type="button">Voir ma fiche</button>
+              </div>
             </div>
           )}
         </section>
 
-        <aside aria-label="Fiche du projet" className="rounded-3xl border border-line bg-surface p-5 shadow-1 sm:p-6">
-          <p className="text-xs font-semibold uppercase tracking-wide text-forest">Votre fiche se remplit au fil de l’échange</p>
-          <h2 className="mt-2 font-serif text-2xl text-ink">Votre projet</h2>
-          {!conversation?.facts.length ? (
-            <p className="mt-4 leading-7 text-ink-2">Les informations retenues apparaîtront ici. Vous gardez la main pour les corriger.</p>
-          ) : (
-            <dl className="mt-5 space-y-5">
-              {conversation.facts.map((fact) => (
-                <div className="border-t border-line pt-4" key={fact.id}>
-                  <dt className="flex items-center gap-2 font-semibold text-ink">
-                    <span aria-hidden="true" className="text-forest">✓</span>
-                    {labels[fact.field.key] ?? fact.field.key}
-                    {fact.status !== "confirmed" && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber">
-                        {fact.status === "to_confirm" ? "À confirmer" : fact.status === "inferred" ? "Suggestion" : fact.status === "unknown" ? "À préciser" : "À arbitrer"}
-                      </span>
-                    )}
-                  </dt>
-                  <dd className="mt-2 whitespace-pre-wrap text-sm leading-6 text-ink-2">{displayValue(fact.value)}</dd>
-                </div>
-              ))}
-            </dl>
-          )}
-          <div className="mt-6 border-t border-line pt-4 text-sm text-ink-2">
-            <p>Étape : {conversation?.maturity === "ready_to_share" ? "Projet prêt à relire" : conversation?.maturity === "need_clarified" ? "Besoin clarifié" : "Exploration"}</p>
-            <p className="mt-1">Version {conversation?.projectVersion ?? "—"}</p>
-            {conversation?.lastChannel && (
-              <p className="mt-1">Dernier échange : {conversation.lastChannel === "web" ? "Web" : "WhatsApp (simulé)"}</p>
-            )}
-            <p className="mt-3 text-xs">Rien n’est publié ni partagé depuis cet espace.</p>
-          </div>
-          <button
-            className="mt-5 min-h-11 w-full rounded-xl border border-line-2 px-4 py-2 text-sm font-medium text-forest hover:bg-forest-50"
-            onClick={() => streamEnd.current?.scrollIntoView({ behavior: "smooth", block: "end" })}
-            type="button"
-          >
-            Revenir à la conversation
-          </button>
-        </aside>
+        <aside aria-label="Fiche du projet" className="web-project-sheet">{sheet}</aside>
       </div>
+      <dialog
+        aria-label="Fiche du projet"
+        className="web-project-dialog"
+        onKeyDown={(event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            event.currentTarget.close();
+          }
+        }}
+        ref={sheetDialog}
+      >
+        <button aria-label="Fermer la fiche" className="float-right min-h-11 min-w-11 rounded-full text-xl hover:bg-forest-50" onClick={() => sheetDialog.current?.close()} type="button">×</button>
+        {sheet}
+      </dialog>
     </main>
+  );
+}
+
+function RichCard({ card, onChoose }: { card: ResponseCard; onChoose?: (n: number) => void }) {
+  return (
+    <div className="web-bubble rich">
+      {card.lead && <p>{card.lead}</p>}
+      <p>{card.intro}</p>
+      {card.type === "ideas" ? (
+        <ol className="web-ideas">
+          {card.items.map((item) => (
+            <li key={item.n}>
+              <div className="flex items-center justify-between gap-3">
+                <span className={`web-tag ${item.n === 1 ? "ok" : item.n === 2 ? "" : "neutral"}`}>{item.kind}</span>
+                {onChoose && (
+                  <button
+                    aria-label={`Choisir la piste ${item.n} : ${item.title}`}
+                    className="web-choose"
+                    onClick={() => onChoose(item.n)}
+                    type="button"
+                  >
+                    Choisir
+                  </button>
+                )}
+              </div>
+              <h4>{item.title}</h4>
+              <p>{item.why}</p>
+              <p className="limit"><b>Limite :</b> {item.limit}</p>
+            </li>
+          ))}
+        </ol>
+      ) : (
+        <dl className="web-recap">
+          {card.rows.map((row) => (
+            <div key={row.label}>
+              <dt>{row.label}</dt>
+              <dd>{row.values.map((value, index) => <span className="block" key={index}>{value}</span>)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      <p className="ask">{card.ask}</p>
+    </div>
   );
 }

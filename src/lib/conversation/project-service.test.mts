@@ -73,6 +73,10 @@ test("commits and resumes a versioned project, with rollback and guest isolation
     const resumed = await service.read(issuedSecret, conversationId);
     assert.equal(resumed.status, "resumed");
     assert.deepEqual(resumed.messages.map(({ role }) => role), ["user", "assistant", "user", "assistant", "user", "assistant"]);
+    assert.ok(accepted.response.display?.notes.length, "the submitted assistant reply contains a note");
+    const reply = resumed.messages.find(({ id }) => id === accepted.response.messageId);
+    assert.ok(reply && "display" in reply);
+    assert.deepEqual(reply.display, accepted.response.display);
     assert.ok(resumed.facts.some((fact) => fact.id === replacement.fact.id &&
       fact.source.messageId === resumed.messages.at(-2)?.id));
     const untouched = await service.read(issuedSecret, secondProject.conversationId);

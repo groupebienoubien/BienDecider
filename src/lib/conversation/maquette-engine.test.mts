@@ -96,6 +96,46 @@ test("supports quick replies and idempotent conversation resumption", async () =
   assert.equal(resumeConversation(resumed.state).text, null);
 });
 
+test("exposes the maquette notes and rich cards next to the complete text reply", async () => {
+  const first = await send(createConversationState(), "Je suis kiné, et franchement l’administratif me tue");
+  assert.ok(first.response.display.notes.some((note) => note.label === "Votre activité" && /kiné/i.test(note.value)));
+  assert.equal(first.response.display.card, null);
+
+  let state = first.state;
+  for (const text of ["Les relances de patients qui oublient leurs rendez-vous", "Moi et ma secrétaire", "Moins de rendez-vous ratés"]) {
+    state = (await send(state, text)).state;
+  }
+  const ideas = await send(state, "Proposez-moi des pistes");
+  const card = ideas.response.display.card;
+  assert.ok(card?.type === "ideas");
+  assert.equal(card.items.length, 3);
+  assert.ok(ideas.response.text.includes(card.items[0].title), "the text reply stays self-sufficient");
+
+  let recapState = createConversationState();
+  const turns = [
+    "Je veux une application de réservation pour mon club de padel avec paiement.",
+    "Les adhérents appellent le club ou envoient un SMS, et on note sur un cahier.",
+    "On rate des réservations et on a des doubles réservations.",
+    "Les adhérents et l’équipe du club.",
+    "Que les adhérents réservent seuls, sans appeler.",
+    "Finalement sans paiement.",
+  ];
+  for (const text of turns) recapState = (await send(recapState, text)).state;
+  const pending = Object.values(recapState.facts).flat().find((fact) => fact.status === "déduit");
+  assert.ok(pending);
+  let withheld = (await send(recapState, "Avant la saison de printemps.")).state;
+  const deferred = await send(withheld, "Zéro double réservation et moitié moins d’appels.");
+  assert.match(deferred.response.text, /Avant de valider le récapitulatif/);
+  assert.equal(deferred.response.display.card, null, "a withheld recap never shows a stale card");
+
+  withheld = (await sendConversationTurn(recapState, { kind: "quick_reply", actionId: `confirm:${pending.id}` })).state;
+  withheld = (await send(withheld, "Avant la saison de printemps.")).state;
+  const recap = await send(withheld, "Zéro double réservation et moitié moins d’appels.");
+  const recapCard = recap.response.display.card;
+  assert.ok(recapCard?.type === "recap");
+  assert.ok(recapCard.rows.some((row) => row.label === "Votre activité" && row.values.length > 0));
+});
+
 test("rejects quick-reply identifiers not present in the current state", async () => {
   await assert.rejects(
     sendConversationTurn(createConversationState(), { kind: "quick_reply", actionId: "forged" }),

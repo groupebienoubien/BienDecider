@@ -100,15 +100,17 @@ export function projectService(db: PrismaClient) {
         const access = await accessConversation(tx, secret, conversationId, false);
         if (access.status !== "authorized") return access;
         const { row } = access;
-        const [fields, messages, last] = await Promise.all([
+        const [fields, messages, results] = await Promise.all([
           readFacts(tx, row.projectId),
           readMessages(tx, row.id),
-          tx.conversationMessage.findFirst({
+          tx.conversationMessage.findMany({
             where: { conversationId, role: "user" },
-            orderBy: { turnNumber: "desc" },
+            orderBy: { turnNumber: "asc" },
             select: { coreResult: true },
           }),
         ]);
+        const recorded = results.map(({ coreResult }) => recordedResult.parse(coreResult));
+        const displays = new Map(recorded.map(({ response }) => [response.messageId, response.display]));
         return {
           status: "resumed" as const,
           projectId: row.projectId,
@@ -121,8 +123,11 @@ export function projectService(db: PrismaClient) {
             id, field: blockId === null ? { scope: "universal", key } : { scope: "specialized", key, blockId },
             status, value, source: { kind: source, messageId: sourceMessageId },
           })),
-          messages,
-          quickActions: last ? recordedResult.parse(last.coreResult).quickActions : [],
+          messages: messages.map((message) => {
+            const display = message.role === "assistant" ? displays.get(message.id) : undefined;
+            return display ? { ...message, display } : message;
+          }),
+          quickActions: recorded.at(-1)?.quickActions ?? [],
         };
       }, { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead });
     },

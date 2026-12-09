@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import type { ProjectFact } from "./contracts.ts";
+import maquetteRuntime from "./maquette-runtime.cjs";
+import { activeIdeasMessageId, channelMetadata, displayValue, groupFacts, universalLabels } from "./web-presentation.mts";
+
+test("sheet rubric labels match the maquette owner labels used by notes and recap cards", () => {
+  for (const [key, label] of Object.entries(universalLabels)) {
+    assert.equal(label, maquetteRuntime.fieldOwner(key), key);
+  }
+});
+
+test("channel metadata distinguishes simulated WhatsApp, Web and an unknown transport without granting rights", () => {
+  assert.deepEqual(channelMetadata("whatsapp"), {
+    lastExchange: "WhatsApp (simulé)",
+    channelStatus: "Simulation uniquement · aucun canal externe connecté",
+  });
+  assert.equal(channelMetadata("web").lastExchange, "Web");
+  assert.equal(channelMetadata(null).lastExchange, "Aucun échange");
+  assert.deepEqual(channelMetadata("future-channel"), {
+    lastExchange: "Canal inconnu",
+    channelStatus: "Statut du canal indisponible",
+  });
+});
+
+test("the sheet groups a rubric once, preserves uncertainty and isolates specialized blocks", () => {
+  const fact: ProjectFact = {
+    id: "confirmed", field: { scope: "universal", key: "perimetre" }, value: "Registre partagé",
+    status: "confirmed", source: { kind: "user", messageId: "message" },
+  };
+  const facts: ProjectFact[] = [
+    fact,
+    { ...fact, id: "suggestion", value: "Tablette", status: "inferred" },
+    { ...fact, id: "unknown", value: null, status: "unknown" },
+    { ...fact, id: "block-a", field: { scope: "specialized", blockId: "a", key: "perimetre" }, status: "to_confirm" },
+    { ...fact, id: "block-b", field: { scope: "specialized", blockId: "b", key: "perimetre" }, status: "conflicted" },
+  ];
+  const groups = groupFacts(facts);
+  assert.equal(groups.length, 3);
+  assert.equal(groups[0].label, "Pour commencer");
+  assert.deepEqual(groups[0].facts.map(({ status }) => status), ["confirmed", "inferred", "unknown"]);
+  assert.notEqual(groups[1].id, groups[2].id);
+  assert.equal(groups[1].facts[0].status, "to_confirm");
+  assert.equal(groups[2].facts[0].status, "conflicted");
+  assert.deepEqual(facts.map(({ id }) => id), ["confirmed", "suggestion", "unknown", "block-a", "block-b"]);
+});
+
+test("only the latest assistant reply keeps its ideas selectable", () => {
+  const ideas = {
+    notes: [],
+    card: { type: "ideas" as const, lead: "", intro: "Voici", ask: "Laquelle ?", items: [] },
+  };
+  const offered = { id: "ideas", role: "assistant", display: ideas };
+  assert.equal(activeIdeasMessageId([offered]), "ideas");
+  assert.equal(activeIdeasMessageId([offered, { id: "answer", role: "user" }]), null);
+  assert.equal(activeIdeasMessageId([{ id: "plain", role: "assistant" }]), null);
+  assert.equal(activeIdeasMessageId([]), null);
+});
+
+test("structured values stay readable and an explicit unknown is not a confirmed empty value", () => {
+  assert.equal(displayValue(["Tablette", "Registre"]), "Tablette · Registre");
+  assert.equal(displayValue(null), "À préciser");
+  assert.equal(displayValue(false), "false");
+  assert.equal(displayValue({ type: "application" }), '{"type":"application"}');
+});
