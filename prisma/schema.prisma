@@ -482,6 +482,8 @@ model User {
   attachments       Attachment[]
   developerDossier  DeveloperDossier?
   developerReviews  DeveloperReview[]
+  monitoringEvents  MonitoringEvent[]
+  llmCalls          LlmCall[]
 }
 
 enum DeveloperDossierState {
@@ -589,4 +591,48 @@ model AuthThrottle {
   failures     Int
   windowStart  DateTime
   blockedUntil DateTime?
+}
+
+enum MonitoringEventType {
+  login_success
+  login_failure
+  password_reset_requested
+  purge_run
+}
+
+// Admin monitoring (spec 011). No password, content, IP or raw User-Agent; purged after 30 days.
+model MonitoringEvent {
+  id        String              @id @default(uuid())
+  type      MonitoringEventType
+  userId    String?
+  device    String?
+  createdAt DateTime            @default(now())
+  user      User?               @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([type, createdAt])
+  @@index([userId])
+}
+
+// One row per LLM provider call, or per turn without a call. projectId has no key so totals survive deletions.
+model LlmCall {
+  id            String   @id @default(uuid())
+  createdAt     DateTime @default(now())
+  turnId        String
+  userId        String?
+  guestId       String?
+  projectId     String?
+  channel       Channel
+  engine        String
+  model         String?
+  promptVersion String?
+  inputTokens   Int      @default(0)
+  outputTokens  Int      @default(0)
+  latencyMs     Int
+  callStatus    String
+  turnStatus    String
+  user          User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([userId, createdAt])
+  @@index([projectId, createdAt])
 }
