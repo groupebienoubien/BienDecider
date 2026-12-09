@@ -1,6 +1,6 @@
 # 008 — Ajustements de l'accueil
 
-> Statut : validée par le porteur (9 décembre 2026). Brouillon conservé dans l'onglet seulement.
+> Statut : livrée ; US-085 validée et implémentée le 9 décembre 2026.
 >
 > Origine : cahier de rework externe « BienAIder V2 » (9 décembre 2026), confronté au dépôt et au site lancé en local. Seuls les écarts constatés en navigateur sont retenus ici.
 
@@ -20,6 +20,7 @@ Il reste quatre défauts confirmés qui font perdre du texte ou qui promettent p
 - **US-081 Brouillon conservé.** Si je recharge la page ou si je reviens sur l'accueil dans le même onglet avant d'avoir envoyé mon idée, je retrouve mon texte. Il reste dans mon navigateur et n'est jamais envoyé ailleurs tant que je n'ai pas cliqué sur « Commencer mon projet ».
 - **US-082 Promesse prudente.** Le titre de la page parle d'un projet clair, pas d'un projet prêt à développer.
 - **US-083 Étape active lisible sans couleur.** L'étape active de la démonstration se reconnaît par un autre repère que la couleur.
+- **US-085 Accueil simplifié.** Je comprends l'aide proposée sans paragraphe d'introduction encombrant et peux lire le texte de présentation sous la zone de saisie.
 
 ## Critères d'acceptation
 - [ ] Saisie vide + amorce : la saisie contient « <amorce> : », curseur à la fin, rien n'est envoyé (comportement actuel conservé).
@@ -28,6 +29,13 @@ Il reste quatre défauts confirmés qui font perdre du texte ou qui promettent p
 - [ ] Le brouillon n'apparaît dans aucun journal, aucune requête réseau ni aucun outil de mesure avant l'envoi explicite.
 - [ ] Le titre de l'onglet et la description de la page ne disent plus « prêt à développer » ni « prêt à confier » : la mise en relation y reste facultative.
 - [ ] L'étape active de la démonstration porte un repère visible autre que la couleur (par exemple un soulignement ou une coche), y compris en contraste élevé.
+- [x] L'accueil n'affiche plus l'eyebrow « POUR LES ENTREPRENEURS ET LES PETITES ENTREPRISES » ni les deux paragraphes d'introduction actuels.
+- [x] Le texte suivant est affiché sous le champ et les amorces, dans la colonne de saisie, sans en changer le contenu :
+
+  > Une idée, un besoin ou simplement une envie ?
+  >
+  > BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser grâce à l'IA.
+
 - [ ] Aucune régression : pause et reprise, choix d'étape, mouvements réduits, reprise de projet, erreurs d'envoi et absence de débordement à 320, 375, 768 et 1440 px.
 
 ## Hors périmètre, avec la raison
@@ -36,7 +44,7 @@ Points du cahier écartés ou renvoyés à une autre spec :
 | Recommandation du cahier | Décision | Raison |
 |---|---|---|
 | Fichiers `AUDIT_AS_IS.md`, `REWORK_PLAN.md`, `TEST_REPORT.md`, `CHANGELOG_REWORK.md` | Écartée | Les specs `NNN/` (spec, plan, tâches) et l'historique Git jouent déjà ce rôle. Des fichiers en plus feraient doublon (constitution §1). |
-| Nouveau sous-titre « … à trouver un expert pour avancer » | Écartée | En 006, c'est le développeur qui se manifeste. BienAIder ne « trouve » pas d'expert. Le texte actuel (« si vous le souhaitez, échangez avec un développeur spécialisé ») est plus juste. |
+| Nouveau sous-titre « … à trouver un expert pour avancer » (proposition du cahier) | Écartée | En 006, c'est le développeur qui se manifeste. BienAIder ne garantit pas de trouver un expert. |
 | Boutons « Continuer à préciser » et « Comprendre la mise en relation » dans la démonstration | Écartée | Des boutons inactifs dans un exemple fictif embrouilleraient le visiteur, qui pourrait les prendre pour de vraies actions. |
 | Statuts confirmé, déduit et inconnu dans la fiche | Déjà fait | Ces statuts sont déjà gérés dans la fiche vivante (001b, 003). |
 | Mise en relation avec les états `submitted`, `matched`… | Déjà fait, autrement | En 006, le développeur manifeste son intérêt et le porteur accepte ou refuse. Il n'y a ni appariement automatique ni faux profil. |
@@ -48,3 +56,4 @@ Points du cahier écartés ou renvoyés à une autre spec :
 ## Décisions
 - Brouillon : conservé dans l'onglet seulement et effacé à sa fermeture, ce qui est plus discret sur un poste partagé (choix du porteur).
 - Libellés de la démonstration (US-084, choix du porteur, 9 décembre 2026) : titre « Voyez votre idée prendre forme », étapes « 💡 Imaginez », « ✨ Construisez », « 🚀 Concrétisez ». Le sous-titre de l'étape 2 devient « Votre projet se dessine » pour ne pas répéter le titre. Les emojis sont décoratifs et masqués aux lecteurs d'écran. Le contenu des étapes reste inchangé : l'étape 3 continue de présenter la mise en relation comme facultative.
+- US-085 : texte et emplacement validés par le porteur le 9 décembre 2026 ; affiché sous le champ et les amorces.

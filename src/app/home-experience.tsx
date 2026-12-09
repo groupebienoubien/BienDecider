@@ -112,21 +112,11 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
     <main className="overflow-hidden bg-paper bg-[radial-gradient(ellipse_at_90%_45%,var(--color-sage-100),transparent_55%)]" id="contenu" tabIndex={-1}>
       <section className="web-home web-hero">
         <div>
-          <p className="web-eyebrow">
-            POUR LES ENTREPRENEURS ET LES PETITES ENTREPRISES
-          </p>
           <h1 className="web-hero-title text-balance">
             Une idée en tête ?
             <br />
             <em>Faites-en un projet clair.</em>
           </h1>
-          <p className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
-            Discutez librement avec BienAIder pour affiner votre idée ou votre besoin et en faire une fiche projet.
-          </p>
-          <p className="mt-2 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
-            Ensuite, si vous le souhaitez, échangez avec un <strong className="font-semibold text-forest">développeur spécialisé</strong>
-            {" "}qui s’appuie sur l’IA pour prototyper plus vite.
-          </p>
 
           {resume}
           <form className="mt-6 rounded-lg border border-line-2 bg-surface p-4 shadow-2 focus-within:border-forest focus-within:ring-4 focus-within:ring-sage-100" onSubmit={start}>
@@ -170,6 +160,13 @@ export function HomeExperience({ resume }: { resume?: ReactNode }) {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="mt-5 max-w-xl text-base leading-7 text-ink-2 sm:text-lg sm:leading-8">
+            <p>Une idée, un besoin ou simplement une envie ?</p>
+            <p className="mt-2">
+              BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser grâce à l&apos;IA.
+            </p>
           </div>
 
           {error && (

@@ -169,6 +169,11 @@ test("Accueil : étapes au clavier sans défilement en mouvement réduit", async
 test("Accueil : une amorce garde le texte saisi et le brouillon survit au rechargement", async ({ page, context }) => {
   await page.goto("/");
   await expect(page).toHaveTitle("BienAIder · De votre idée à un projet clair");
+  await expect(page.getByText("POUR LES ENTREPRENEURS ET LES PETITES ENTREPRISES")).toHaveCount(0);
+  await expect(page.getByText("Discutez librement avec BienAIder pour affiner votre idée ou votre besoin et en faire une fiche projet.")).toHaveCount(0);
+  await expect(page.getByText(/Ensuite, si vous le souhaitez, échangez avec un développeur spécialisé/)).toHaveCount(0);
+  await expect(page.getByText("Une idée, un besoin ou simplement une envie ?", { exact: true })).toBeVisible();
+  await expect(page.getByText("BienAIder vous aide à y voir plus clair, à structurer votre projet et, si vous le souhaitez, à trouver le bon développeur pour le concrétiser grâce à l'IA.", { exact: true })).toBeVisible();
   const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
   await idea.fill("Je ressaisis tout dans Excel");
   await page.getByRole("button", { name: "J’ai une idée à explorer" }).click();

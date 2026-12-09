@@ -6,3 +6,4 @@
 - [x] T4 Étape active de la démonstration soulignée.
 - [x] T5 Test E2E accueil (amorce + rechargement) ; `npm run lint`, `npm test`, `npm run build` ; livraison sur `main` et vérification Vercel.
 - [x] T6 Libellés de la démonstration (US-084) et tests E2E associés ; livraison sur `main` et vérification Vercel.
+- [x] T7 Simplifier le texte d'introduction de l'accueil (US-085), avec test E2E, validation, livraison et vérification de production.

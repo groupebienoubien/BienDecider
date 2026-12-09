@@ -8,6 +8,7 @@
 - `src/app/home-demo.tsx` : l'étape active est soulignée (`aria-pressed:underline`). Le soulignement reste visible en mode contraste élevé, où les fonds disparaissent.
 - `src/app/layout.tsx` : titre « De votre idée à un projet clair » et description sans promesse de réalisation.
 - `tests/e2e/workspace.spec.ts` : scénario « amorce non destructive + brouillon après rechargement ».
+- US-085 : retrait de l'eyebrow et des deux paragraphes explicatifs ; le texte validé est affiché sous le champ et les amorces. Le test E2E vérifie le nouveau texte et l'absence des anciens libellés.
 
 ## Choix
 - `sessionStorage` plutôt que `localStorage` : c'est la décision du porteur. Le brouillon reste limité à l'onglet et disparaît à sa fermeture.
