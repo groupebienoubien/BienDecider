@@ -125,26 +125,26 @@ test("Accueil : la démonstration avance, se met en pause et reprend", async ({ 
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.clock.install();
   await page.goto("/");
-  const demo = page.getByRole("region", { name: "De l’idée à la fiche" });
+  const demo = page.getByRole("region", { name: "Voyez votre idée prendre forme" });
   await demo.scrollIntoViewIfNeeded();
   await expect(demo.getByRole("heading", { name: "Tout part d’une conversation" })).toBeVisible();
   await page.clock.runFor(8_500);
-  await expect(demo.getByRole("button", { name: "Clarifier", pressed: true })).toBeVisible();
+  await expect(demo.getByRole("button", { name: "Construisez", pressed: true })).toBeVisible();
 
   await demo.getByRole("button", { name: "Pause de la démonstration" }).click();
   await page.mouse.move(0, 0);
   await page.clock.runFor(8_500);
-  await expect(demo.getByRole("heading", { name: "Votre fiche prend forme" })).toBeVisible();
+  await expect(demo.getByRole("heading", { name: "Votre projet se dessine" })).toBeVisible();
 
   await demo.getByRole("button", { name: "Reprendre la démonstration" }).click();
   await page.mouse.move(0, 0);
   await page.clock.runFor(8_500);
-  await expect(demo.getByRole("button", { name: "Avancer", pressed: true })).toBeVisible();
+  await expect(demo.getByRole("button", { name: "Concrétisez", pressed: true })).toBeVisible();
 
-  await demo.getByRole("button", { name: "Échanger" }).click();
+  await demo.getByRole("button", { name: "Imaginez" }).click();
   await page.mouse.move(0, 0);
   await page.clock.runFor(8_500);
-  await expect(demo.getByRole("button", { name: "Échanger", pressed: true })).toBeVisible();
+  await expect(demo.getByRole("button", { name: "Imaginez", pressed: true })).toBeVisible();
 });
 
 test("Accueil : étapes au clavier sans défilement en mouvement réduit", async ({ page }) => {
@@ -152,13 +152,13 @@ test("Accueil : étapes au clavier sans défilement en mouvement réduit", async
   await page.clock.install();
   await page.goto("/");
   const idea = page.getByRole("textbox", { name: "Décrivez votre idée ou votre problème" });
-  const demo = page.getByRole("region", { name: "De l’idée à la fiche" });
+  const demo = page.getByRole("region", { name: "Voyez votre idée prendre forme" });
   await idea.fill("Mon idée à garder");
   await demo.scrollIntoViewIfNeeded();
   await page.clock.runFor(8_500);
   await expect(demo.getByRole("button", { name: /la démonstration/ })).toHaveCount(0);
-  await expect(demo.getByRole("button", { name: "Échanger", pressed: true })).toBeVisible();
-  await demo.getByRole("button", { name: "Avancer" }).press("Enter");
+  await expect(demo.getByRole("button", { name: "Imaginez", pressed: true })).toBeVisible();
+  await demo.getByRole("button", { name: "Concrétisez" }).press("Enter");
   await expect(demo.getByRole("heading", { name: "Un expert peut vous aider" })).toBeVisible();
   await expect(demo.getByText(/utiliser l’IA pour créer plus vite un modèle de devis/)).toBeVisible();
   await expect(demo.getByRole("heading", { name: "Tout part d’une conversation" })).toHaveCount(0);

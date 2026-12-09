@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 
 const steps = [
   {
-    label: "Échanger",
+    label: "Imaginez",
+    icon: "💡",
     title: "Tout part d’une conversation",
     content: (
       <ul aria-label="Extrait de la conversation" className="space-y-2 text-sm leading-5">
@@ -19,8 +20,9 @@ const steps = [
     ),
   },
   {
-    label: "Clarifier",
-    title: "Votre fiche prend forme",
+    label: "Construisez",
+    icon: "✨",
+    title: "Votre projet se dessine",
     content: (
       <div className="rounded-md border border-line bg-surface p-3">
         <p className="font-semibold text-forest">Préparer les devis plus vite</p>
@@ -38,7 +40,8 @@ const steps = [
     ),
   },
   {
-    label: "Avancer",
+    label: "Concrétisez",
+    icon: "🚀",
     title: "Un expert peut vous aider",
     content: (
       <>
@@ -114,9 +117,9 @@ export function HomeDemo() {
           {playing ? "Pause" : "Reprendre"}
         </button>
       </div>
-      <h2 className="mt-2 font-serif text-2xl text-balance text-forest sm:text-3xl" id="home-demo-title">De l’idée à la fiche</h2>
+      <h2 className="mt-2 font-serif text-2xl text-balance text-forest sm:text-3xl" id="home-demo-title">Voyez votre idée prendre forme</h2>
       <div aria-label="Étapes de l’exemple" className="mt-4 grid grid-cols-3 gap-1 rounded-md bg-paper p-1 sm:gap-2" role="group">
-        {steps.map(({ label }, index) => (
+        {steps.map(({ label, icon }, index) => (
           <button
             aria-controls="home-demo-scene"
             aria-pressed={index === activeStep}
@@ -128,7 +131,7 @@ export function HomeDemo() {
             }}
             type="button"
           >
-            <span aria-hidden="true" className="block text-[10px]">0{index + 1}</span>
+            <span aria-hidden="true" className="block"><span className="inline-block text-base leading-5">{icon}</span></span>
             {label}
           </button>
         ))}

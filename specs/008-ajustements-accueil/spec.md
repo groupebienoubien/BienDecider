@@ -47,3 +47,4 @@ Points du cahier écartés ou renvoyés à une autre spec :
 
 ## Décisions
 - Brouillon : conservé dans l'onglet seulement et effacé à sa fermeture, ce qui est plus discret sur un poste partagé (choix du porteur).
+- Libellés de la démonstration (US-084, choix du porteur, 9 décembre 2026) : titre « Voyez votre idée prendre forme », étapes « 💡 Imaginez », « ✨ Construisez », « 🚀 Concrétisez ». Le sous-titre de l'étape 2 devient « Votre projet se dessine » pour ne pas répéter le titre. Les emojis sont décoratifs et masqués aux lecteurs d'écran. Le contenu des étapes reste inchangé : l'étape 3 continue de présenter la mise en relation comme facultative.

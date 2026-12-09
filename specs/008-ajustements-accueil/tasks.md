@@ -1,7 +1,8 @@
-# 008 â€” TÃ¢ches
+# 008 — Tâches
 
 - [x] T1 Amorce non destructive : `applyStarter`, tests unitaires, branchement dans l'accueil.
-- [x] T2 Brouillon de l'accueil conservÃ© dans l'onglet (`sessionStorage`), effacÃ© aprÃ¨s envoi rÃ©ussi.
-- [x] T3 Titre et description de la page sans promesse de rÃ©alisation.
-- [x] T4 Ã‰tape active de la dÃ©monstration soulignÃ©e.
-- [x] T5 Test E2E accueil (amorce + rechargement) ; `npm run lint`, `npm test`, `npm run build` ; livraison sur `main` et vÃ©rification Vercel.
+- [x] T2 Brouillon de l'accueil conservé dans l'onglet (`sessionStorage`), effacé après envoi réussi.
+- [x] T3 Titre et description de la page sans promesse de réalisation.
+- [x] T4 Étape active de la démonstration soulignée.
+- [x] T5 Test E2E accueil (amorce + rechargement) ; `npm run lint`, `npm test`, `npm run build` ; livraison sur `main` et vérification Vercel.
+- [x] T6 Libellés de la démonstration (US-084) et tests E2E associés ; livraison sur `main` et vérification Vercel.
