@@ -55,7 +55,6 @@ export function ConversationWorkspace({
   const [loading, setLoading] = useState(Boolean(conversationId));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
-  const [welcome, setWelcome] = useState("");
   const [editing, setEditing] = useState<{ field: ProjectFieldRef; label: string; value: string } | null>(null);
   const [titleDraft, setTitleDraft] = useState<{ value: string; blockId?: string } | null>(null);
   const [editError, setEditError] = useState("");
@@ -108,21 +107,6 @@ export function ConversationWorkspace({
                 correctionPending.current = true;
               }
             }
-          }
-          const key = `bienaider-welcome:${conversationId}`;
-          if (result.messages.length && !sessionStorage.getItem(key)) {
-            void fetch(`/api/conversations/${conversationId}/resume`, { method: "POST" })
-              .then(async (response) => {
-                if (!response.ok) throw new Error("Impossible de préparer votre reprise.");
-                const welcome = await response.json() as { text: string | null };
-                if (active) {
-                  sessionStorage.setItem(key, "1");
-                  setWelcome(welcome.text ?? "");
-                }
-              })
-              .catch((cause: unknown) => {
-                if (active) setError(cause instanceof Error ? cause.message : "Impossible de préparer votre reprise.");
-              });
           }
         }
       })
@@ -533,7 +517,6 @@ export function ConversationWorkspace({
                 </div>
               </article>
             ))}
-            {welcome && <p className="my-4 rounded-lg bg-paper p-4 text-sm text-ink-2" role="status">{welcome}</p>}
             {sending && (
               <div className="web-message assistant enter web-typing">
                 <span aria-hidden="true" className="web-avatar"><BrandMark /></span>

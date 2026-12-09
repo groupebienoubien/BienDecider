@@ -29,7 +29,7 @@
 - [x] Icône d'origine : défilement et focus sur le message source.
 - [x] Renommer le projet depuis la fiche.
 - [x] « Annuler mon dernier message » et texte remis dans la saisie.
-- [x] « Bon retour » une fois par session de navigation.
+- [x] Reprendre dans le fil Web sans encart « Bon retour » ni répétition de la question.
 - [x] Message de conflit de version et rechargement de la fiche.
 - [x] Jauge de maturité avec ce qui manque pour le niveau suivant, conforme à la maquette.
 

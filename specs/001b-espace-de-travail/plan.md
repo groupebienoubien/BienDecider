@@ -12,9 +12,8 @@ workspace.tsx ── fiche : éditeur de rubrique, icône d'origine, titre, « A
 /api/projects/[id]/edits         POST  modifier ou vider une rubrique / un champ de bloc
 /api/projects/[id]               PATCH renommer
 /api/conversations/[id]/undo     POST  annuler le dernier échange
-/api/conversations/[id]/resume   POST  message « Bon retour » (non enregistré)
       │
-workspace-service.mts ── editField, rename, undoLastTurn, welcomeBack
+workspace-service.mts ── editField, rename, undoLastTurn
 ```
 
 ## Données (migration unique, appliquée à la main)
@@ -58,11 +57,10 @@ Deux boutons au-dessus de la saisie donnent accès à la fiche et, dès qu'elle 
 - Les deux messages du tour reçoivent `undoneAt`. `Conversation.version` n'est pas décrémentée : le tour suivant prend un nouveau numéro, sans collision avec l'index unique `(conversationId, turnNumber, role)`.
 - Réponse : texte du message annulé, remis dans la saisie.
 
-## « Bon retour » (US-028)
+## Reprise Web (US-028)
 
-- Le client garde en `sessionStorage` la liste des conversations déjà accueillies. À l'ouverture d'un projet qui a au moins un échange et qui n'y figure pas, il appelle `POST /api/conversations/[id]/resume`.
-- Moteur `rules` : `resumeConversation(state)` déjà exposé par `maquette-engine.mts`. Moteur `llm` : texte déterministe construit par le Core (stade, points essentiels, question en attente), sans appel au LLM.
-- Rien n'est enregistré ; la réponse s'affiche comme un message du compagnon, annoncée aux lecteurs d'écran.
+- Le Web recharge l'historique via `GET /api/conversations/[id]` sans demander de message de reprise ni ajouter d'encart à la conversation.
+- `POST /api/conversations/[id]/resume` reste disponible, mais n'est plus appelé par l'espace de travail Web.
 
 ## Renommer (US-028)
 

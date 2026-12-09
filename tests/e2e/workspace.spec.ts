@@ -38,7 +38,6 @@ test("Les accès à la fiche et au dernier récapitulatif restent visibles aprè
         id: `suite-${index}`, role: "assistant", createdAt, content: `Suite de la conversation ${index}`,
       }))],
   } }));
-  await page.route("**/api/conversations/demo/resume", (route) => route.fulfill({ json: { text: null } }));
   await page.route("**/api/fichiers?**", (route) => route.fulfill({ json: { documents: [] } }));
   await page.goto("/projets/demo?conversation=demo");
 
@@ -122,11 +121,10 @@ test("D : correction puis arbitrage d’une contradiction", async ({ page }) => 
 test("E : reprise, édition clavier, origine, renommage, conflit et annulation", async ({ page: initialPage, context }) => {
   await start(initialPage, "Je suis plombier et je perds trop de temps à préparer mes devis.");
   const url = initialPage.url();
+  const lastReply = await initialPage.locator(".web-message.assistant").last().innerText();
   const page = await context.newPage();
   await page.goto(url);
-  await expect(page.getByRole("status")).toContainText("Bon retour");
-  await page.reload();
-  await expect(page.getByText(/^Bon retour/)).toHaveCount(0);
+  await expect(page.locator(".web-message.assistant").last()).toHaveText(lastReply, { useInnerText: true });
   let sheet = await openSheet(page);
   await sheet.getByRole("button", { name: /^Voir l’origine/ }).first().click();
   await expect(page.locator("[id^='message-']:focus")).toHaveCount(1);
@@ -136,6 +134,7 @@ test("E : reprise, édition clavier, origine, renommage, conflit et annulation",
   await sheet.getByRole("textbox", { name: /Votre activité — une idée par ligne/ }).press("Tab");
   await sheet.getByRole("button", { name: "Enregistrer la rubrique" }).press("Enter");
   await expect(sheet.getByText("Modifié", { exact: true })).toBeVisible();
+  await expect(page.getByText(/^Bon retour/)).toHaveCount(0);
   await sheet.getByRole("button", { name: "Renommer le projet" }).click();
   await sheet.getByRole("textbox", { name: "Titre du projet" }).fill("Mes devis");
   await sheet.getByRole("button", { name: "Enregistrer le titre" }).click();

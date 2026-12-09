@@ -20,7 +20,7 @@ Bulles, encadré « Ajouté à votre fiche », cartes de pistes avec « Choisir 
 - **US-025 Pistes.** Trois cartes (sans développement, outil existant, sur mesure) avec type, intérêt, limite et « Choisir ».
 - **US-026 Arbitrage.** Changement d'avis annoncé en toutes lettres ; contradiction présentée comme une question d'arbitrage, rien remplacé en silence ; la fiche signale l'élément en conflit.
 - **US-027 Maturité et récapitulatif.** Jauge en trois niveaux avec ce qui manque pour le niveau suivant ; récapitulatif en carte à valider ; toute information nouvelle apportée en conversation invalide la validation.
-- **US-028 Annuler, reprendre, renommer.** « Annuler mon dernier message » défait le dernier échange (message, réponse et effets sur la fiche). « Bon retour » s'affiche une fois par session de navigation quand je reviens sur un projet en cours. Je renomme le projet depuis la fiche.
+- **US-028 Annuler, reprendre, renommer.** « Annuler mon dernier message » défait le dernier échange (message, réponse et effets sur la fiche). Quand je reviens sur un projet Web en cours, je reprends directement dans le fil existant. Je renomme le projet depuis la fiche.
 - **US-029 Sauvegarde et reprise.** Le projet est sauvegardé côté serveur à chaque échange et retrouvé après fermeture du navigateur, tant que la session invitée est valide.
 
 ## Critères d'acceptation
@@ -31,7 +31,7 @@ Bulles, encadré « Ajouté à votre fiche », cartes de pistes avec « Choisir 
 - [x] Cliquer sur l'icône d'origine fait défiler la conversation jusqu'au message source et lui donne le focus ; sur mobile, le volet se ferme d'abord.
 - [x] « Annuler mon dernier message » n'est actif que s'il y a un échange à annuler ; il restaure exactement la fiche et l'état du dialogue d'avant ce message ; le texte annulé est remis dans la saisie. Un seul niveau d'annulation.
 - [x] Un message annulé disparaît de la conversation affichée et n'est plus transmis au compagnon, mais reste dans l'historique d'audit.
-- [x] « Bon retour » (stade de maturité et question en attente) apparaît au plus une fois par session de navigation et ne compte pas comme un échange.
+- [x] À l'ouverture ou à la réouverture d'un projet Web en cours, le fil conserve le dernier message du compagnon. Aucun encart « Bon retour » ne répète une question en dessous du fil.
 - [x] Le titre renommé (90 caractères au plus) remplace le titre automatique partout ; le vider rétablit le titre automatique.
 - [x] Toute action de la fiche (modifier, retirer, renommer, annuler) échoue proprement en cas de version obsolète : message « Votre projet a changé dans un autre onglet », fiche rechargée, saisie conservée.
 - [x] La session invitée est prolongée à chaque usage : un projet utilisé au moins une fois par semaine n'expire pas.

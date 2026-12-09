@@ -45,7 +45,7 @@ Raison : le compagnon est le risque principal (qualité, coût, RGPD). Le mesure
 - **US-025** Pistes en trois niveaux en cartes (sans développement, outil existant, sur mesure) avec « Choisir ».
 - **US-026** Arbitrage : changement d'avis et contradiction annoncés, rien remplacé en silence.
 - **US-027** Maturité en trois niveaux et récapitulatif en carte à valider ; toute nouvelle information apportée en conversation invalide la validation.
-- **US-028** Annuler le dernier échange ; « Bon retour » une fois par session ; renommer le projet.
+- **US-028** Annuler le dernier échange ; reprendre dans le fil Web sans encart supplémentaire ; renommer le projet.
 - **US-029** Sauvegarde serveur du projet en invité (session anonyme) et reprise après fermeture du navigateur.
 
 ### 002 · Socle multicanal
