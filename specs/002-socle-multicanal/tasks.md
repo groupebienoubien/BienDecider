@@ -34,7 +34,7 @@
 
 - [x] Faire utiliser le Core commun au parcours de création de projet.
 - [x] Conserver un affichage identique à la maquette pour l'accueil et la conversation du périmètre 002 (recette visuelle exhaustive en 001-B).
-- [ ] Ajouter le statut du canal dans le projet comme information secondaire.
+- [x] Ajouter le statut du canal dans le projet comme information secondaire.
 - [x] Exposer le dernier canal comme information secondaire, sans en faire un droit d'accès.
 - [ ] Bloquer tout contrôle de connexion à un compte jusqu'à la spec 004.
 

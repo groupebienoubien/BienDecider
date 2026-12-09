@@ -194,7 +194,7 @@ Les trois routes de conversation sont disponibles pour le Web, et le simulateur 
 - L'accueil lance une session invitée et envoie le premier message au Core ; il n'exige aucun compte.
 - L'espace `/projets/[id]` reprend les messages autorisés, affiche les faits structurés, les statuts, les réponses rapides et la version du projet.
 - Le résultat d'un tour peut inclure dans `response.display` des notes de fiche et une carte (pistes ou récapitulatif). Ces données sont conservées avec le résultat existant, sans migration, et rattachées au message lors de la reprise. Le texte reste autonome pour le canal court et pour les tours enregistrés avant cet ajout.
-- Le dernier canal apparaît comme métadonnée secondaire.
+- Le statut descriptif et le dernier canal apparaissent comme métadonnées secondaires, sans indiquer de consentement ni attribuer de droits.
 - La conversation est explicitement signalée comme démonstration tant qu'aucun moteur externe n'est raccordé.
 - Cette tranche ne livre ni publication, ni compte, ni raccordement WhatsApp réel. Les écrans de partage restent bloqués jusqu'à leurs specs respectives.
 - Les contrôles « Connecter mon WhatsApp » et « Continuer sur WhatsApp » sont bloqués jusqu'à 004.
