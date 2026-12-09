@@ -52,7 +52,7 @@ function VisibilityOptions({ value, onChange }: { value: Visibility; onChange: (
 
 function PublishForm({ projectId, projectVersion, enabled }: { projectId: string; projectVersion: number; enabled: boolean }) {
   const [state, action] = useActionState(publicationAction, initialFormState);
-  const [visibility, setVisibility] = useState<Visibility>("private");
+  const [visibility, setVisibility] = useState<Visibility>("public");
   return (
     <AccountForm action={action} label="Publier la fiche" state={state}>
       <input name="projectId" type="hidden" value={projectId} />

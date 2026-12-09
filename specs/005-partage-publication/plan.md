@@ -101,6 +101,7 @@ Publier, republier et changer de visibilité transmettent la version du projet c
 - Non mûr : titre « Votre projet n'est pas encore prêt à être partagé » et liste de contrôle (critères de maturité de `UX_SPEC.md`).
 - Mûr sans compte : aperçu + formulaires de connexion et d'inscription entrepreneur sur place.
 - Mûr avec compte : aperçu, colonne « Partagé / Privé », alerte de coordonnée, choix de visibilité (radios), consentement, bouton « Publier ». Publié : lien privé avec « Copier » et « Régénérer », changement de visibilité, « Retirer la publication ».
+- À la première publication, le formulaire initialise les radios sur « Public » et laisse le consentement décoché. Le formulaire de modification conserve la visibilité déjà enregistrée.
 - Si le brouillon a changé, l'ancienne version reste consultable dans un détail « Version actuellement lue » ; le changement de visibilité indique explicitement qu'il concerne cette ancienne version, pas le brouillon.
 - Libellé de consentement : « J'ai relu cette fiche et j'accepte de la partager avec ce public. »
 

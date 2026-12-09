@@ -21,6 +21,7 @@ La fiche n'a de valeur que si un développeur peut la lire et y répondre. Mais 
 - [ ] L'aperçu et la version publiée sont produits par la même fonction : ce qui est montré est ce qui est publié.
 - [ ] Le brief ne contient jamais le texte de la conversation, le nom, l'e-mail ni les identifiants internes de l'entrepreneur ; les formulations du porteur sont reprises telles quelles et présentées comme telles (D17).
 - [ ] Une coordonnée détectée désactive le bouton de publication et un message nomme la rubrique concernée ; la détection couvre le titre, les rubriques et les blocs spécialisés.
+- [ ] À la première publication, « Public » est présélectionné, mais la fiche reste privée tant que la publication n'est pas confirmée. Pour une fiche déjà publiée, sa visibilité actuelle reste sélectionnée.
 - [ ] Publier exige : maturité « Prêt à partager », compte entrepreneur propriétaire, aucune coordonnée détectée, visibilité « Lien privé » ou « Public », consentement coché. Le serveur revérifie chaque condition.
 - [ ] Le consentement est enregistré avec la version du texte, le projet, la visibilité et la version publiée.
 - [ ] Créer un compte ou se connecter depuis la page de partage rattache le projet invité au compte et revient sur la page de partage avec le consentement encore à cocher.

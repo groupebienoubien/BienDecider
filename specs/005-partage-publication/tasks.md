@@ -21,6 +21,7 @@
 - [x] `/fiches/[jeton]` en `noindex`, sans référent et sans cache partagé.
 - [x] Statuts de publication dans « Mes projets » et accès « Proposer à des développeurs » depuis la fiche.
 - [x] E2E : scénario F jusqu'à la publication, lien privé, republication, retrait.
+- [x] Présélectionner « Public » à la première publication sans précocher le consentement ; couvrir ce choix dans le scénario F.
 
 ## D. Livraison
 

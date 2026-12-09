@@ -67,13 +67,15 @@ test("F : compte sur place, coordonnées, lien figé, republication, régénéra
   await expect(sheet.getByRole("heading", { name: "Réservations du club", exact: true })).toBeVisible();
   await sheet.getByRole("link", { name: "Proposer à des développeurs" }).click();
   publication = page.getByRole("form", { name: "Publier la fiche" });
-  await publication.getByRole("radio", { name: /^Lien privé/ }).check();
+  await expect(publication.getByRole("radio", { name: /^Public/ })).toBeChecked();
+  await expect(publication.getByRole("checkbox")).not.toBeChecked();
   await publication.getByRole("button", { name: "Publier", exact: true }).click();
   await expect(publication.getByText("Cochez votre accord", { exact: false })).toBeVisible();
   await publication.getByRole("radio", { name: /^Lien privé/ }).check();
   await publication.getByRole("checkbox").check();
   await publication.getByRole("button", { name: "Publier", exact: true }).click();
   await expect(page.getByText("Publié · lien privé", { exact: true })).toBeVisible();
+  await expect(page.getByRole("form", { name: "Modifier la visibilité" }).getByRole("radio", { name: /^Lien privé/ })).toBeChecked();
   const privateLink = page.getByRole("link", { name: /^\/fiches\// });
   const href = await privateLink.getAttribute("href");
   expect(href).toMatch(/^\/fiches\/[\w-]{43}$/);
