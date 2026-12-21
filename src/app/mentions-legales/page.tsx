@@ -13,7 +13,7 @@ export default function LegalNoticePage() {
         <p className="mt-2">Contact : <a className="font-semibold text-forest underline" href="mailto:contact@biendecider.com">contact@biendecider.com</a></p>
         <p>Site internet : <a className="font-semibold text-forest underline [overflow-wrap:anywhere]" href="https://www.biendecider.com">https://www.biendecider.com</a></p>
         <p className="mt-2">BienDecider est une plateforme d’assistance à la clarification de projets et de mise en relation avec des développeurs indépendants.</p>
-        <p className="mt-2">Les informations relatives à l’immatriculation professionnelle de l’activité BienDecider seront complétées conformément au statut juridique de son exploitant.</p>
+        <p className="mt-2">SIRET : 889 859 922 00011 — entreprise individuelle JOLIVALT REMI (activité actuelle : location de biens immobiliers ; l’activité BienDecider sera ajoutée à l’immatriculation).</p>
       </section>
       <section>
         <h2>Hébergement</h2>
